@@ -137,7 +137,7 @@ class RaminSplashView @JvmOverloads constructor(
             Shader.TileMode.CLAMP
         )
         textPaint.shader = goldGrad
-        textPaint.shadowLayer = fontSize * 0.08f, 0f, fontSize * 0.04f, Color.parseColor("#B8860B")
+        textPaint.setShadowLayer(fontSize * 0.08f, 0f, fontSize * 0.04f, Color.parseColor("#B8860B"))
 
         // فازها
         val appearEnd = 0.30f   // 0..0.30 ظاهرشدن حروف
