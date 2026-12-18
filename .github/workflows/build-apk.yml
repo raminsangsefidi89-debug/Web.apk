@@ -33,15 +33,24 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          missing=""
+          if [ -z "$KEYSTORE_BASE64" ];   then missing="$missing KEYSTORE_BASE64"; fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then missing="$missing KEYSTORE_PASSWORD"; fi
+          if [ -z "$KEY_ALIAS" ];         then missing="$missing KEY_ALIAS"; fi
+          if [ -z "$KEY_PASSWORD" ];      then missing="$missing KEY_PASSWORD"; fi
+
+          if [ -z "$missing" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
             echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
             echo "Release keystore loaded — APK will be signed with the real key."
+          elif [[ "$GITHUB_REF" == refs/tags/game-* ]]; then
+            echo "::error::Release tag build aborted — missing repository secrets:$missing. Add them under Settings → Secrets and variables → Actions, then re-push the tag."
+            exit 1
           else
-            echo "::warning::KEYSTORE_BASE64 not set — release falls back to debug signature. Add the 4 repository secrets to enable real signing."
+            echo "::warning::Repository secrets missing:$missing — using debug signature fallback on this branch build."
           fi
 
       - name: Build APK
