@@ -3,13 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0B0F14">
-<title>ماشین‌ساز ۳D</title>
+<meta name="theme-color" content="#14100C">
+<title>ماشین‌ساز ۳D — ساختهٔ رامین</title>
 <style>
+  /* ===== فونت وزیر ===== */
+  @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}
+  @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap;}
+  @font-face{font-family:Vazirmatn;src:url('fonts/Vazirmatn-Black.woff2') format('woff2');font-weight:900;font-style:normal;font-display:swap;}
+
   :root{
-    --bg:#0B0F14; --glass:rgba(16,22,32,.82); --line:rgba(255,255,255,.10);
-    --accent:#38BDF8; --accent2:#F59E0B; --good:#22C55E; --bad:#EF4444;
-    --text:#E8EEF6; --muted:#93A4B8;
+    --bg:#14100C; --glass:rgba(28,22,16,.86); --line:rgba(255,235,205,.14);
+    --accent:#F59E0B; --accent2:#38BDF8; --good:#22C55E; --bad:#EF4444;
+    --text:#F6EFE4; --muted:#B9A98F;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);
@@ -17,38 +22,56 @@
     touch-action:none;user-select:none;-webkit-user-select:none;}
   #c{position:fixed;inset:0;display:block;}
   .overlay{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
-    background:rgba(5,8,12,.55);backdrop-filter:blur(6px);z-index:20;padding:16px;}
+    background:rgba(16,12,8,.55);backdrop-filter:blur(6px);z-index:20;padding:16px;}
   .overlay.show{display:flex;}
   .card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:22px 26px;
-    width:min(92vw,460px);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);}
-  h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);letter-spacing:1px;
-    background:linear-gradient(90deg,#38BDF8,#A78BFA,#F59E0B);-webkit-background-clip:text;background-clip:text;color:transparent;}
-  h2{margin:0 0 14px;font-size:20px;color:var(--accent);}
-  .sub{color:var(--muted);font-size:13px;margin-bottom:18px;text-align:center;}
+    width:min(92vw,460px);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.55);}
+  h1{margin:0 0 2px;font-size:clamp(26px,6vw,40px);letter-spacing:1px;font-weight:900;
+    background:linear-gradient(90deg,#FBBF24,#F59E0B,#EF4444);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  h2{margin:0 0 14px;font-size:20px;color:var(--accent);font-weight:900;}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:6px;text-align:center;}
+  .credit{color:var(--accent);font-size:13px;font-weight:700;text-align:center;margin-bottom:16px;}
   button{font-family:inherit;cursor:pointer;border:1px solid var(--line);border-radius:14px;
-    background:rgba(255,255,255,.06);color:var(--text);padding:13px 18px;font-size:16px;font-weight:700;
+    background:rgba(255,255,255,.07);color:var(--text);padding:13px 18px;font-size:16px;font-weight:700;
     transition:transform .08s,background .15s;}
   button:active{transform:scale(.96);}
-  .btn-primary{background:linear-gradient(135deg,#0EA5E9,#2563EB);border:none;box-shadow:0 8px 24px rgba(37,99,235,.35);}
-  .btn-warn{background:linear-gradient(135deg,#F59E0B,#EA580C);border:none;}
+  .btn-primary{background:linear-gradient(135deg,#F59E0B,#EA580C);border:none;box-shadow:0 8px 24px rgba(234,88,12,.35);}
+  .btn-warn{background:linear-gradient(135deg,#0EA5E9,#2563EB);border:none;box-shadow:0 8px 24px rgba(37,99,235,.3);}
   .menu-btns{display:flex;flex-direction:column;gap:12px;width:100%;}
+  /* ===== اسکرین «رامین» ===== */
+  #splash{background:radial-gradient(ellipse at center,#241a10 0%,#14100C 70%);z-index:60;
+    transition:opacity .65s ease;cursor:pointer;}
+  #splash.hide{opacity:0;pointer-events:none;}
+  .splash-inner{text-align:center;}
+  .ramin-name{font-size:clamp(56px,16vw,120px);font-weight:900;line-height:1.15;
+    background:linear-gradient(180deg,#FDE68A 10%,#F59E0B 55%,#B45309 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 30px rgba(245,158,11,.35));
+    animation:raminPop 1s cubic-bezier(.2,1.4,.4,1) both;}
+  .ramin-sub{margin-top:10px;font-size:clamp(15px,4vw,22px);font-weight:700;color:#EAD9BE;
+    animation:raminFade .9s .5s both;}
+  .ramin-load{margin-top:26px;font-size:14px;color:#9c8b74;animation:raminFade .9s 1s both;}
+  .ramin-load::after{content:'';animation:dots 1.4s steps(4) infinite;}
+  @keyframes raminPop{0%{opacity:0;transform:scale(.55) translateY(30px);}100%{opacity:1;transform:scale(1) translateY(0);}}
+  @keyframes raminFade{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes dots{0%{content:'';}25%{content:' .';}50%{content:' ..';}75%{content:' ...';}}
   /* ===== گاراژ ===== */
   #garage .card{width:min(94vw,860px);}
   .garage-grid{display:grid;grid-template-columns:1fr;gap:14px;}
   @media(min-width:720px){.garage-grid{grid-template-columns:1.2fr .8fr;}}
-  .sec{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
-  .sec h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600;}
+  .sec{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
+  .sec h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:700;}
   .chips{display:flex;flex-wrap:wrap;gap:8px;}
-  .chip{padding:9px 14px;border-radius:999px;font-size:14px;background:rgba(255,255,255,.07);
-    border:1px solid var(--line);cursor:pointer;font-weight:600;}
-  .chip.on{background:linear-gradient(135deg,#0EA5E9,#2563EB);border-color:transparent;box-shadow:0 4px 14px rgba(37,99,235,.4);}
+  .chip{padding:9px 14px;border-radius:999px;font-size:14px;background:rgba(255,255,255,.08);
+    border:1px solid var(--line);cursor:pointer;font-weight:700;}
+  .chip.on{background:linear-gradient(135deg,#F59E0B,#EA580C);border-color:transparent;box-shadow:0 4px 14px rgba(234,88,12,.4);}
   .swatches{display:flex;flex-wrap:wrap;gap:10px;}
   .sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;}
   .sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--accent);}
   .stat{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;}
   .stat span{width:64px;color:var(--muted);}
-  .bar{flex:1;height:10px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;}
-  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22C55E,#38BDF8);transition:width .3s;}
+  .bar{flex:1;height:10px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22C55E,#F59E0B);transition:width .3s;}
   .garage-actions{display:flex;gap:10px;margin-top:14px;}
   .garage-actions button{flex:1;}
   /* ===== HUD ===== */
@@ -64,40 +87,49 @@
   #toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:26px;font-weight:900;
     color:#FDE047;text-shadow:0 4px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .25s,transform .25s;}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(-8px);}
-  /* کنترل‌های لمسی */
   .pad{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:none;}
   #padSteer{left:14px;}
   #padPedals{right:14px;flex-direction:column;}
   .ctl{pointer-events:auto;width:74px;height:74px;border-radius:50%;font-size:24px;font-weight:900;
-    background:rgba(16,22,32,.7);border:2px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;
+    background:rgba(28,22,16,.72);border:2px solid rgba(255,235,205,.25);display:flex;align-items:center;justify-content:center;
     backdrop-filter:blur(4px);}
   .ctl.pedal{height:74px;font-size:15px;}
-  .ctl.gas{background:rgba(34,197,94,.28);border-color:rgba(34,197,94,.6);}
-  .ctl.brake{background:rgba(239,68,68,.28);border-color:rgba(239,68,68,.6);}
-  .ctl.active{transform:scale(.92);background:rgba(56,189,248,.4);border-color:var(--accent);}
+  .ctl.gas{background:rgba(34,197,94,.3);border-color:rgba(34,197,94,.6);}
+  .ctl.brake{background:rgba(239,68,68,.3);border-color:rgba(239,68,68,.6);}
+  .ctl.active{transform:scale(.92);background:rgba(245,158,11,.45);border-color:var(--accent);}
   .ctl.gas.active{background:rgba(34,197,94,.55);}
   .ctl.brake.active{background:rgba(239,68,68,.55);}
   #speedBox{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
     background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:6px 20px;text-align:center;}
   #speedVal{font-size:34px;font-weight:900;color:#fff;line-height:1;}
-  #speedVal small{font-size:12px;color:var(--muted);font-weight:600;}
+  #speedVal small{font-size:12px;color:var(--muted);font-weight:700;}
   .kbd-hint{position:absolute;bottom:8px;right:50%;transform:translateX(50%);font-size:11px;color:var(--muted);opacity:.75;}
   @media(pointer:coarse){.kbd-hint{display:none;}}
-  .result{font-size:44px;font-weight:900;color:var(--accent2);margin:6px 0 2px;text-align:center;}
+  .result{font-size:44px;font-weight:900;color:var(--accent);margin:6px 0 2px;text-align:center;}
   .center{text-align:center;}
   .muted{color:var(--muted);font-size:13px;}
   .help-list{margin:8px 0 0;padding-inline-start:18px;line-height:2;font-size:14px;color:var(--muted);}
-  .best{margin-top:10px;font-size:13px;color:var(--accent2);text-align:center;}
+  .best{margin-top:10px;font-size:13px;color:var(--accent);text-align:center;}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
+<!-- ===== اسکرین اول «رامین» ===== -->
+<div id="splash" class="overlay show">
+  <div class="splash-inner">
+    <div class="ramin-name">رامین</div>
+    <div class="ramin-sub">ماشین‌ساز ۳D را می‌سازد</div>
+    <div class="ramin-load">در حال آماده‌سازی گاراژ</div>
+  </div>
+</div>
+
 <!-- ===== منوی اصلی ===== -->
-<div id="menu" class="overlay show">
+<div id="menu" class="overlay">
   <div class="card center">
     <h1>ماشین‌ساز ۳D</h1>
     <div class="sub">ماشینت رو بساز، رنگ بزن، برو تو پیست!</div>
+    <div class="credit">✨ ساختهٔ رامین ✨</div>
     <div class="menu-btns">
       <button class="btn-primary" id="btnGoGarage">🔧 ساخت ماشین</button>
       <button class="btn-warn" id="btnQuickDrive">🏁 رانندگی سریع</button>
@@ -114,9 +146,9 @@
     <div class="garage-grid">
       <div>
         <div class="sec">
-          <h3>نوع بدنه</h3>
+          <h3>حالت بدنه</h3>
           <div class="chips" id="optBody">
-            <div class="chip" data-v="sedan">سدان</div>
+            <div class="chip" data-v="normal">معمولی</div>
             <div class="chip" data-v="sport">اسپرت</div>
             <div class="chip" data-v="offroad">آفرود</div>
           </div>
@@ -126,10 +158,10 @@
           <div class="swatches" id="optColor"></div>
         </div>
         <div class="sec" style="margin-top:12px">
-          <h3>نوع چرخ</h3>
+          <h3>سایز چرخ</h3>
           <div class="chips" id="optWheels">
-            <div class="chip" data-v="classic">کلاسیک</div>
-            <div class="chip" data-v="sport">اسپرت کم‌باد</div>
+            <div class="chip" data-v="std">استاندارد</div>
+            <div class="chip" data-v="sport">کوچک اسپرت</div>
             <div class="chip" data-v="offroad">بزرگ آفرود</div>
           </div>
         </div>
@@ -149,7 +181,7 @@
           <div class="stat"><span>چسبندگی</span><div class="bar"><i id="stGrip"></i></div></div>
         </div>
         <div class="sec" style="margin-top:12px">
-          <h3>پیست</h3>
+          <h3>پیست اتاق اسباب‌بازی</h3>
           <div class="muted center" style="line-height:1.9">
             دور پیست ۶ نقطه کنترل دارد<br>از میان مخروطی‌ها رد شو و امتیاز بگیر!<br>
             زمان هر مرحله: ۹۰ ثانیه
@@ -158,7 +190,7 @@
       </div>
     </div>
     <div class="garage-actions">
-      <button class="btn-warn" id="btnDrive">🏁 شروع رانندگی</button>
+      <button class="btn-primary" id="btnDrive">🏁 شروع رانندگی</button>
       <button id="btnGarageBack">بازگشت</button>
     </div>
   </div>
@@ -172,9 +204,9 @@
       <li><b>گاز / ترمز</b> — دکمه‌های سمت راست صفحه</li>
       <li><b>چپ / راست</b> — دکمه‌های سمت چپ صفحه</li>
       <li>روی کامپیوتر: کلیدهای <b>جهت‌نما</b> یا <b>WASD</b></li>
-      <li>از <b>نقطه کنترل‌های زرد</b> به ترتیب رد شو</li>
+      <li>از <b>دروازه‌های زرد</b> به ترتیب رد شو</li>
       <li>مخروط‌ها را بزن تا امتیاز بگیری</li>
-      <li>به درختان و کوه‌ها برخورد نکن!</li>
+      <li>به بلوک‌ها و میز برخورد نکن!</li>
       <li>دکمه بازگشت اندروید: خروج از رانندگی به گاراژ</li>
     </ul>
     <div class="garage-actions">
@@ -225,15 +257,18 @@
     <div class="result" id="finalScore">۰</div>
     <div class="muted" id="finalGates"></div>
     <div class="best" id="finalBest"></div>
-    <div class="menu-btns" style="margin-top:14px">
-      <button class="btn-warn" id="btnRetry">🔁 دوباره</button>
+    <div class="credit" style="margin-top:8px">ساختهٔ رامین</div>
+    <div class="menu-btns" style="margin-top:10px">
+      <button class="btn-primary" id="btnRetry">🔁 دوباره</button>
       <button id="btnOverGarage">🔧 گاراژ</button>
       <button id="btnOverMenu">🏠 منو</button>
     </div>
   </div>
 </div>
 
-<script src="lib/three.min.js"></script>
-<script src="main.js"></script>
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.js"}}
+</script>
+<script type="module" src="main.js"></script>
 </body>
 </html>

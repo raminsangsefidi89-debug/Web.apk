@@ -1,9 +1,11 @@
 /* ============================================================
-   ماشین‌ساز ۳D — بازی سه‌بعدی ساخت ماشین + رانندگی
-   موتور: Three.js (UMD) — بدون نیاز به بیلد جاوااسکریپت
+   ماشین‌ساز ۳D — ساختهٔ رامین
+   بازی سه‌بعدی: گاراژ ساخت ماشین + رانندگی در اتاق اسباب‌بازی
+   مدل ماشین: Toy Car (CC0) از Khronos glTF Sample Assets
+   موتور: Three.js r149 (ES Module)
    ============================================================ */
-(function () {
-'use strict';
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
 
 // ---------- ابزارهای عمومی ----------
 const $ = (id) => document.getElementById(id);
@@ -16,25 +18,25 @@ const TAU = Math.PI * 2;
 const COLORS = ['#e63946', '#f4a261', '#2a9d8f', '#38bdf8', '#a78bfa',
   '#f8fafc', '#1f2937', '#fbbf24', '#ec4899', '#65a30d'];
 
-const BODIES = {
-  sedan:   { label: 'سدان',   speed: 0.62, accel: 0.60, grip: 0.66 },
-  sport:   { label: 'اسپرت',  speed: 0.92, accel: 0.86, grip: 0.80 },
-  offroad: { label: 'آفرود',  speed: 0.52, accel: 0.56, grip: 0.92 },
+const MODES = {
+  normal:  { label: 'معمولی', speed: 0.70, accel: 0.70, grip: 0.75, lift: 0,    squash: 1 },
+  sport:   { label: 'اسپرت',  speed: 0.95, accel: 0.90, grip: 0.82, lift: -0.04, squash: 0.93 },
+  offroad: { label: 'آفرود',  speed: 0.55, accel: 0.62, grip: 0.95, lift: 0.14,  squash: 1 },
 };
-const WHEELS = {
-  classic: { label: 'کلاسیک', speed: 1.00, accel: 1.00, grip: 1.00, r: 0.42, width: 0.34, rim: 0.55, spokes: 6 },
-  sport:   { label: 'اسپرت',  speed: 1.16, accel: 1.12, grip: 1.14, r: 0.39, width: 0.44, rim: 0.66, spokes: 10 },
-  offroad: { label: 'آفرود',  speed: 0.90, accel: 0.96, grip: 1.06, r: 0.58, width: 0.48, rim: 0.48, spokes: 8 },
+const SIZES = {
+  std:     { label: 'استاندارد',    speed: 1.00, accel: 1.00, grip: 1.00, ws: 1.0 },
+  sport:   { label: 'کوچک اسپرت',  speed: 1.15, accel: 1.12, grip: 1.06, ws: 0.85 },
+  offroad: { label: 'بزرگ آفرود',  speed: 0.90, accel: 0.95, grip: 1.10, ws: 1.35 },
 };
 
-const config = { body: 'sedan', color: COLORS[0], wheels: 'classic', spoiler: false };
+const config = { mode: 'normal', color: COLORS[0], wheels: 'std', spoiler: false };
 
 function computeStats() {
-  const b = BODIES[config.body], w = WHEELS[config.wheels];
+  const m = MODES[config.mode], s = SIZES[config.wheels];
   return {
-    speed: clamp(b.speed * w.speed, 0, 1),
-    accel: clamp(b.accel * w.accel, 0, 1),
-    grip:  clamp(b.grip  * w.grip,  0, 1),
+    speed: clamp(m.speed * s.speed, 0, 1),
+    accel: clamp(m.accel * s.accel, 0, 1),
+    grip:  clamp(m.grip  * s.grip,  0, 1),
   };
 }
 
@@ -45,15 +47,15 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9ec9f0);
-scene.fog = new THREE.Fog(0x9ec9f0, 90, 320);
+scene.background = new THREE.Color(0xf3e6d0);
+scene.fog = new THREE.Fog(0xf3e6d0, 90, 300);
 
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
 camera.position.set(0, 5, 12);
 
-scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x3d5a33, 0.85));
-const sun = new THREE.DirectionalLight(0xffffff, 0.95);
-sun.position.set(70, 110, 50);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 0.9));
+const sun = new THREE.DirectionalLight(0xffe8c4, 1.05); // نور گرم از پنجره
+sun.position.set(40, 70, -90);
 scene.add(sun);
 
 function resize() {
@@ -65,45 +67,132 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// ---------- زمین و پیست ----------
-function grassTexture() {
+// ---------- بافت‌های اتاق ----------
+function woodFloorTexture() {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#3f7d46';
-  g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(${30 + Math.random() * 60 | 0},${90 + Math.random() * 70 | 0},${40 + Math.random() * 50 | 0},.35)`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  for (let row = 0; row < 8; row++) {
+    const y = row * 64;
+    const l = 58 + (Math.random() * 10 - 5);
+    g.fillStyle = `hsl(32,46%,${l}%)`;
+    g.fillRect(0, y, 512, 64);
+    // خط جداکننده تخته‌ها
+    g.fillStyle = 'rgba(90,60,30,.55)';
+    g.fillRect(0, y, 512, 3);
+    // درز عمودی تصادفی
+    const sx = ((row * 173 + 61) % 448) + 32;
+    g.fillRect(sx, y, 3, 64);
+    // بافت چوب
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = `rgba(${100 + Math.random() * 60 | 0},${70 + Math.random() * 40 | 0},30,.16)`;
+      g.lineWidth = 1 + Math.random();
+      g.beginPath();
+      const gy = y + 4 + Math.random() * 56;
+      g.moveTo(0, gy);
+      g.bezierCurveTo(170, gy + (Math.random() * 8 - 4), 340, gy + (Math.random() * 8 - 4), 512, gy);
+      g.stroke();
+    }
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(30, 30);
+  t.repeat.set(14, 14);
   t.encoding = THREE.sRGBEncoding;
   return t;
 }
 
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(500, 500),
-  new THREE.MeshStandardMaterial({ map: grassTexture(), roughness: 1 })
-);
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
+function starPath(g, cx, cy, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r * 0.45 : r;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  }
+  g.closePath();
+  g.fill();
+}
 
-// آسفالت (حلقه‌ای به شعاع ۲۸ تا ۴۰)
+function wallpaperTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  // راه‌راه عمودی کاغذ دیواری
+  for (let x = 0; x < 256; x += 64) {
+    g.fillStyle = (x / 64) % 2 ? '#b9c7d6' : '#cdd9e5';
+    g.fillRect(x, 0, 64, 512);
+  }
+  // ستاره‌های طلایی
+  g.fillStyle = '#f2c94c';
+  for (let i = 0; i < 16; i++) {
+    starPath(g, (i * 97 + 40) % 256, (i * 173 + 70) % 512, 7);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 1.4);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+// ---------- کف، دیوارها، سقف ----------
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(304, 304),
+  new THREE.MeshStandardMaterial({ map: woodFloorTexture(), roughness: 0.9 })
+);
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+const wallMat = new THREE.MeshStandardMaterial({ map: wallpaperTexture(), roughness: 1 });
+const WALL_H = 42, ROOM = 152;
+[
+  [0, -ROOM, 0],        // روبه‌رو
+  [0, ROOM, Math.PI],   // پشت
+  [-ROOM, 0, Math.PI / 2],
+  [ROOM, 0, -Math.PI / 2],
+].forEach(([x, z, ry]) => {
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(ROOM * 2, WALL_H), wallMat);
+  w.position.set(x, WALL_H / 2, z);
+  w.rotation.y = ry;
+  scene.add(w);
+});
+
+// سقف
+const ceiling = new THREE.Mesh(
+  new THREE.PlaneGeometry(ROOM * 2, ROOM * 2),
+  new THREE.MeshStandardMaterial({ color: 0xf6efe3, roughness: 1 })
+);
+ceiling.rotation.x = Math.PI / 2;
+ceiling.position.y = WALL_H;
+scene.add(ceiling);
+
+// پنجره گرم روی دیوار روبه‌رو
+const windowGlow = new THREE.Mesh(
+  new THREE.PlaneGeometry(44, 18),
+  new THREE.MeshBasicMaterial({ color: 0xfff3d0 })
+);
+windowGlow.position.set(30, 24, -ROOM + 0.5);
+scene.add(windowGlow);
+const frameMat = new THREE.MeshStandardMaterial({ color: 0xb98a5a, roughness: 0.8 });
+[[46, 1, 30, 24 + 9.5, -ROOM + 0.8], [46, 1, 30, 24 - 9.5, -ROOM + 0.8],
+ [1, 20, 30 - 22.5, 24, -ROOM + 0.8], [1, 20, 30 + 22.5, 24, -ROOM + 0.8]].forEach(([bw, bh, x, y, z]) => {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.6), frameMat);
+  bar.position.set(x, y, z);
+  scene.add(bar);
+});
+
+// ---------- پیست (کف اتاق) ----------
 const road = new THREE.Mesh(
   new THREE.RingGeometry(28, 40, 96),
-  new THREE.MeshStandardMaterial({ color: 0x363b42, roughness: 0.95 })
+  new THREE.MeshStandardMaterial({ color: 0xe9d3a9, roughness: 0.95 })
 );
 road.rotation.x = -Math.PI / 2;
 road.position.y = 0.02;
 scene.add(road);
 
-// خطوط لبه
-[28.2, 39.7].forEach((r, i) => {
+[28.2, 39.7].forEach((r) => {
   const edge = new THREE.Mesh(
     new THREE.RingGeometry(r, r + 0.35, 96),
-    new THREE.MeshBasicMaterial({ color: 0xe8e8e8 })
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
   edge.rotation.x = -Math.PI / 2;
   edge.position.y = 0.035;
@@ -112,17 +201,38 @@ scene.add(road);
 
 // خط چین وسط پیست
 const dashGeo = new THREE.PlaneGeometry(2.0, 0.35);
-dashGeo.rotateX(-Math.PI / 2); // صاف شدن در صفحه XZ
-const dashMat = new THREE.MeshBasicMaterial({ color: 0xf5f5f5 });
+dashGeo.rotateX(-Math.PI / 2);
+const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 for (let i = 0; i < 60; i++) {
   const a = (i / 60) * TAU;
   const dash = new THREE.Mesh(dashGeo, dashMat);
   dash.position.set(Math.sin(a) * 34, 0.04, Math.cos(a) * 34);
-  dash.rotation.y = a; // محور طول در امتداد مماس
+  dash.rotation.y = a;
   scene.add(dash);
 }
 
-// ---------- نقاط کنترل (۶ دروازه) ----------
+// جدول قرمز-سفید دور پیست (مثل عکس)
+(function curbs() {
+  const N = 64;
+  const geo = new THREE.BoxGeometry(2.2, 0.55, 1.1);
+  const red = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xd93a3a, roughness: 0.7 }), N / 2);
+  const white = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.7 }), N / 2);
+  const dummy = new THREE.Object3D();
+  let ri = 0, wi = 0;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * TAU;
+    dummy.position.set(Math.sin(a) * 40.9, 0.27, Math.cos(a) * 40.9);
+    dummy.rotation.set(0, a, 0);
+    dummy.updateMatrix();
+    if (i % 2) red.setMatrixAt(ri++, dummy.matrix);
+    else white.setMatrixAt(wi++, dummy.matrix);
+  }
+  red.instanceMatrix.needsUpdate = true;
+  white.instanceMatrix.needsUpdate = true;
+  scene.add(red, white);
+})();
+
+// ---------- نقاط کنترل (۶ دروازه بلوکی) ----------
 const GATE_R = 34, GATE_N = 6;
 const gates = [];
 const gateMatIdle = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.6 });
@@ -132,19 +242,24 @@ const gateMatDone = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 
 for (let k = 0; k < GATE_N; k++) {
   const a = (k / GATE_N) * TAU;
   const g = new THREE.Group();
-  const mkPost = (r) => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.6, 12), gateMatIdle);
-    p.position.set(Math.sin(a) * r, 2.3, Math.cos(a) * r);
-    g.add(p);
-    return p;
-  };
-  const p1 = mkPost(29.6), p2 = mkPost(38.4);
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.55, 0.55), gateMatIdle);
-  bar.position.set(Math.sin(a) * GATE_R, 4.6, Math.cos(a) * GATE_R);
+  const meshes = [];
+  // ستون‌های بلوکی (۳ مکعب روی هم)
+  [29.6, 38.4].forEach((r) => {
+    for (let s = 0; s < 3; s++) {
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), gateMatIdle);
+      cube.position.set(Math.sin(a) * r, 0.37 + s * 0.72, Math.cos(a) * r);
+      cube.rotation.y = a + s * 0.3;
+      g.add(cube);
+      meshes.push(cube);
+    }
+  });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.6, 0.7), gateMatIdle);
+  bar.position.set(Math.sin(a) * GATE_R, 2.55, Math.cos(a) * GATE_R);
   bar.rotation.y = a - Math.PI / 2;
   g.add(bar);
+  meshes.push(bar);
   scene.add(g);
-  gates.push({ a, group: g, mats: [p1.material, p2.material, bar.material], meshes: [p1, p2, bar] });
+  gates.push({ a, meshes });
 }
 
 function setGateStates(nextIdx) {
@@ -174,18 +289,16 @@ function spawnCone(x, z) {
 
 (function placeCones() {
   let placed = 0;
-  while (placed < 26) {
+  while (placed < 24) {
     const a = Math.random() * TAU;
-    const r = 10 + Math.random() * 130;
-    if (r > 26 && r < 42) continue;          // روی پیست نرو
-    if (r < 12) continue;                     // کنار سکوی گاراژ نرو
-    // کمی هم روی پیست برای چالش
+    const r = 12 + Math.random() * 118;
+    if (r > 26 && r < 42) continue;
+    if (r < 12) continue;
     const onRoad = Math.random() < 0.35;
     const rr = onRoad ? 30 + Math.random() * 8 : r;
     spawnCone(Math.sin(a) * rr, Math.cos(a) * rr);
     placed++;
   }
-  // چند مخروط روی خود پیست
   for (let i = 0; i < 8; i++) {
     const a = Math.random() * TAU;
     const rr = 30 + Math.random() * 8;
@@ -193,185 +306,434 @@ function spawnCone(x, z) {
   }
 })();
 
-// ---------- درختان و صخره‌ها (مانع) ----------
+// ---------- دکور اتاق: بلوک، قلعه، مدادشمعی، توپ ----------
 const obstacles = [];
-function spawnTree(x, z) {
+const BLOCK_COLORS = [0xe74c3c, 0x3498db, 0x2ecc71, 0xf1c40f, 0x9b59b6, 0xe67e22];
+
+function spawnBlockStack(x, z) {
+  const n = 1 + Math.floor(Math.random() * 4);
+  let y = 0;
+  const s0 = 1.7 + Math.random() * 1.5;
+  for (let k = 0; k < n; k++) {
+    const s = s0 * (1 - k * 0.12);
+    const cube = new THREE.Mesh(
+      new THREE.BoxGeometry(s, s, s),
+      new THREE.MeshStandardMaterial({ color: BLOCK_COLORS[Math.floor(Math.random() * BLOCK_COLORS.length)], roughness: 0.55 })
+    );
+    cube.position.set(x + (Math.random() - 0.5) * 0.4, y + s / 2, z + (Math.random() - 0.5) * 0.4);
+    cube.rotation.y = Math.random() * 0.6;
+    scene.add(cube);
+    y += s * 0.98;
+  }
+  obstacles.push({ x, z, r: s0 * 0.8 });
+}
+
+function spawnCrayon(x, z, color) {
   const g = new THREE.Group();
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.5, 2.2, 8),
-    new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 1 })
-  );
-  trunk.position.y = 1.1;
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d3a, roughness: 1 });
-  const l1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 3.4, 10), leafMat);
-  l1.position.y = 3.4;
-  const l2 = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.6, 10), leafMat);
-  l2.position.y = 5.2;
-  g.add(trunk, l1, l2);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 4, 14),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
+  body.position.y = 2;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.3, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.6 }));
+  tip.position.y = 4.65;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 1.4, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.7 }));
+  band.position.y = 1.6;
+  g.add(body, tip, band);
   g.position.set(x, 0, z);
-  const s = 0.8 + Math.random() * 0.7;
-  g.scale.setScalar(s);
+  g.rotation.z = (Math.random() - 0.5) * 0.1;
   scene.add(g);
-  obstacles.push({ x, z, r: 1.6 * s });
+  obstacles.push({ x, z, r: 1.1 });
 }
-function spawnRock(x, z) {
-  const rock = new THREE.Mesh(
-    new THREE.DodecahedronGeometry(1.4 + Math.random() * 1.4, 0),
-    new THREE.MeshStandardMaterial({ color: 0x8b9199, roughness: 1, flatShading: true })
-  );
-  rock.position.set(x, 0.9, z);
-  rock.rotation.set(Math.random(), Math.random(), Math.random());
-  scene.add(rock);
-  obstacles.push({ x, z, r: 1.9 });
+
+function spawnBall(x, z, color) {
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(2.4, 22, 16),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.35 }));
+  ball.position.set(x, 2.4, z);
+  scene.add(ball);
+  obstacles.push({ x, z, r: 2.6 });
 }
-(function placeScenery() {
-  for (let i = 0; i < 46; i++) {
-    const a = Math.random() * TAU;
-    const r = 46 + Math.random() * 95;
-    spawnTree(Math.sin(a) * r, Math.cos(a) * r);
+
+// قلعه بلوکی با طاق — روی پیست (زاویه بین دروازه ۳ و ۴)
+(function castle() {
+  const a = Math.PI + Math.PI / 6;
+  const sin = Math.sin(a), cos = Math.cos(a);
+  const mk = (r, h, color) => {
+    const t = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 3.4),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.55 }));
+      cube.position.y = 1.1 + i * 2.2;
+      cube.rotation.y = i * 0.2;
+      t.add(cube);
+    }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.4, 4),
+      new THREE.MeshStandardMaterial({ color: 0xd93a3a, roughness: 0.6 }));
+    roof.position.y = 7.6;
+    roof.rotation.y = Math.PI / 4;
+    t.add(roof);
+    t.position.set(sin * r, 0, cos * r);
+    t.rotation.y = a;
+    scene.add(t);
+    obstacles.push({ x: sin * r, z: cos * r, r: 2.6 });
+    return t;
+  };
+  mk(25.5, 0, 0x3498db);  // برج داخلی
+  mk(42.5, 0, 0x2ecc71);  // برج بیرونی
+  // پل ارتباطی روی پیست (از زیرش رد شو!)
+  const bridge = new THREE.Group();
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.6, 17.5),
+    new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.55 }));
+  deck.position.y = 6.4;
+  bridge.add(deck);
+  for (let i = -1; i <= 1; i += 2) {
+    const batt = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.9, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.55 }));
+    batt.position.set(0, 7.6, i * 6.5);
+    bridge.add(batt);
   }
-  for (let i = 0; i < 14; i++) {
-    const a = Math.random() * TAU;
-    const r = 46 + Math.random() * 90;
-    spawnRock(Math.sin(a) * r, Math.cos(a) * r);
-  }
-  // صخره‌های داخل میدان
-  for (let i = 0; i < 6; i++) {
-    const a = Math.random() * TAU;
-    const r = 14 + Math.random() * 11;
-    spawnRock(Math.sin(a) * r, Math.cos(a) * r);
-  }
+  bridge.position.set(sin * 34, 0, cos * 34);
+  bridge.rotation.y = a;
+  scene.add(bridge);
 })();
 
-// ---------- سکوی گاراژ (وسط میدان) ----------
-const pad = new THREE.Mesh(
-  new THREE.CircleGeometry(7, 48),
-  new THREE.MeshStandardMaterial({ color: 0x171c24, roughness: 0.35, metalness: 0.4 })
-);
-pad.rotation.x = -Math.PI / 2;
-pad.position.y = 0.05;
-scene.add(pad);
-const padRing = new THREE.Mesh(
-  new THREE.RingGeometry(7, 7.5, 48),
-  new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
-);
-padRing.rotation.x = -Math.PI / 2;
-padRing.position.y = 0.06;
-scene.add(padRing);
-
-// ---------- ساخت مدل ماشین ----------
-function buildWheel(spec) {
-  const g = new THREE.Group();
-  const tire = new THREE.Mesh(
-    new THREE.CylinderGeometry(spec.r, spec.r, spec.width, 22),
-    new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.95 })
-  );
-  tire.rotation.z = Math.PI / 2;
-  const rim = new THREE.Mesh(
-    new THREE.CylinderGeometry(spec.r * spec.rim, spec.r * spec.rim, spec.width + 0.03, 20),
-    new THREE.MeshStandardMaterial({ color: 0xd7dde6, metalness: 0.85, roughness: 0.25 })
-  );
-  rim.rotation.z = Math.PI / 2;
-  g.add(tire, rim);
-  const spokeMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.8, roughness: 0.3 });
-  for (let i = 0; i < spec.spokes; i++) {
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(spec.width + 0.06, spec.r * 0.9, 0.08), spokeMat);
-    sp.rotation.x = (i / spec.spokes) * TAU;
-    g.add(sp);
+(function placeScenery() {
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * TAU;
+    const r = 47 + Math.random() * 80;
+    spawnBlockStack(Math.sin(a) * r, Math.cos(a) * r);
   }
-  return g;
+  spawnCrayon(58, 24, 0x8e44ad);
+  spawnCrayon(-52, 46, 0x2980b9);
+  spawnCrayon(34, -74, 0xc0392b);
+  spawnCrayon(-66, -38, 0xf1c40f);
+  spawnBall(56, -34, 0xe74c3c);
+  spawnBall(-62, -18, 0x3498db);
+  spawnBall(18, 78, 0xf1c40f);
+})();
+
+// ---------- فرش گاراژ (وسط میدان) ----------
+[
+  [7, 0x9e2b25, 0.05],
+  [5.6, 0xf5e6c8, 0.06],
+  [4.2, 0x2c6fbb, 0.07],
+  [2.6, 0x9e2b25, 0.08],
+].forEach(([r, color, y]) => {
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(r, 48),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.85 })
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = y;
+  scene.add(disc);
+});
+
+// ============================================================
+//  مدل ماشین آماده (Toy Car — CC0) + رنگ‌آمیزی بدنه
+// ============================================================
+// اگر مدل برعکس به نظر رسید (دنباله‌روی عقب)، این را true کنید
+const MODEL_FLIP = false;
+
+let carTemplate = null;      // گروه نرمال‌شده با چرخ‌های جداشده
+let toyMaterial = null;      // متریال بدنه (برای تعویض رنگ)
+let origBaseImage = null;    // تصویر بافت اصلی
+let recolorTexture = null;
+let wheelR = 0.42;           // شعاع چرخ (محاسبه می‌شود)
+
+function hueShiftBody(hex) {
+  if (!toyMaterial || !origBaseImage) return;
+  const img = origBaseImage;
+  const w = img.width, h = img.height;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const id = ctx.getImageData(0, 0, w, h);
+  const d = id.data;
+
+  const tr = parseInt(hex.slice(1, 3), 16);
+  const tg = parseInt(hex.slice(3, 5), 16);
+  const tb = parseInt(hex.slice(5, 7), 16);
+
+  // میانگین روشنایی رنگ سبز اصلی بدنه (مبنای حفظ سایه‌روشن)
+  let sumL = 0, cnt = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (g > r && g > b && g > 55) { sumL += 0.3 * r + 0.6 * g + 0.1 * b; cnt++; }
+  }
+  if (!cnt) return;
+  const Lref = sumL / cnt || 120;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (g > r && g > b && g > 55) {
+      const L = 0.3 * r + 0.6 * g + 0.1 * b;
+      const k = L / Lref;
+      d[i] = Math.min(255, tr * k);
+      d[i + 1] = Math.min(255, tg * k);
+      d[i + 2] = Math.min(255, tb * k);
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.flipY = false;
+  tex.encoding = THREE.sRGBEncoding;
+  tex.wrapS = toyMaterial.map ? toyMaterial.map.wrapS : THREE.RepeatWrapping;
+  tex.wrapT = toyMaterial.map ? toyMaterial.map.wrapT : THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  if (recolorTexture) recolorTexture.dispose();
+  recolorTexture = tex;
+  toyMaterial.map = tex;
+  toyMaterial.needsUpdate = true;
 }
+
+function splitWheels(bodyMesh) {
+  const geo = bodyMesh.geometry;
+  const uv = geo.attributes.uv, idx = geo.index;
+  if (!uv || !idx) return null;
+  const isW = (i) => uv.getX(i) < 0.25 && uv.getY(i) < 0.25;
+
+  // بررسی: آیا مثلث‌ها یا کاملاً داخل جزیره چرخ‌اند یا کاملاً بیرون؟
+  let partial = 0;
+  for (let t = 0; t < idx.count; t += 3) {
+    const a = isW(idx[t]), b = isW(idx[t + 1]), c = isW(idx[t + 2]);
+    const n = (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0);
+    if (n > 0 && n < 3) partial++;
+  }
+  if (partial > 30) return null;
+
+  const pos = geo.attributes.position;
+  const nor = geo.attributes.normal;
+  const slotOf = (i) => {
+    const x = pos.getX(i), z = pos.getZ(i);
+    return (z > 0 ? 0 : 2) + (x > 0 ? 1 : 0); // 0:چپ‌جلو 1:راست‌جلو 2:چپ‌عقب 3:راست‌عقب
+  };
+
+  // مثلث‌های چرخ در ۴ گروه
+  const tris = [[], [], [], []];
+  const bodyIdx = [];
+  for (let t = 0; t < idx.count; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    const na = isW(a), nb = isW(b), nc = isW(c);
+    const n = (na ? 1 : 0) + (nb ? 1 : 0) + (nc ? 1 : 0);
+    if (n === 0) bodyIdx.push(a, b, c);
+    else if (n === 3) tris[slotOf(a)].push(a, b, c);
+    // n<3: مرز مشترک — به بدنه بده تا پاره نشود
+    else bodyIdx.push(a, b, c);
+  }
+
+  const mkGeom = (triList) => {
+    const map = new Map();
+    const P = [], N = [], U = [], I = [];
+    for (const v of triList) {
+      let ni = map.get(v);
+      if (ni === undefined) {
+        ni = map.size;
+        map.set(v, ni);
+        P.push(pos.getX(v), pos.getY(v), pos.getZ(v));
+        N.push(nor.getX(v), nor.getY(v), nor.getZ(v));
+        U.push(uv.getX(v), uv.getY(v));
+      }
+      I.push(ni);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    return g;
+  };
+
+  // بازسازی هندسه بدنه بدون مثلث‌های چرخ
+  const bodyGeo = new THREE.BufferGeometry();
+  bodyGeo.setAttribute('position', pos.clone());
+  bodyGeo.setAttribute('normal', nor.clone());
+  bodyGeo.setAttribute('uv', uv.clone());
+  bodyGeo.setIndex(bodyIdx);
+
+  return { bodyGeo, wheelGeos: tris.map((t) => (t.length >= 9 ? mkGeom(t) : null)) };
+}
+
+async function loadCarModel() {
+  const loader = new GLTFLoader();
+  const gltf = await new Promise((res, rej) => loader.load('models/ToyCar.glb', res, undefined, rej));
+  const root = gltf.scene;
+
+  // حذف دوربین‌های داخل مدل
+  const junk = [];
+  root.traverse((o) => { if (o.isCamera) junk.push(o); });
+  junk.forEach((o) => o.parent && o.parent.remove(o));
+
+  // شیشه سنگین (transmission) را سبک می‌کنیم تا موبایل روان بماند
+  root.traverse((o) => {
+    if (o.isMesh && o.name === 'Glass') {
+      o.material = new THREE.MeshPhysicalMaterial({
+        color: 0xbfe9d6, transparent: true, opacity: 0.5,
+        roughness: 0.1, metalness: 0,
+      });
+    }
+  });
+
+  // نرمال‌سازی: طول ۴.۴ واحد، وسط صفر، کف صفر
+  root.updateWorldMatrix(true, true);
+  let box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  root.scale.multiplyScalar(4.4 / size.z);
+  root.updateWorldMatrix(true, true);
+  box = new THREE.Box3().setFromObject(root);
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.x -= center.x;
+  root.position.y -= box.min.y;
+  root.position.z -= center.z;
+  root.updateWorldMatrix(true, true);
+
+  // تبدیل همه مدل‌ها به هندسه‌ای در فضای بازی (bake)
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const baked = new THREE.Group();
+  let bodyMesh = null;
+  for (const m of meshes) {
+    m.updateWorldMatrix(true, false);
+    m.geometry = m.geometry.clone().applyMatrix4(m.matrixWorld);
+    m.position.set(0, 0, 0);
+    m.rotation.set(0, 0, 0);
+    m.scale.set(1, 1, 1);
+    if (m.name === 'ToyCar') bodyMesh = m;
+    if (m.material && m.material.name === 'ToyCar') toyMaterial = m.material;
+    baked.add(m);
+  }
+  if (!bodyMesh) throw new Error('ToyCar mesh not found');
+
+  // جدا کردن چرخ‌ها برای چرخش و فرمان
+  const split = splitWheels(bodyMesh);
+  if (split) {
+    bodyMesh.geometry.dispose();
+    bodyMesh.geometry = split.bodyGeo;
+    split.wheelGeos.forEach((wg, i) => {
+      if (!wg) return;
+      const wheelMesh = new THREE.Mesh(wg, bodyMesh.material);
+      // مرکز چرخ
+      wg.computeBoundingBox();
+      const c = wg.boundingBox.getCenter(new THREE.Vector3());
+      wg.translate(-c.x, -c.y, -c.z);
+      const spin = new THREE.Group();
+      spin.name = 'spin' + i;
+      spin.position.copy(c);
+      spin.add(wheelMesh);
+      const steer = new THREE.Group();
+      steer.name = 'steer' + i;
+      steer.position.copy(c);
+      // اصلاح: spin باید داخل steer و در مرکز باشد
+      spin.position.set(0, 0, 0);
+      steer.add(spin);
+      baked.add(steer);
+      if (i === 0 || i === 1) { /* جلو */ }
+    });
+    // شعاع چرخ
+    const anyWheel = split.wheelGeos.find((g) => g);
+    if (anyWheel) {
+      anyWheel.computeBoundingBox();
+      const bb = anyWheel.boundingBox;
+      wheelR = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) / 2;
+    }
+    // جهت جلو (+Z): چرخ‌های جلو steer0/1 — slot ها: 0 چپ‌جلو، 1 راست‌جلو
+  } else {
+    // فعلاً بدون چرخ جدا — از مدل کامل استفاده می‌شود
+  }
+
+  carTemplate = baked;
+  carTemplate.userData.split = !!split;
+
+  // رنگ پیش‌فرض
+  if (toyMaterial && toyMaterial.map) {
+    origBaseImage = toyMaterial.map.image;
+    hueShiftBody(config.color);
+  }
+}
+
+// ماشین پشتیبان اگر مدل لود نشود (جعبه‌ای ساده)
+function buildFallbackCar(g) {
+  const bodyMat = new THREE.MeshStandardMaterial({ color: config.color, metalness: 0.35, roughness: 0.45 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 4.4), bodyMat);
+  body.position.y = 0.8;
+  g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2),
+    new THREE.MeshStandardMaterial({ color: 0x182433, roughness: 0.3 }));
+  cab.position.set(0, 1.5, -0.3);
+  g.add(cab);
+  const wheels = [], pivots = [];
+  [[0.9, 1.4], [-0.9, 1.4], [0.9, -1.4], [-0.9, -1.4]].forEach(([px, pz], i) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.34, 18),
+      new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.95 }));
+    w.rotation.z = Math.PI / 2;
+    const pivot = new THREE.Group();
+    pivot.position.set(px, 0.42, pz);
+    pivot.add(w);
+    g.add(pivot);
+    wheels.push(w);
+    if (i < 2) pivots.push(pivot);
+  });
+  g.userData = { wheels, pivots, fallback: true };
+}
+
+// اشتراک‌گذاری هندسه/متریال اسپویلر و سایه (بدون نشت حافظه)
+const spoilerGeo = {
+  wing: new THREE.BoxGeometry(1.9, 0.1, 0.55),
+  strut: new THREE.BoxGeometry(0.1, 0.4, 0.14),
+};
+const blobGeo = new THREE.CircleGeometry(2.7, 24);
 
 let carGroup = null;
 
 function buildCar() {
-  if (carGroup) { scene.remove(carGroup); disposeGroup(carGroup); }
-  const b = BODIES[config.body];
-  const wSpec = WHEELS[config.wheels];
+  if (carGroup) scene.remove(carGroup); // منابع مشترک‌اند — dispose نمی‌کنیم
   const g = new THREE.Group();
 
-  const isSport = config.body === 'sport';
-  const isOff = config.body === 'offroad';
+  if (carTemplate) {
+    const visual = carTemplate.clone(true);
+    const m = MODES[config.mode], s = SIZES[config.wheels];
+    visual.scale.y = m.squash;
+    visual.position.y = m.lift + wheelR * (s.ws - 1);
+    if (MODEL_FLIP) visual.rotation.y = Math.PI;
+    g.add(visual);
 
-  const L = isOff ? 4.7 : isSport ? 4.6 : 4.4;
-  const W = isOff ? 2.2 : isSport ? 2.1 : 2.0;
-  const clearance = isOff ? 0.62 : isSport ? 0.3 : 0.38;
-  const bodyH = isSport ? 0.62 : isOff ? 0.85 : 0.72;
-  const cabH = isOff ? 0.95 : isSport ? 0.55 : 0.72;
-  const cabL = isOff ? L * 0.5 : L * 0.44;
-
-  const bodyMat = new THREE.MeshStandardMaterial({ color: config.color, metalness: 0.45, roughness: 0.38 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x182433, metalness: 0.6, roughness: 0.15 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.8 });
-
-  const add = (mesh, x, y, z) => { mesh.position.set(x, y, z); g.add(mesh); return mesh; };
-
-  // بدنه اصلی
-  const chassis = add(new THREE.Mesh(new THREE.BoxGeometry(W, bodyH, L), bodyMat), 0, clearance + bodyH / 2, 0);
-  // کاپوت جلو (پایین‌تر برای اسپرت)
-  if (isSport) add(new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, bodyH * 0.55, L * 0.3), bodyMat), 0, clearance + bodyH * 0.32, L * 0.36);
-  // سقف/کابین
-  const cabY = clearance + bodyH + cabH / 2;
-  add(new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, cabH, cabL), glassMat), 0, cabY, -L * 0.06);
-  add(new THREE.Mesh(new THREE.BoxGeometry(W * 0.8, 0.1, cabL * 0.92), bodyMat), 0, cabY + cabH / 2, -L * 0.06);
-  // سینی/باربند آفرود
-  if (isOff) {
-    add(new THREE.Mesh(new THREE.BoxGeometry(W * 0.7, 0.12, cabL * 0.8), trimMat), 0, cabY + cabH / 2 + 0.14, -L * 0.06);
+    const wheels = [], pivots = [];
+    visual.traverse((o) => {
+      if (o.name.startsWith('spin')) wheels.push(o);
+      // فقط چرخ‌های جلو (steer0 چپ‌جلو، steer1 راست‌جلو) فرمان می‌خورند
+      if (o.name === 'steer0' || o.name === 'steer1') pivots.push(o);
+    });
+    // بزرگ/کوچک کردن چرخ‌ها
+    pivots.forEach((p) => p.scale.setScalar(s.ws));
+    g.userData = { wheels, pivots };
+  } else {
+    buildFallbackCar(g);
   }
-  // سپرها
-  add(new THREE.Mesh(new THREE.BoxGeometry(W * 1.0, 0.28, 0.25), trimMat), 0, clearance + 0.12, L / 2 + 0.05);
-  add(new THREE.Mesh(new THREE.BoxGeometry(W * 1.0, 0.28, 0.25), trimMat), 0, clearance + 0.12, -L / 2 - 0.05);
-  // چراغ‌ها
-  const hlMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffe9a8, emissiveIntensity: 0.9 });
-  const tlMat = new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xff0000, emissiveIntensity: 0.7 });
-  [-1, 1].forEach((s) => {
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.1), hlMat), s * W * 0.32, clearance + bodyH * 0.72, L / 2 + 0.02);
-    add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.1), tlMat), s * W * 0.34, clearance + bodyH * 0.7, -L / 2 - 0.02);
-  });
+
   // بال عقب
   if (config.spoiler) {
-    const sw = W * 0.95;
-    [-1, 1].forEach((s) => add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.14), trimMat), s * W * 0.34, clearance + bodyH + 0.2, -L * 0.44));
-    add(new THREE.Mesh(new THREE.BoxGeometry(sw, 0.1, 0.55), bodyMat), 0, clearance + bodyH + 0.42, -L * 0.44);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.7 });
+    [-1, 1].forEach((sx) => {
+      const strut = new THREE.Mesh(spoilerGeo.strut, mat);
+      strut.position.set(sx * 0.7, 1.05, -1.95);
+      g.add(strut);
+    });
+    const wing = new THREE.Mesh(spoilerGeo.wing, mat);
+    wing.position.set(0, 1.3, -1.95);
+    g.add(wing);
   }
 
-  // چرخ‌ها (جلو روی پیووت فرمان)
-  const wheels = [], pivots = [];
-  const wr = wSpec.r, ww = wSpec.width;
-  const wx = W / 2 - ww / 2 + 0.06;
-  const wz = L * 0.31;
-  [[wx, wz], [-wx, wz], [wx, -wz], [-wx, -wz]].forEach(([px, pz], i) => {
-    const wheel = buildWheel(wSpec);
-    const pivot = new THREE.Group();
-    pivot.position.set(px, wr, pz);
-    pivot.add(wheel);
-    g.add(pivot);
-    wheels.push(wheel);
-    if (i < 2) pivots.push(pivot);
-  });
-
   // سایه‌کاذب
-  const blob = new THREE.Mesh(
-    new THREE.CircleGeometry(Math.max(L, W) * 0.6, 24),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false })
-  );
+  const blob = new THREE.Mesh(blobGeo,
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2;
-  blob.position.y = 0.07;
+  blob.position.y = 0.09;
   g.add(blob);
 
-  g.userData = { wheels, pivots, L, W };
   carGroup = g;
   scene.add(g);
   return g;
-}
-
-function disposeGroup(root) {
-  root.traverse((o) => {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) {
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
-    }
-  });
 }
 
 // ---------- وضعیت بازی ----------
@@ -455,7 +817,7 @@ function refreshStats() {
   $('stGrip').style.width = Math.round(stats.grip * 100) + '%';
 }
 function refreshChips() {
-  const map = { optBody: config.body, optWheels: config.wheels, optSpoiler: config.spoiler ? 'on' : 'off' };
+  const map = { optBody: config.mode, optWheels: config.wheels, optSpoiler: config.spoiler ? 'on' : 'off' };
   Object.keys(map).forEach((id) => {
     $(id).querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.v === map[id]));
   });
@@ -478,7 +840,12 @@ COLORS.forEach((c) => {
   el.className = 'sw';
   el.style.background = c;
   el.dataset.v = c;
-  el.addEventListener('click', () => { config.color = c; refreshChips(); buildCar(); });
+  el.addEventListener('click', () => {
+    config.color = c;
+    refreshChips();
+    hueShiftBody(c);
+    buildCar();
+  });
   $('optColor').appendChild(el);
 });
 
@@ -487,7 +854,7 @@ function bindChips(id, apply) {
     chip.addEventListener('click', () => { apply(chip.dataset.v); refreshChips(); refreshStats(); buildCar(); });
   });
 }
-bindChips('optBody', (v) => (config.body = v));
+bindChips('optBody', (v) => (config.mode = v));
 bindChips('optWheels', (v) => (config.wheels = v));
 bindChips('optSpoiler', (v) => (config.spoiler = v === 'on'));
 
@@ -523,7 +890,6 @@ document.addEventListener('touchmove', (e) => { if (state === STATE.DRIVE) e.pre
 
 // ---------- حرکت بین حالت‌ها ----------
 function parkCarOnPad() {
-  // ماشین در منو/گاراژ روی سکوی وسط میدان می‌ایستد
   car.x = 0; car.z = 0; car.speed = 0;
 }
 function goMenu() {
@@ -548,7 +914,6 @@ function goHelp() {
   showOverlay('help');
 }
 function resetDrive() {
-  // شروع کمی قبل از دروازه ۰
   const a0 = -0.42;
   car.x = Math.sin(a0) * GATE_R;
   car.z = Math.cos(a0) * GATE_R;
@@ -560,7 +925,6 @@ function resetDrive() {
   lapDone = 0;
   nextGate = 0;
   setGateStates(0);
-  // صاف کردن مخروط‌های جابه‌جاشده
   cones.forEach((c) => {
     c.vx = c.vz = c.spin = 0;
     c.mesh.rotation.set(0, 0, 0);
@@ -624,33 +988,29 @@ window.__gameBack = function () {
   if (state === STATE.GARAGE) { goMenu(); return true; }
   if (state === STATE.HELP) { goMenu(); return true; }
   if (state === STATE.OVER) { goMenu(); return true; }
-  return false; // در منو → بستن اپ
+  return false;
 };
 
 // ---------- فیزیک و به‌روزرسانی ----------
 function updateDrive(dt) {
-  const maxSpeed = 20 + stats.speed * 22;         // m/s
+  const maxSpeed = 20 + stats.speed * 22;
   const accelF = 9 + stats.accel * 14;
   const turnRate = 1.35 + stats.grip * 1.15;
 
-  // شتاب/ترمز
   if (input.gas) car.speed += accelF * dt;
   else if (input.brake) car.speed -= accelF * 1.7 * dt;
-  else car.speed -= car.speed * 0.85 * dt;         // مقاومت هوا
+  else car.speed -= car.speed * 0.85 * dt;
   if (!input.gas && !input.brake) car.speed -= Math.sign(car.speed) * Math.min(Math.abs(car.speed), 2.2 * dt);
   car.speed = clamp(car.speed, -8, maxSpeed);
 
-  // فرمان
-  const steer = (input.left ? 1 : 0) + (input.right ? -1 : 0); // چپ = heading بیشتر
+  const steer = (input.left ? 1 : 0) + (input.right ? -1 : 0);
   const gripFactor = clamp(Math.abs(car.speed) / 5, 0, 1) * Math.sign(car.speed || 1);
   car.heading += steer * turnRate * gripFactor * dt;
 
-  // جابه‌جایی
   const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
   car.x += fx * car.speed * dt;
   car.z += fz * car.speed * dt;
 
-  // برخورد با درختان/صخره‌ها
   for (const o of obstacles) {
     const dx = car.x - o.x, dz = car.z - o.z;
     const d = Math.hypot(dx, dz);
@@ -664,15 +1024,13 @@ function updateDrive(dt) {
     }
   }
 
-  // مرز جهان
   const rr = Math.hypot(car.x, car.z);
-  if (rr > 160) {
-    car.x = (car.x / rr) * 160;
-    car.z = (car.z / rr) * 160;
+  if (rr > 142) {
+    car.x = (car.x / rr) * 142;
+    car.z = (car.z / rr) * 142;
     car.speed *= -0.4;
   }
 
-  // مخروط‌ها
   for (const c of cones) {
     const dx = c.mesh.position.x - car.x;
     const dz = c.mesh.position.z - car.z;
@@ -697,7 +1055,6 @@ function updateDrive(dt) {
     }
   }
 
-  // دروازه‌های نقطه کنترل
   const gt = gates[nextGate];
   const gx = Math.sin(gt.a) * GATE_R, gz = Math.cos(gt.a) * GATE_R;
   if (Math.hypot(car.x - gx, car.z - gz) < 4.6) {
@@ -716,7 +1073,6 @@ function updateDrive(dt) {
     setGateStates(nextGate);
   }
 
-  // زمان
   timeLeft -= dt;
   if (timeLeft <= 0) { timeLeft = 0; updateHud(); gameOver(); return; }
   updateHud();
@@ -728,21 +1084,23 @@ function updateCarVisual(dt) {
 
   const driving = state === STATE.DRIVE || state === STATE.PAUSED || state === STATE.OVER;
   if (driving) carGroup.rotation.y = car.heading;
-  // در حالت گاراژ/منو چرخش نمایشی توسط حلقه اصلی انجام می‌شود
 
-  // چرخش چرخ‌ها بر اساس سرعت واقعی
-  const wheelR = WHEELS[config.wheels].r;
-  const spin = (car.speed / wheelR) * dt;
-  carGroup.userData.wheels.forEach((w) => { w.rotation.x += spin; });
-
-  // فرمان چرخ‌های جلو: چپ = زاویه مثبت
+  const ud = carGroup.userData;
+  if (ud.wheels) {
+    const spin = (car.speed / wheelR) * dt;
+    ud.wheels.forEach((w) => { w.rotation.x += spin; });
+  }
   const steerVis = state === STATE.DRIVE
     ? ((input.left ? 1 : 0) + (input.right ? -1 : 0)) * 0.42
     : 0;
-  carGroup.userData.pivots.forEach((p) => {
-    p.rotation.y = lerp(p.rotation.y, steerVis, 1 - Math.pow(0.001, dt));
-  });
+  if (ud.pivots) {
+    ud.pivots.forEach((p) => {
+      p.rotation.y = lerp(p.rotation.y, steerVis, 1 - Math.pow(0.001, dt));
+    });
+  }
 }
+
+function maxSpeedNow() { return 20 + stats.speed * 22; }
 
 function updateCamera(dt) {
   if (state === STATE.DRIVE || state === STATE.PAUSED || state === STATE.OVER) {
@@ -761,7 +1119,6 @@ function updateCamera(dt) {
       camera.updateProjectionMatrix();
     }
   } else {
-    // حالت گاراژ/منو: چرخش آرام دور ماشین
     camAngle += dt * 0.22;
     const d = state === STATE.GARAGE ? 9.5 : 12;
     camera.position.set(Math.sin(camAngle) * d, state === STATE.GARAGE ? 3.6 : 5, Math.cos(camAngle) * d);
@@ -772,7 +1129,6 @@ function updateCamera(dt) {
     }
   }
 }
-function maxSpeedNow() { return 20 + stats.speed * 22; }
 
 // ---------- حلقه اصلی ----------
 const clock = new THREE.Clock();
@@ -782,7 +1138,6 @@ function loop() {
 
   if (state === STATE.DRIVE) updateDrive(dt);
 
-  // چرخش نمایشی ماشین در گاراژ/منو
   if ((state === STATE.GARAGE || state === STATE.MENU) && carGroup) {
     carGroup.rotation.y += dt * 0.4;
   }
@@ -790,7 +1145,6 @@ function loop() {
   updateCarVisual(dt);
   updateCamera(dt);
 
-  // موتور صوتی
   if (engineOn && engOsc && audioCtx) {
     const kmh = Math.abs(car.speed) * 3.6;
     engOsc.frequency.setTargetAtTime(55 + kmh * 2.4, audioCtx.currentTime, 0.08);
@@ -800,14 +1154,44 @@ function loop() {
   renderer.render(scene, camera);
 }
 
-// ---------- راه‌اندازی ----------
-buildCar();
-refreshChips();
-refreshStats();
-refreshBestLabels();
-setGateStates(0);
-resetDrive();
-goMenu();
-loop();
+// ---------- اسکرین «رامین» + راه‌اندازی ----------
+const splashEl = $('splash');
+const bootT0 = performance.now();
+let modelSettled = false;
+let splashFast = false;
+let splashFinished = false;
 
-})();
+function finishSplash() {
+  if (!modelSettled || splashFinished) return;
+  splashFinished = true;
+  const wait = splashFast ? 0 : Math.max(0, 2300 - (performance.now() - bootT0));
+  setTimeout(() => {
+    splashEl.classList.add('hide');
+    goMenu();
+    setTimeout(() => splashEl.classList.remove('show'), 750);
+  }, wait);
+}
+splashEl.addEventListener('click', () => { splashFast = true; finishSplash(); });
+
+async function boot() {
+  // ماشین فوری (پشتیبان یا مدل) تا صحنه خالی نباشد
+  buildCar();
+  refreshChips();
+  refreshStats();
+  refreshBestLabels();
+  setGateStates(0);
+  resetDrive();
+  state = STATE.MENU; // منو تا پایان اسکرین پنهان است
+  loop();
+
+  try {
+    await loadCarModel();
+  } catch (e) {
+    console.warn('ToyCar model failed to load — fallback car in use', e);
+  }
+  buildCar(); // بازسازی با مدل آماده
+  modelSettled = true;
+  finishSplash();
+}
+
+boot();
