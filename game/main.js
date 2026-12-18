@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/GLTFLoader.js';
 import { RoomEnvironment } from './lib/RoomEnvironment.js';
+import { RoundedBoxGeometry } from './utils/RoundedBoxGeometry.js';
 
 // ---------- ابزارهای عمومی ----------
 const $ = (id) => document.getElementById(id);
@@ -203,7 +204,7 @@ scene.add(windowLight);
 const frameMat = new THREE.MeshStandardMaterial({ color: 0xb98a5a, roughness: 0.8 });
 [[46, 1, 30, 24 + 9.5, -ROOM + 0.8], [46, 1, 30, 24 - 9.5, -ROOM + 0.8],
  [1, 20, 30 - 22.5, 24, -ROOM + 0.8], [1, 20, 30 + 22.5, 24, -ROOM + 0.8]].forEach(([bw, bh, x, y, z]) => {
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.6), frameMat);
+  const bar = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, 0.6, 2, 0.14), frameMat);
   bar.position.set(x, y, z);
   scene.add(bar);
 });
@@ -242,7 +243,7 @@ for (let i = 0; i < 60; i++) {
 // جدول قرمز-سفید دور پیست (مثل عکس)
 (function curbs() {
   const N = 64;
-  const geo = new THREE.BoxGeometry(2.2, 0.55, 1.1);
+  const geo = new RoundedBoxGeometry(2.2, 0.55, 1.1, 2, 0.16); // گوشه‌های گِرد اسباب‌بازی
   const red = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xd93a3a, roughness: 0.7 }), N / 2);
   const white = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 0.7 }), N / 2);
   const dummy = new THREE.Object3D();
@@ -274,14 +275,14 @@ for (let k = 0; k < GATE_N; k++) {
   // ستون‌های بلوکی (۳ مکعب روی هم)
   [29.6, 38.4].forEach((r) => {
     for (let s = 0; s < 3; s++) {
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), gateMatIdle);
+      const cube = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.7, 0.7, 2, 0.1), gateMatIdle);
       cube.position.set(Math.sin(a) * r, 0.37 + s * 0.72, Math.cos(a) * r);
       cube.rotation.y = a + s * 0.3;
       g.add(cube);
       meshes.push(cube);
     }
   });
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.6, 0.7), gateMatIdle);
+  const bar = new THREE.Mesh(new RoundedBoxGeometry(9.4, 0.6, 0.7, 2, 0.14), gateMatIdle);
   bar.position.set(Math.sin(a) * GATE_R, 2.55, Math.cos(a) * GATE_R);
   bar.rotation.y = a - Math.PI / 2;
   g.add(bar);
@@ -307,7 +308,7 @@ function spawnCone(x, z) {
   const g = new THREE.Group();
   const cone = new THREE.Mesh(coneGeo, coneMat);
   cone.position.y = 0.68;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.8), coneBaseMat);
+  const base = new THREE.Mesh(new RoundedBoxGeometry(0.8, 0.12, 0.8, 2, 0.05), coneBaseMat);
   base.position.y = 0.06;
   g.add(cone, base);
   g.position.set(x, 0, z);
@@ -345,7 +346,7 @@ function spawnBlockStack(x, z) {
   for (let k = 0; k < n; k++) {
     const s = s0 * (1 - k * 0.12);
     const cube = new THREE.Mesh(
-      new THREE.BoxGeometry(s, s, s),
+      new RoundedBoxGeometry(s, s, s, 2, Math.min(s * 0.14, 0.35)),
       new THREE.MeshStandardMaterial({ color: BLOCK_COLORS[Math.floor(Math.random() * BLOCK_COLORS.length)], roughness: 0.55 })
     );
     cube.position.set(x + (Math.random() - 0.5) * 0.4, y + s / 2, z + (Math.random() - 0.5) * 0.4);
@@ -389,7 +390,7 @@ function spawnBall(x, z, color) {
   const mk = (r, h, color) => {
     const t = new THREE.Group();
     for (let i = 0; i < 3; i++) {
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 3.4),
+      const cube = new THREE.Mesh(new RoundedBoxGeometry(3.4, 2.2, 3.4, 2, 0.3),
         new THREE.MeshStandardMaterial({ color, roughness: 0.55 }));
       cube.position.y = 1.1 + i * 2.2;
       cube.rotation.y = i * 0.2;
@@ -410,12 +411,12 @@ function spawnBall(x, z, color) {
   mk(42.5, 0, 0x2ecc71);  // برج بیرونی
   // پل ارتباطی روی پیست (از زیرش رد شو!)
   const bridge = new THREE.Group();
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.6, 17.5),
+  const deck = new THREE.Mesh(new RoundedBoxGeometry(4.6, 1.6, 17.5, 2, 0.24),
     new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.55 }));
   deck.position.y = 6.4;
   bridge.add(deck);
   for (let i = -1; i <= 1; i += 2) {
-    const batt = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.9, 3.2),
+    const batt = new THREE.Mesh(new RoundedBoxGeometry(4.6, 0.9, 3.2, 2, 0.16),
       new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.55 }));
     batt.position.set(0, 7.6, i * 6.5);
     bridge.add(batt);
@@ -489,9 +490,16 @@ function hueShiftBody(hex) {
   const id = ctx.getImageData(0, 0, w, h);
   const d = id.data;
 
-  const tr = parseInt(hex.slice(1, 3), 16);
-  const tg = parseInt(hex.slice(3, 5), 16);
-  const tb = parseInt(hex.slice(5, 7), 16);
+  let tr = parseInt(hex.slice(1, 3), 16);
+  let tg = parseInt(hex.slice(3, 5), 16);
+  let tb = parseInt(hex.slice(5, 7), 16);
+
+  // شاداب‌سازی رنگ: اشباع بیشتر تا ماشین «زنده» به نظر برسد، نه مرده و کدر
+  const L0 = 0.3 * tr + 0.6 * tg + 0.1 * tb;
+  const SAT = 1.3;
+  tr = clamp(L0 + (tr - L0) * SAT, 0, 255);
+  tg = clamp(L0 + (tg - L0) * SAT, 0, 255);
+  tb = clamp(L0 + (tb - L0) * SAT, 0, 255);
 
   // میانگین روشنایی رنگ سبز اصلی بدنه (مبنای حفظ سایه‌روشن)
   let sumL = 0, cnt = 0;
@@ -685,9 +693,9 @@ async function loadCarModel() {
     const phys = new THREE.MeshPhysicalMaterial();
     phys.copy(toyMaterial);
     phys.name = toyMaterial.name;
-    phys.clearcoat = 0.7;
-    phys.clearcoatRoughness = 0.22;
-    phys.envMapIntensity = 1.2;
+    phys.clearcoat = 0.85;
+    phys.clearcoatRoughness = 0.18;
+    phys.envMapIntensity = 1.5;
     baked.traverse((o) => { if (o.isMesh && o.material === toyMaterial) o.material = phys; });
     toyMaterial = phys;
   }
@@ -705,10 +713,10 @@ async function loadCarModel() {
 // ماشین پشتیبان اگر مدل لود نشود (جعبه‌ای ساده)
 function buildFallbackCar(g) {
   const bodyMat = new THREE.MeshStandardMaterial({ color: config.color, metalness: 0.35, roughness: 0.45 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8, 4.4), bodyMat);
+  const body = new THREE.Mesh(new RoundedBoxGeometry(2, 0.8, 4.4, 3, 0.2), bodyMat);
   body.position.y = 0.8;
   g.add(body);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.7, 2),
+  const cab = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.7, 2, 3, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x182433, roughness: 0.3 }));
   cab.position.set(0, 1.5, -0.3);
   g.add(cab);
@@ -729,8 +737,8 @@ function buildFallbackCar(g) {
 
 // اشتراک‌گذاری هندسه/متریال اسپویلر و سایه (بدون نشت حافظه)
 const spoilerGeo = {
-  wing: new THREE.BoxGeometry(1.9, 0.1, 0.55),
-  strut: new THREE.BoxGeometry(0.1, 0.4, 0.14),
+  wing: new RoundedBoxGeometry(1.9, 0.1, 0.55, 2, 0.045),
+  strut: new RoundedBoxGeometry(0.1, 0.4, 0.14, 2, 0.045),
 };
 const blobGeo = new THREE.CircleGeometry(2.7, 24);
 
@@ -756,7 +764,7 @@ function buildCar() {
     });
     // بزرگ/کوچک کردن چرخ‌ها
     pivots.forEach((p) => p.scale.setScalar(s.ws));
-    g.userData = { wheels, pivots };
+    g.userData = { wheels, pivots, visual };
   } else {
     buildFallbackCar(g);
   }
@@ -1139,12 +1147,27 @@ function updateDrive(dt) {
 
 function updateCarVisual(dt) {
   if (!carGroup) return;
-  carGroup.position.set(car.x, 0, car.z);
+  // نفس کشیدن آرام ماشین پارک‌شده — «زنده» بودن ماشین
+  const parked = state === STATE.MENU || state === STATE.GARAGE || state === STATE.HELP;
+  const bob = parked ? Math.sin(performance.now() * 0.0021) * 0.045 : 0;
+  carGroup.position.set(car.x, bob, car.z);
 
   const driving = state === STATE.DRIVE || state === STATE.PAUSED || state === STATE.OVER;
   if (driving) carGroup.rotation.y = car.heading;
 
   const ud = carGroup.userData;
+  // انعطاف زندهٔ بدنه: خم شدن در پیچ و شتاب/ترمز
+  if (ud.visual) {
+    const FLIP = MODEL_FLIP ? -1 : 1;
+    const steerIn = state === STATE.DRIVE
+      ? ((input.left ? 1 : 0) + (input.right ? -1 : 0)) : 0;
+    const roll = -steerIn * 0.05 * FLIP;
+    const pitch = state === STATE.DRIVE
+      ? (input.gas ? -0.018 : 0) + (input.brake ? 0.022 : 0) : 0;
+    const k = 1 - Math.pow(0.002, dt);
+    ud.visual.rotation.z = lerp(ud.visual.rotation.z, roll, k);
+    ud.visual.rotation.x = lerp(ud.visual.rotation.x, pitch * FLIP, k);
+  }
   if (ud.wheels) {
     const spin = (car.speed / wheelR) * dt;
     ud.wheels.forEach((w) => { w.rotation.x += spin; });
