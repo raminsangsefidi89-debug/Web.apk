@@ -22,7 +22,12 @@ jobs:
           cache: gradle
 
       - name: Build APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log || {
+            python3 -c 'import re; s=open("build.log", errors="replace").read(); m=re.search(r"FAILURE: Build failed.*?(?=\n\* Try:|\n\* Exception is:|\Z)", s, re.S); print("::error::" + ("\n".join(x for x in s.splitlines() if re.search(r"(^e: |^e: file:| error:|^\* What went wrong:)", x)) + "\n" + (m.group(0) if m else s[-3000:])).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:12000])'
+            exit 1
+          }
         working-directory: android
 
       - name: Upload APK artifact
