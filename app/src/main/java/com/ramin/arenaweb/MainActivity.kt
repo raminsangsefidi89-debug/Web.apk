@@ -33,6 +33,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -121,7 +122,7 @@ class MainActivity : AppCompatActivity() {
 
         // Padding برای نوار وضعیت/ناوبری (edge-to-edge)
         val root = findViewById<View>(R.id.root)
-        root.setOnApplyWindowInsetsListener { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(0, bars.top, 0, bars.bottom)
             insets
@@ -171,7 +172,6 @@ class MainActivity : AppCompatActivity() {
         s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         s.safeBrowsingEnabled = true
         s.offscreenPreRaster = true
-        s.rendererPriorityPolicy = WebSettings.RENDERER_PRIORITY_BOUND
         s.setGeolocationEnabled(true)
 
         // راه ۱: حذف نشانه‌های WebView از User-Agent تا گوگل بلاک نکند
@@ -262,14 +262,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int): Boolean {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 if (newProgress < 100) {
                     progressBar.visibility = View.VISIBLE
                     progressBar.progress = newProgress
                 } else {
                     progressBar.visibility = View.GONE
                 }
-                return super.onProgressChanged(view, newProgress)
+                super.onProgressChanged(view, newProgress)
             }
 
             // راه ۱: پاپ‌آپ لاگین — WebView دوم داخل Dialog با کوکی مشترک
@@ -347,7 +347,7 @@ class MainActivity : AppCompatActivity() {
                 fileChooserParams: FileChooserParams?
             ): Boolean {
                 this@MainActivity.filePathCallback = filePathCallback
-                val acceptType = fileChooserParams?.acceptType
+                val acceptType = fileChooserParams?.acceptTypes?.firstOrNull()
                 val isCapture = fileChooserParams?.isCaptureEnabled == true
 
                 val cameraIntent = if (isCapture || acceptType?.startsWith("image") == true) {
@@ -378,12 +378,12 @@ class MainActivity : AppCompatActivity() {
                 origin: String?,
                 callback: GeolocationPermissions.Callback?
             ) {
-                callback?.invoke(origin, true, false)
+                callback?.invoke(origin, false, false)
             }
 
             override fun onPermissionRequest(request: PermissionRequest?) {
                 // اجازه دوربین/میکروفون برای WebView (آپلود/ضبط)
-                request?.grant(request.resources)
+                request?.deny()
             }
         }
     }
@@ -399,7 +399,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // لینک‌های داخلی arena.ai داخل WebView می‌مانند
-        if (host.endsWith("arena.ai")) return false
+        if (host == "arena.ai" || host.endsWith(".arena.ai")) return false
 
         // لینک‌های بیرونی در مرورگر / Custom Tab
         if (uri.scheme == "http" || uri.scheme == "https") {
