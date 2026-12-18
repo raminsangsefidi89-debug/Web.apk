@@ -25,10 +25,29 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      # بارگذاری کلید امضای واقعی از GitHub Secrets (در صورت وجود)
+      - name: Decode keystore (from Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "Release keystore loaded — APK will be signed with the real key."
+          else
+            echo "::warning::KEYSTORE_BASE64 not set — release falls back to debug signature. Add the 4 repository secrets to enable real signing."
+          fi
+
       - name: Build APK
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log || {
+          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease 2>&1 | tee build.log || {
             python3 -c 'import re; s=open("build.log", errors="replace").read(); m=re.search(r"FAILURE: Build failed.*?(?=\n\* Try:|\n\* Exception is:|\Z)", s, re.S); print("::error::" + ("\n".join(x for x in s.splitlines() if re.search(r"(^e: |^e: file:| error:|^\* What went wrong:)", x)) + "\n" + (m.group(0) if m else s[-3000:])).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:12000])'
             exit 1
           }
@@ -37,14 +56,14 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CarBuilder3D-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: CarBuilder3D-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
-      # انتشار لینک مستقیم دانلود — فقط با تگ game-* (مثلاً game-1.0.0)
+      # انتشار لینک مستقیم دانلود — فقط با تگ game-* (مثلاً game-1.2.0)
       - name: Prepare release APK
         if: startsWith(github.ref, 'refs/tags/')
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "CarBuilder3D-${GITHUB_REF_NAME#game-}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "CarBuilder3D-${GITHUB_REF_NAME#game-}.apk"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')

@@ -11,6 +11,7 @@ local.properties
 *.keystore
 *.jks
 keystore.properties
+keystore-values.txt
 
 # Python
 __pycache__/
