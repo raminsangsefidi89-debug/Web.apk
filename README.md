@@ -47,8 +47,8 @@ android/               # پروژه اندروید بازی (WebView)
 **لینک مستقیم دانلود (Release):** با زدن تگ `game-*`:
 
 ```bash
-git tag game-1.1.0
-git push origin game-1.1.0
+git tag game-1.3.0
+git push origin game-1.3.0
 ```
 
 ### ساخت محلی (اختیاری)

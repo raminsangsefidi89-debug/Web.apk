@@ -6,6 +6,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/GLTFLoader.js';
+import { RoomEnvironment } from './lib/RoomEnvironment.js';
 
 // ---------- ابزارهای عمومی ----------
 const $ = (id) => document.getElementById(id);
@@ -45,17 +46,38 @@ const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
+// گرافیک بالاتر: تون‌مپینگ سینمایی + سایه‌های نرم بلادرنگ
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf3e6d0);
 scene.fog = new THREE.Fog(0xf3e6d0, 90, 300);
 
+// محیط بازتابی (Studio Room) — بدنهٔ ماشین و شیشه برق می‌زنند
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+pmrem.dispose();
+
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
 camera.position.set(0, 5, 12);
 
-scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 0.9));
-const sun = new THREE.DirectionalLight(0xffe8c4, 1.05); // نور گرم از پنجره
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a48, 0.7));
+const sun = new THREE.DirectionalLight(0xffe8c4, 1.25); // نور گرم از پنجره
 sun.position.set(40, 70, -90);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -75;
+sun.shadow.camera.right = 75;
+sun.shadow.camera.top = 75;
+sun.shadow.camera.bottom = -75;
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 240;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 
 function resize() {
@@ -98,6 +120,7 @@ function woodFloorTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(14, 14);
   t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
 
@@ -131,6 +154,7 @@ function wallpaperTexture() {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(14, 1.4);
   t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
 
@@ -168,10 +192,14 @@ scene.add(ceiling);
 // پنجره گرم روی دیوار روبه‌رو
 const windowGlow = new THREE.Mesh(
   new THREE.PlaneGeometry(44, 18),
-  new THREE.MeshBasicMaterial({ color: 0xfff3d0 })
+  new THREE.MeshBasicMaterial({ color: 0xfff3d0, toneMapped: false })
 );
 windowGlow.position.set(30, 24, -ROOM + 0.5);
 scene.add(windowGlow);
+// نرم‌افزار نوری گرم که از پنجره روی پیست می‌ریزد
+const windowLight = new THREE.PointLight(0xfff0cf, 1.5, 260);
+windowLight.position.set(30, 24, -ROOM + 8);
+scene.add(windowLight);
 const frameMat = new THREE.MeshStandardMaterial({ color: 0xb98a5a, roughness: 0.8 });
 [[46, 1, 30, 24 + 9.5, -ROOM + 0.8], [46, 1, 30, 24 - 9.5, -ROOM + 0.8],
  [1, 20, 30 - 22.5, 24, -ROOM + 0.8], [1, 20, 30 + 22.5, 24, -ROOM + 0.8]].forEach(([bw, bh, x, y, z]) => {
@@ -192,7 +220,7 @@ scene.add(road);
 [28.2, 39.7].forEach((r) => {
   const edge = new THREE.Mesh(
     new THREE.RingGeometry(r, r + 0.35, 96),
-    new THREE.MeshBasicMaterial({ color: 0xffffff })
+    new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
   );
   edge.rotation.x = -Math.PI / 2;
   edge.position.y = 0.035;
@@ -202,7 +230,7 @@ scene.add(road);
 // خط چین وسط پیست
 const dashGeo = new THREE.PlaneGeometry(2.0, 0.35);
 dashGeo.rotateX(-Math.PI / 2);
-const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
 for (let i = 0; i < 60; i++) {
   const a = (i / 60) * TAU;
   const dash = new THREE.Mesh(dashGeo, dashMat);
@@ -428,6 +456,16 @@ function spawnBall(x, z, color) {
   scene.add(disc);
 });
 
+// ---------- سایه‌های بلادرنگ برای کل صحنه ----------
+scene.traverse((o) => {
+  if (!o.isMesh) return;
+  const m = o.material;
+  if (!m || Array.isArray(m) || m.isMeshBasicMaterial) return; // بدون نور = بدون سایه
+  if (o === floor || o === road || o === ceiling) { o.receiveShadow = true; return; }
+  o.castShadow = true;
+  o.receiveShadow = true;
+});
+
 // ============================================================
 //  مدل ماشین آماده (Toy Car — CC0) + رنگ‌آمیزی بدنه
 // ============================================================
@@ -570,7 +608,7 @@ async function loadCarModel() {
     if (o.isMesh && o.name === 'Glass') {
       o.material = new THREE.MeshPhysicalMaterial({
         color: 0xbfe9d6, transparent: true, opacity: 0.5,
-        roughness: 0.1, metalness: 0,
+        roughness: 0.06, metalness: 0, envMapIntensity: 1.5,
       });
     }
   });
@@ -640,6 +678,18 @@ async function loadCarModel() {
     // جهت جلو (+Z): چرخ‌های جلو steer0/1 — slot ها: 0 چپ‌جلو، 1 راست‌جلو
   } else {
     // فعلاً بدون چرخ جدا — از مدل کامل استفاده می‌شود
+  }
+
+  // بدنهٔ لعابی: تبدیل به متریال فیزیکی با Clearcoat (برجستگی نور و برق اسباب‌بازی)
+  if (toyMaterial) {
+    const phys = new THREE.MeshPhysicalMaterial();
+    phys.copy(toyMaterial);
+    phys.name = toyMaterial.name;
+    phys.clearcoat = 0.7;
+    phys.clearcoatRoughness = 0.22;
+    phys.envMapIntensity = 1.2;
+    baked.traverse((o) => { if (o.isMesh && o.material === toyMaterial) o.material = phys; });
+    toyMaterial = phys;
   }
 
   carTemplate = baked;
@@ -724,12 +774,21 @@ function buildCar() {
     g.add(wing);
   }
 
-  // سایه‌کاذب
+  // سایه‌کاذب (مکمل سایهٔ بلادرنگ — زیر ماشین را پر می‌کند)
   const blob = new THREE.Mesh(blobGeo,
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.09;
   g.add(blob);
+
+  // سایهٔ واقعی خود ماشین روی پیست
+  g.traverse((o) => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+    if (o.material.isMeshBasicMaterial) return;      // سایه‌کاذب استثنا
+    if (o.name === 'Glass') { o.castShadow = false; return; } // شیشه سایهٔ شفاف نمی‌اندازد
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
 
   carGroup = g;
   scene.add(g);
