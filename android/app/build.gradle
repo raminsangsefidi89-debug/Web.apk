@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.cargame.builder3d'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.cargame.builder3d"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // محتوای بازی (پوشه game در ریشه ریپو) مستقیم به assets اپ کپی می‌شود
+    sourceSets {
+        main {
+            assets.srcDirs += ['../../game']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // خروجی release هم با کلید debug امضا می‌شود تا نصب‌پذیر بماند.
+            // برای انتشار در Play Store بعداً کلید اختصاصی بسازید.
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

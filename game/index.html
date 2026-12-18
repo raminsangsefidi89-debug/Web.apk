@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F14">
+<title>ماشین‌ساز ۳D</title>
+<style>
+  :root{
+    --bg:#0B0F14; --glass:rgba(16,22,32,.82); --line:rgba(255,255,255,.10);
+    --accent:#38BDF8; --accent2:#F59E0B; --good:#22C55E; --bad:#EF4444;
+    --text:#E8EEF6; --muted:#93A4B8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--bg);
+    font-family:Vazirmatn,'Segoe UI',Tahoma,sans-serif;color:var(--text);
+    touch-action:none;user-select:none;-webkit-user-select:none;}
+  #c{position:fixed;inset:0;display:block;}
+  .overlay{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(5,8,12,.55);backdrop-filter:blur(6px);z-index:20;padding:16px;}
+  .overlay.show{display:flex;}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:22px 26px;
+    width:min(92vw,460px);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);}
+  h1{margin:0 0 4px;font-size:clamp(26px,6vw,40px);letter-spacing:1px;
+    background:linear-gradient(90deg,#38BDF8,#A78BFA,#F59E0B);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  h2{margin:0 0 14px;font-size:20px;color:var(--accent);}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:18px;text-align:center;}
+  button{font-family:inherit;cursor:pointer;border:1px solid var(--line);border-radius:14px;
+    background:rgba(255,255,255,.06);color:var(--text);padding:13px 18px;font-size:16px;font-weight:700;
+    transition:transform .08s,background .15s;}
+  button:active{transform:scale(.96);}
+  .btn-primary{background:linear-gradient(135deg,#0EA5E9,#2563EB);border:none;box-shadow:0 8px 24px rgba(37,99,235,.35);}
+  .btn-warn{background:linear-gradient(135deg,#F59E0B,#EA580C);border:none;}
+  .menu-btns{display:flex;flex-direction:column;gap:12px;width:100%;}
+  /* ===== گاراژ ===== */
+  #garage .card{width:min(94vw,860px);}
+  .garage-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+  @media(min-width:720px){.garage-grid{grid-template-columns:1.2fr .8fr;}}
+  .sec{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
+  .sec h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{padding:9px 14px;border-radius:999px;font-size:14px;background:rgba(255,255,255,.07);
+    border:1px solid var(--line);cursor:pointer;font-weight:600;}
+  .chip.on{background:linear-gradient(135deg,#0EA5E9,#2563EB);border-color:transparent;box-shadow:0 4px 14px rgba(37,99,235,.4);}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px;}
+  .sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;}
+  .sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--accent);}
+  .stat{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;}
+  .stat span{width:64px;color:var(--muted);}
+  .bar{flex:1;height:10px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22C55E,#38BDF8);transition:width .3s;}
+  .garage-actions{display:flex;gap:10px;margin-top:14px;}
+  .garage-actions button{flex:1;}
+  /* ===== HUD ===== */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none;}
+  #hud.show{display:block;}
+  .hud-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;
+    padding:10px 14px;gap:8px;}
+  .pill{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:7px 14px;
+    font-size:14px;font-weight:700;display:flex;gap:7px;align-items:center;}
+  .pill b{color:var(--accent);font-size:17px;min-width:34px;display:inline-block;text-align:center;}
+  .pill.small b{color:var(--accent2);}
+  #btnPause{pointer-events:auto;width:44px;height:44px;padding:0;font-size:18px;border-radius:14px;background:var(--glass);}
+  #toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:26px;font-weight:900;
+    color:#FDE047;text-shadow:0 4px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .25s,transform .25s;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(-8px);}
+  /* کنترل‌های لمسی */
+  .pad{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:none;}
+  #padSteer{left:14px;}
+  #padPedals{right:14px;flex-direction:column;}
+  .ctl{pointer-events:auto;width:74px;height:74px;border-radius:50%;font-size:24px;font-weight:900;
+    background:rgba(16,22,32,.7);border:2px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(4px);}
+  .ctl.pedal{height:74px;font-size:15px;}
+  .ctl.gas{background:rgba(34,197,94,.28);border-color:rgba(34,197,94,.6);}
+  .ctl.brake{background:rgba(239,68,68,.28);border-color:rgba(239,68,68,.6);}
+  .ctl.active{transform:scale(.92);background:rgba(56,189,248,.4);border-color:var(--accent);}
+  .ctl.gas.active{background:rgba(34,197,94,.55);}
+  .ctl.brake.active{background:rgba(239,68,68,.55);}
+  #speedBox{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:6px 20px;text-align:center;}
+  #speedVal{font-size:34px;font-weight:900;color:#fff;line-height:1;}
+  #speedVal small{font-size:12px;color:var(--muted);font-weight:600;}
+  .kbd-hint{position:absolute;bottom:8px;right:50%;transform:translateX(50%);font-size:11px;color:var(--muted);opacity:.75;}
+  @media(pointer:coarse){.kbd-hint{display:none;}}
+  .result{font-size:44px;font-weight:900;color:var(--accent2);margin:6px 0 2px;text-align:center;}
+  .center{text-align:center;}
+  .muted{color:var(--muted);font-size:13px;}
+  .help-list{margin:8px 0 0;padding-inline-start:18px;line-height:2;font-size:14px;color:var(--muted);}
+  .best{margin-top:10px;font-size:13px;color:var(--accent2);text-align:center;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- ===== منوی اصلی ===== -->
+<div id="menu" class="overlay show">
+  <div class="card center">
+    <h1>ماشین‌ساز ۳D</h1>
+    <div class="sub">ماشینت رو بساز، رنگ بزن، برو تو پیست!</div>
+    <div class="menu-btns">
+      <button class="btn-primary" id="btnGoGarage">🔧 ساخت ماشین</button>
+      <button class="btn-warn" id="btnQuickDrive">🏁 رانندگی سریع</button>
+      <button id="btnHelp">❓ راهنما</button>
+    </div>
+    <div class="best" id="bestScore"></div>
+  </div>
+</div>
+
+<!-- ===== گاراژ / ساخت ماشین ===== -->
+<div id="garage" class="overlay">
+  <div class="card">
+    <h2>🔧 گاراژ — ماشینت رو بساز</h2>
+    <div class="garage-grid">
+      <div>
+        <div class="sec">
+          <h3>نوع بدنه</h3>
+          <div class="chips" id="optBody">
+            <div class="chip" data-v="sedan">سدان</div>
+            <div class="chip" data-v="sport">اسپرت</div>
+            <div class="chip" data-v="offroad">آفرود</div>
+          </div>
+        </div>
+        <div class="sec" style="margin-top:12px">
+          <h3>رنگ بدنه</h3>
+          <div class="swatches" id="optColor"></div>
+        </div>
+        <div class="sec" style="margin-top:12px">
+          <h3>نوع چرخ</h3>
+          <div class="chips" id="optWheels">
+            <div class="chip" data-v="classic">کلاسیک</div>
+            <div class="chip" data-v="sport">اسپرت کم‌باد</div>
+            <div class="chip" data-v="offroad">بزرگ آفرود</div>
+          </div>
+        </div>
+        <div class="sec" style="margin-top:12px">
+          <h3>بال عقب (اسپویلر)</h3>
+          <div class="chips" id="optSpoiler">
+            <div class="chip" data-v="off">ندارد</div>
+            <div class="chip" data-v="on">دارد</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="sec">
+          <h3>مشخصات</h3>
+          <div class="stat"><span>سرعت</span><div class="bar"><i id="stSpeed"></i></div></div>
+          <div class="stat"><span>شتاب</span><div class="bar"><i id="stAccel"></i></div></div>
+          <div class="stat"><span>چسبندگی</span><div class="bar"><i id="stGrip"></i></div></div>
+        </div>
+        <div class="sec" style="margin-top:12px">
+          <h3>پیست</h3>
+          <div class="muted center" style="line-height:1.9">
+            دور پیست ۶ نقطه کنترل دارد<br>از میان مخروطی‌ها رد شو و امتیاز بگیر!<br>
+            زمان هر مرحله: ۹۰ ثانیه
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="garage-actions">
+      <button class="btn-warn" id="btnDrive">🏁 شروع رانندگی</button>
+      <button id="btnGarageBack">بازگشت</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== راهنما ===== -->
+<div id="help" class="overlay">
+  <div class="card">
+    <h2>راهنما</h2>
+    <ul class="help-list">
+      <li><b>گاز / ترمز</b> — دکمه‌های سمت راست صفحه</li>
+      <li><b>چپ / راست</b> — دکمه‌های سمت چپ صفحه</li>
+      <li>روی کامپیوتر: کلیدهای <b>جهت‌نما</b> یا <b>WASD</b></li>
+      <li>از <b>نقطه کنترل‌های زرد</b> به ترتیب رد شو</li>
+      <li>مخروط‌ها را بزن تا امتیاز بگیری</li>
+      <li>به درختان و کوه‌ها برخورد نکن!</li>
+      <li>دکمه بازگشت اندروید: خروج از رانندگی به گاراژ</li>
+    </ul>
+    <div class="garage-actions">
+      <button class="btn-primary" id="btnHelpBack">فهمیدم!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HUD بازی ===== -->
+<div id="hud">
+  <div class="hud-top">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="pill">⏱ زمان <b id="hudTime">۹۰</b></div>
+      <div class="pill small">🏆 امتیاز <b id="hudScore">۰</b></div>
+      <div class="pill small">🚩 <b id="hudGate">۰/۶</b></div>
+    </div>
+    <button id="btnPause">⏸</button>
+  </div>
+  <div id="toast"></div>
+  <div id="speedBox"><div id="speedVal">۰<small> km/h</small></div></div>
+  <div class="pad" id="padSteer">
+    <div class="ctl" data-in="left">◀</div>
+    <div class="ctl" data-in="right">▶</div>
+  </div>
+  <div class="pad" id="padPedals">
+    <div class="ctl pedal gas" data-in="gas">گاز</div>
+    <div class="ctl pedal brake" data-in="brake">ترمز</div>
+  </div>
+  <div class="kbd-hint">کیبورد: جهت‌نما / WASD</div>
+</div>
+
+<!-- ===== توقف ===== -->
+<div id="pause" class="overlay">
+  <div class="card center">
+    <h2>⏸ توقف</h2>
+    <div class="menu-btns">
+      <button class="btn-primary" id="btnResume">ادامه</button>
+      <button id="btnToGarage">🔧 گاراژ</button>
+      <button id="btnToMenu">🏠 منوی اصلی</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== پایان بازی ===== -->
+<div id="gameover" class="overlay">
+  <div class="card center">
+    <h2>پایان زمان!</h2>
+    <div class="result" id="finalScore">۰</div>
+    <div class="muted" id="finalGates"></div>
+    <div class="best" id="finalBest"></div>
+    <div class="menu-btns" style="margin-top:14px">
+      <button class="btn-warn" id="btnRetry">🔁 دوباره</button>
+      <button id="btnOverGarage">🔧 گاراژ</button>
+      <button id="btnOverMenu">🏠 منو</button>
+    </div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
