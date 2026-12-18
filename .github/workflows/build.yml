@@ -61,7 +61,10 @@ jobs:
           }
 
       - name: List APKs
-        run: ls -lh app/build/outputs/apk/release/
+        run: |
+          ls -lh app/build/outputs/apk/release/
+          count=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)
+          test "$count" -eq 5 || { echo "Expected 5 APKs; found $count"; exit 1; }
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
