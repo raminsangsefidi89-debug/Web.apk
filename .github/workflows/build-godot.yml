@@ -1,0 +1,147 @@
+name: Build Godot APK
+
+on:
+  push:
+    branches: ['**']
+    tags: ['godot-*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.3-stable
+
+jobs:
+  build:
+    name: Smoke test + Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Godot + export templates
+        run: |
+          set -e
+          curl -sL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godotbin
+          install -m755 "/tmp/godotbin/Godot_v${GODOT_VERSION}_linux.x86_64" "$GITHUB_WORKSPACE/godot-bin"
+          curl -sL -o /tmp/tpz.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/tpz.tpz -d /tmp/tpz
+          TVER="${GODOT_VERSION/-stable/.stable}"
+          mkdir -p "$HOME/.local/share/godot/templates/$TVER"
+          cp -r /tmp/tpz/templates/* "$HOME/.local/share/godot/templates/$TVER/"
+          "$GITHUB_WORKSPACE/godot-bin" --version
+
+      - name: Import project resources
+        run: ./godot-bin --headless --path godot --import 2>&1 | tee import.log
+
+      - name: Headless smoke test
+        run: ./godot-bin --headless --path godot --quit-after 60 2>&1 | tee smoke.log
+
+      - name: Check smoke log for errors
+        run: |
+          set +e
+          grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed loading resource|Cannot open file" smoke.log import.log > errors.txt
+          if [ $? -eq 0 ]; then
+            while IFS= read -r line; do
+              esc="${line//%/%25}"
+              esc="${esc//$'\r'/%0D}"
+              echo "::error::$esc"
+            done < errors.txt
+            echo "Godot reported errors — see annotations above."
+            exit 1
+          fi
+          echo "No script/resource errors found."
+
+      - name: Decode keystore (from Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            python3 - <<'EOF'
+          import os, pathlib
+          ks = os.path.join(os.environ['RUNNER_TEMP'], 'release.keystore')
+          vals = {
+              'keystore/release': ks,
+              'keystore/release_user': os.environ['KEY_ALIAS'],
+              'keystore/release_password': os.environ['KEYSTORE_PASSWORD'],
+          }
+          p = pathlib.Path('godot/export_presets.cfg')
+          out = []
+          for ln in p.read_text().splitlines():
+              key = ln.split('=', 1)[0]
+              out.append(f'{key}="{vals[key]}"' if key in vals else ln)
+          p.write_text('\n'.join(out) + '\n')
+          EOF
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            echo "Release keystore configured — APK will be signed with the real key."
+          else
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+            echo "::warning::KEYSTORE secrets missing — exporting DEBUG-signed APK."
+          fi
+
+      - name: Export Android APK
+        run: |
+          set -e
+          if [[ "$GITHUB_REF" == refs/tags/godot-* ]]; then
+            VER="${GITHUB_REF_NAME#godot-}"
+          else
+            VER="2.0.0-dev"
+          fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          if [ "$SIGNED" = "true" ]; then
+            MODE="--export-release"
+          else
+            MODE="--export-debug"
+          fi
+          ./godot-bin --headless --path godot --install-android-build-template \
+            $MODE "Android" "$GITHUB_WORKSPACE/CarBuilder3D-$VER.apk" 2>&1 | tee export.log
+
+      - name: Check export log for errors
+        run: |
+          set +e
+          grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed|Cannot|Unable|Missing" export.log > errors2.txt
+          if [ $? -eq 0 ]; then
+            while IFS= read -r line; do
+              esc="${line//%/%25}"
+              esc="${esc//$'\r'/%0D}"
+              echo "::error::$esc"
+            done < errors2.txt
+            echo "Godot export reported errors — see annotations above."
+            exit 1
+          fi
+          ls -la CarBuilder3D-*.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarBuilder3D-godot-apk
+          path: CarBuilder3D-*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/godot-')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "ماشین‌ساز ۳D (Godot) — نسخه ${{ github.ref_name }}"
+          files: CarBuilder3D-*.apk
+          fail_on_unmatched_files: true
+          body: |
+            🏎️ نسخهٔ **بومی Godot** بازی «ماشین‌ساز ۳D» — ساختهٔ رامین
+
+            موتور: Godot 4.3 — رندر موبایل، سایه‌های بلادرنگ، بدون لگ.
+
+            **نصب:** فایل APK را روی گوشی اندروید دانلود و باز کنید (گزینه «نصب از منابع ناشناس» را فعال کنید).
