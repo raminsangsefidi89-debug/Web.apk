@@ -157,7 +157,7 @@ static func _split_wheels(body_mi: MeshInstance3D) -> Dictionary:
 	var arr := mesh.surface_get_arrays(0)
 	var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var uvs: PackedVector2Array = arr[Mesh.ARRAY_UV]
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	if uvs.is_empty() or idx.is_empty():
 		return {}
@@ -225,7 +225,7 @@ static func _split_wheels(body_mi: MeshInstance3D) -> Dictionary:
 		a2.resize(Mesh.ARRAY_MAX)
 		a2[Mesh.ARRAY_VERTEX] = P
 		a2[Mesh.ARRAY_NORMAL] = N
-		a2[Mesh.ARRAY_UV] = U
+		a2[Mesh.ARRAY_TEX_UV] = U
 		a2[Mesh.ARRAY_INDEX] = I
 		g.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
 		g.surface_set_material(0, mesh.surface_get_material(0))
@@ -236,7 +236,7 @@ static func _split_wheels(body_mi: MeshInstance3D) -> Dictionary:
 	body_arr.resize(Mesh.ARRAY_MAX)
 	body_arr[Mesh.ARRAY_VERTEX] = pos
 	body_arr[Mesh.ARRAY_NORMAL] = nor
-	body_arr[Mesh.ARRAY_UV] = uvs
+	body_arr[Mesh.ARRAY_TEX_UV] = uvs
 	body_arr[Mesh.ARRAY_INDEX] = body_idx
 	var body_mesh := ArrayMesh.new()
 	body_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body_arr)

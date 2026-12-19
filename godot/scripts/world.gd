@@ -81,7 +81,7 @@ func _build_floor_walls() -> void:
 	fm.albedo_texture = U.wood_floor_texture()
 	fm.uv1_scale = Vector3(14, 14, 1)
 	fm.roughness = 0.9
-	fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_ANISOTROPY
+	fm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	floor_mi.material_override = fm
 	add_child(floor_mi)
 
@@ -89,7 +89,7 @@ func _build_floor_walls() -> void:
 	wall_mat.albedo_texture = U.wallpaper_texture()
 	wall_mat.uv1_scale = Vector3(14, 1.4, 1)
 	wall_mat.roughness = 1.0
-	wall_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_ANISOTROPY
+	wall_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	for w in [
 		[0.0, -ROOM, 0.0],
 		[0.0, ROOM, PI],
@@ -266,7 +266,7 @@ func set_gate_states(next_idx: int) -> void:
 
 # ---------- مخروط‌ها ----------
 func _build_cones() -> void:
-	var cone_mesh := ConeMesh.new()
+	var cone_mesh := CylinderMesh.new()
 	cone_mesh.bottom_radius = 0.45
 	cone_mesh.top_radius = 0.03
 	cone_mesh.height = 1.15
@@ -359,7 +359,7 @@ func _spawn_crayon(x: float, z: float, color: Color) -> void:
 	bmat.roughness = 0.6
 	body.material_override = bmat
 	var tip := MeshInstance3D.new()
-	var tm := ConeMesh.new()
+	var tm := CylinderMesh.new()
 	tm.bottom_radius = 0.55
 	tm.top_radius = 0.0
 	tm.height = 1.3
@@ -423,7 +423,7 @@ func _build_castle() -> void:
 			cube.material_override = mat
 			tower.add_child(cube)
 		var roof := MeshInstance3D.new()
-		var rm := ConeMesh.new()
+		var rm := CylinderMesh.new()
 		rm.bottom_radius = 2.6
 		rm.top_radius = 0.0
 		rm.height = 2.4
