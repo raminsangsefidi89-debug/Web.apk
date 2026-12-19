@@ -18,7 +18,7 @@ func _ready() -> void:
 	bm.size = Vector3(2, 1, 4)
 	box.mesh = bm
 	box.position.y = 0.5
-	box.cast_shadow = true
+	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(box)
 
 	var cam := Camera3D.new()
