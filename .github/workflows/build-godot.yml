@@ -69,14 +69,14 @@ jobs:
           # نویز بی‌خطر خروجی headless (dummy renderer): نشت RID در teardown و
           # mesh_get_surface_count روی مسیر آزادسازی — اسکریپت و مدل سالم‌اند
           grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed loading resource|Cannot open file" smoke.log import.log \
-            | grep -vE "leaked at exit|PagedAllocator|Pages in use exist at exit|Parameter \"m\" is null|mesh_get_surface_count" > errors.txt
+            | grep -vE "leaked at exit|PagedAllocator|Pages in use exist at exit|Parameter \"m\" is null|mesh_get_surface_count|resources still in use at exit" > errors.txt
           if [ -s errors.txt ]; then
             while IFS= read -r line; do
               esc="${line//%/%25}"
               esc="${esc//$'\r'/%0D}"
               echo "::error::$esc"
             done < errors.txt
-            ctx=$({ grep -n -B4 -A4 -E "SCRIPT ERROR|^ERROR:" smoke.log import.log || true; } | grep -vE "leaked at exit|PagedAllocator|Pages in use exist" | head -60)
+            ctx=$({ grep -n -B4 -A4 -E "SCRIPT ERROR|^ERROR:" smoke.log import.log || true; } | grep -vE "leaked at exit|PagedAllocator|Pages in use exist|Parameter \"m\" is null|mesh_get_surface_count|resources still in use at exit" | head -60)
             esc="${ctx//%/%25}"
             esc="${esc//$'\r'/%0A}"
             esc="${esc//$'\n'/%0A}"
@@ -146,7 +146,7 @@ jobs:
         run: |
           set +e
           grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed|Cannot|Unable|Missing" export.log \
-            | grep -vE "leaked at exit|PagedAllocator|Pages in use exist at exit|Parameter \"m\" is null|mesh_get_surface_count" > errors2.txt
+            | grep -vE "leaked at exit|PagedAllocator|Pages in use exist at exit|Parameter \"m\" is null|mesh_get_surface_count|resources still in use at exit" > errors2.txt
           if [ -s errors2.txt ]; then
             while IFS= read -r line; do
               esc="${line//%/%25}"

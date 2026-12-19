@@ -571,7 +571,8 @@ func _run_selftest(dt: float) -> void:
 		4:
 			# رانندگی واقعی با فیزیک (گاز روشن)
 			_do_drive(dt)
-			if st_timer > 2.0:
+			# یک بار زمان را کم کن تا مسیر پایان بازی واقعاً تست شود
+			if st_timer > 2.0 and time_left > 0.05:
 				time_left = 0.05
 			if state == St.GAMEOVER:
 				print("GODOT_STATE_GAMEOVER")
