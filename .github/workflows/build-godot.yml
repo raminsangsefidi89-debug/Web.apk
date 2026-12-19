@@ -147,6 +147,11 @@ jobs:
               esc="${esc//$'\r'/%0D}"
               echo "::error::$esc"
             done < errors2.txt
+            ctx=$({ grep -n -B3 -A10 -E "ERROR:|configuration errors" export.log || true; } | grep -vE "leaked at exit|PagedAllocator|Pages in use exist|Parameter \"m\" is null|mesh_get_surface_count" | head -80)
+            esc="${ctx//%/%25}"
+            esc="${esc//$'\r'/%0A}"
+            esc="${esc//$'\n'/%0A}"
+            echo "::error::CONTEXT:%0A$esc"
             echo "Godot export reported errors — see annotations above."
             exit 1
           fi
