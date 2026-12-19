@@ -11,7 +11,10 @@ local.properties
 *.keystore
 *.jks
 keystore.properties
+keystore-values.txt
 
 # Python
 __pycache__/
 *.pyc
+signing-values.txt
+.signing-preview/
