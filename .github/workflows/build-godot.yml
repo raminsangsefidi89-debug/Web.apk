@@ -58,10 +58,17 @@ jobs:
               esc="${esc//$'\r'/%0D}"
               echo "::error::$esc"
             done < errors.txt
+            ctx=$({ grep -n -B4 -A4 -E "SCRIPT ERROR|^ERROR:" smoke.log import.log || true; } | grep -vE "leaked at exit|PagedAllocator|Pages in use exist" | head -60)
+            esc="${ctx//%/%25}"
+            esc="${esc//$'\r'/%0A}"
+            esc="${esc//$'\n'/%0A}"
+            echo "::error::CONTEXT:%0A$esc"
             echo "Godot reported errors — see annotations above."
             exit 1
           fi
-          echo "No script/resource errors found."
+          grep -q "GODOT_SMOKE_OK" smoke.log || { echo "::error::GODOT_SMOKE_OK marker missing — main.gd _ready did not run"; exit 1; }
+          grep -q "GODOT_GLB_OK" smoke.log || { echo "::error::GODOT_GLB_OK marker missing — ToyCar.glb failed to load"; exit 1; }
+          echo "Smoke test passed (markers found)."
 
       - name: Decode keystore (from Secrets)
         env:
