@@ -37,7 +37,7 @@ jobs:
           curl -sL -o /tmp/tpz.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           unzip -q /tmp/tpz.tpz -d /tmp/tpz
           TVER="${GODOT_VERSION/-stable/.stable}"
-          TDIR="$HOME/.local/share/godot/templates/$TVER"
+          TDIR="$HOME/.local/share/godot/export_templates/$TVER"
           mkdir -p "$TDIR"
           cp -r /tmp/tpz/templates/* "$TDIR/"
           # تضمین وجود android_source.zip (قالب پروژهٔ Gradle اندروید)
