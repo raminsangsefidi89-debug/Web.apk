@@ -37,8 +37,24 @@ jobs:
           curl -sL -o /tmp/tpz.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
           unzip -q /tmp/tpz.tpz -d /tmp/tpz
           TVER="${GODOT_VERSION/-stable/.stable}"
-          mkdir -p "$HOME/.local/share/godot/templates/$TVER"
-          cp -r /tmp/tpz/templates/* "$HOME/.local/share/godot/templates/$TVER/"
+          TDIR="$HOME/.local/share/godot/templates/$TVER"
+          mkdir -p "$TDIR"
+          cp -r /tmp/tpz/templates/* "$TDIR/"
+          # تضمین وجود android_source.zip (قالب پروژهٔ Gradle اندروید)
+          FOUND=$(find /tmp/tpz -name "android_source.zip" -print -quit)
+          if [ -n "$FOUND" ]; then
+            cp -f "$FOUND" "$TDIR/android_source.zip"
+          else
+            echo "tpz does not contain android_source.zip — building it from source"
+            curl -sL -o /tmp/gsrc.tgz "https://codeload.github.com/godotengine/godot/tar.gz/refs/tags/${GODOT_VERSION}"
+            mkdir -p /tmp/gsrc
+            tar -xzf /tmp/gsrc.tgz -C /tmp/gsrc --wildcards "*/platform/android/java/*"
+            JAVA_DIR=$(find /tmp/gsrc -type d -path "*/platform/android/java" -print -quit)
+            (cd "$JAVA_DIR" && zip -qr "$TDIR/android_source.zip" .)
+          fi
+          LIST=$(ls "$TDIR" | tr '\n' ' ')
+          esc="${LIST//%/%25}"
+          echo "::notice::templates[$TVER] = $esc"
           "$GITHUB_WORKSPACE/godot-bin" --version
 
       - name: Import project resources
