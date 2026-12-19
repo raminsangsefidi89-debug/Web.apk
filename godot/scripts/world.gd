@@ -201,7 +201,6 @@ func _make_curb_multimesh(mesh: Mesh, mat: Material, odd: bool) -> MultiMeshInst
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
-	mm.material = mat
 	mm.instance_count = 32
 	var k := 0
 	for i in 64:
@@ -213,6 +212,7 @@ func _make_curb_multimesh(mesh: Mesh, mat: Material, odd: bool) -> MultiMeshInst
 		k += 1
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	mmi.material_override = mat
 	return mmi
 
 # ---------- دروازه‌های بلوکی ----------

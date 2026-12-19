@@ -75,7 +75,7 @@ static func load_template() -> bool:
 	for m in _meshes(root):
 		if m.mesh == null:
 			continue
-		var xf: Transform3D = m.global_transform
+		var xf: Transform3D = _xform(root, m)
 		var nxf: Basis = xf.basis.inverse().transposed()
 		var new_mesh := ArrayMesh.new()
 		for s in m.mesh.get_surface_count():
@@ -403,6 +403,19 @@ static func build(cfg: Dictionary) -> Dictionary:
 	return {"node": g, "visual": visual, "wheels": wheels, "pivots": pivots}
 
 # ---------- کمکی‌ها ----------
+# زنجیرهٔ transform محلی → جهانی بدون نیاز به tree (دسترسی global بیرون از tree خطا می‌دهد)
+static func _xform(root: Node3D, n: Node3D) -> Transform3D:
+	var parts: Array = []
+	var cur: Node = n
+	while cur != null and cur != root:
+		parts.push_front(cur)
+		cur = cur.get_parent()
+	var xf: Transform3D = root.transform
+	for p in parts:
+		if p is Node3D:
+			xf = xf * (p as Node3D).transform
+	return xf
+
 static func _collect(n: Node, out: Array, type) -> void:
 	for c in n.get_children():
 		if is_instance_of(c, type):
@@ -423,7 +436,7 @@ static func _tree_aabb(n: Node3D) -> AABB:
 	var first := true
 	var result := AABB()
 	for m in _meshes(n):
-		var a: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+		var a: AABB = _xform(n, m) * (m as MeshInstance3D).get_aabb()
 		if first:
 			result = a
 			first = false

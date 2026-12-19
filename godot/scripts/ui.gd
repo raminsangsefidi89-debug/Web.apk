@@ -447,8 +447,8 @@ func _pill(text: String) -> Array:
 	var p := PanelContainer.new()
 	var s := _sb(Color(1, 1, 1, 0.82), 999)
 	s.set_content_margin_all(8)
-	s.set_content_margin_left(14)
-	s.set_content_margin_right(14)
+	s.content_margin_left = 14
+	s.content_margin_right = 14
 	p.add_theme_stylebox_override("panel", s)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
