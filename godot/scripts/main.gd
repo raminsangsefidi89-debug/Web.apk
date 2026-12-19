@@ -57,8 +57,9 @@ var snd_beep: Dictionary = {}
 var engine_stream: AudioStreamWAV
 
 # زمان‌ها
-var t_splash := 0.0
 var splash_min := 2.3
+var splash_start := 0
+var boot_done := false
 var headless := false
 var selftest := false
 var st_phase := 0
@@ -81,9 +82,7 @@ func _ready() -> void:
 
 	_load_settings()
 
-	world = World.new()
-	add_child(world)
-
+	# ---- بخش سبک: اولین فریم فوراً اسپلش «رامین» را نشان می‌دهد ----
 	ui = UI.new()
 	add_child(ui)
 	ui.action.connect(_on_action)
@@ -108,7 +107,21 @@ func _ready() -> void:
 		snd_beep[kind] = U.make_beep(940.0, 0.07, 0.3) if kind == "cone" else (
 			U.make_beep(660.0, 0.1, 0.3) if kind == "gate" else U.make_beep(880.0, 0.14, 0.3))
 
-	# لود مدل ماشین (روی اسپلش پنهان می‌شود)
+	ui.set_best(best)
+	print("GODOT_UI_OK")
+	if engine_stream != null and snd_beep.size() == 3:
+		print("GODOT_AUDIO_OK")
+
+	# یک فریم کامل نمایش داده شود تا اسپلش دیده شود، بعد کار سنگین
+	if headless:
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
+
+	# ---- بخش سنگین: پشت اسپلش ساخته می‌شود ----
+	world = World.new()
+	add_child(world)
+
 	if CarRig.load_template():
 		print("GODOT_CAR_OK")
 	else:
@@ -116,24 +129,27 @@ func _ready() -> void:
 	CarRig.recolor(car_cfg["color"])
 
 	_spawn_parked_car()
-	ui.set_best(best)
 	print("GODOT_WORLD_OK")
-	if world != null and ui != null and cam != null:
-		print("GODOT_UI_OK")
-	if engine_stream != null and snd_beep.size() == 3:
-		print("GODOT_AUDIO_OK")
+	boot_done = true
 
 func _process(delta: float) -> void:
 	var dt := minf(delta, 1.0 / 15.0)
+
+	# شمارش دیواری اسپلش از اولین فریم (با ساخت سنگین هم‌پوشانی دارد)
+	if state == St.SPLASH and splash_start == 0:
+		splash_start = Time.get_ticks_msec()
 
 	if selftest:
 		_run_selftest(dt)
 		return
 
+	# تا ساخت دنیا و ماشین تمام نشود، منو نمی‌آید
+	if not boot_done:
+		return
+
 	match state:
 		St.SPLASH:
-			t_splash += dt
-			if t_splash >= splash_min:
+			if Time.get_ticks_msec() - splash_start >= int(splash_min * 1000.0):
 				_to_menu()
 		St.GARAGE:
 			# چرخش آرام ماشین پارک‌شده
@@ -535,8 +551,8 @@ func _run_selftest(dt: float) -> void:
 	st_timer += dt
 	match st_phase:
 		0:
-			# آماده‌سازی: منو
-			if st_timer > splash_min + 0.3:
+			# آماده‌سازی: منو (منتظر پایان ساخت سنگین)
+			if boot_done and st_timer > splash_min + 0.3:
 				_to_menu()
 				print("GODOT_STATE_MENU")
 				st_phase = 1

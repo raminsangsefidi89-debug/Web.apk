@@ -22,9 +22,6 @@ const COLORS := ["#e63946", "#f4a261", "#2a9d8f", "#38bdf8", "#a78bfa",
 static var _template: Node3D = null
 static var _wheel_r: float = 0.42
 static var _paint: BaseMaterial3D = null
-static var _orig_img: Image = null
-static var _green_off: PackedInt32Array = PackedInt32Array()
-static var _green_k: PackedFloat32Array = PackedFloat32Array()
 
 static func is_loaded() -> bool:
 	return _template != null
@@ -146,7 +143,6 @@ static func load_template() -> bool:
 			_wheel_r = maxf(d.x, maxf(d.y, d.z)) * 0.5
 
 	_template = baked
-	_capture_paint()
 	return true
 
 # ---------- تقسیم چرخ‌ها با جزیرهٔ UV (پورت splitWheels) ----------
@@ -248,85 +244,17 @@ static func _split_wheels(body_mi: MeshInstance3D) -> Dictionary:
 		wheel_geos.append(mk_geom.call(tl) if tl.size() >= 9 else null)
 	return {"body": body_mesh, "wheels": wheel_geos}
 
-# ---------- رنگ‌آمیزی (پورت hueShiftBody + شاداب‌سازی) ----------
-static func _capture_paint() -> void:
+# ---------- رنگ‌آمیزی: تعویض بافت‌های پیش‌پزشده (سریع، بدون حلقه در زمان اجرا) ----------
+static func recolor(hex: String) -> void:
 	if _paint == null:
 		return
-	var tex := _paint.albedo_texture
-	if tex == null:
+	var key := hex.lstrip("#").to_lower()
+	var path := "res://textures/livery_%s.png" % key
+	if not ResourceLoader.exists(path):
 		return
-	var img := tex.get_image()
-	if img == null:
-		return
-	# بافت ممکن است ETC2/ASTC (فشرده) باشد — ابتدا باز کن
-	if img.is_compressed():
-		if img.decompress() != OK:
-			push_warning("ToyCar texture decompress failed — recolor disabled")
-			return
-	if img.get_format() != Image.FORMAT_RGBA8:
-		img.convert(Image.FORMAT_RGBA8)
-	_orig_img = img
-	# کش پیکسل‌های سبز (مبنای رنگ‌آمیزی) برای سرعت
-	var data := img.get_data()
-	var w := img.get_width()
-	var h := img.get_height()
-	var off := PackedInt32Array()
-	var sum_l := 0.0
-	var cnt := 0
-	var i := 0
-	var total := w * h
-	while i < total:
-		var p := i * 4
-		var r := data[p]
-		var g := data[p + 1]
-		var b := data[p + 2]
-		if g > r and g > b and g > 55:
-			off.append(p)
-			sum_l += 0.3 * r + 0.6 * g + 0.1 * b
-			cnt += 1
-		i += 1
-	if cnt == 0:
-		return
-	var l_ref := sum_l / cnt if cnt > 0 else 120.0
-	if l_ref <= 0.0:
-		l_ref = 120.0
-	var k_arr := PackedFloat32Array()
-	k_arr.resize(off.size())
-	for j in off.size():
-		var p2 := off[j]
-		var l := 0.3 * data[p2] + 0.6 * data[p2 + 1] + 0.1 * data[p2 + 2]
-		k_arr[j] = l / l_ref
-	_green_off = off
-	_green_k = k_arr
-
-static func recolor(hex: String) -> void:
-	if _paint == null or _orig_img == null or _green_off.is_empty():
-		return
-	var col := Color(hex)
-	var tr := col.r * 255.0
-	var tg := col.g * 255.0
-	var tb := col.b * 255.0
-	# شاداب‌سازی رنگ: اشباع بیشتر تا ماشین «زنده» به نظر برسد
-	var l0 := 0.3 * tr + 0.6 * tg + 0.1 * tb
-	var sat := 1.3
-	tr = clampf(l0 + (tr - l0) * sat, 0.0, 255.0)
-	tg = clampf(l0 + (tg - l0) * sat, 0.0, 255.0)
-	tb = clampf(l0 + (tb - l0) * sat, 0.0, 255.0)
-
-	var img := _orig_img.duplicate() as Image
-	var data := img.get_data()
-	for j in _green_off.size():
-		var p := _green_off[j]
-		var k := _green_k[j]
-		data[p] = int(minf(255.0, tr * k))
-		data[p + 1] = int(minf(255.0, tg * k))
-		data[p + 2] = int(minf(255.0, tb * k))
-	# فقط بایت‌های میپ سطح صفر (اگر میپ اضافه دارد، بریده شود)
-	var need := _orig_img.get_width() * _orig_img.get_height() * 4
-	if data.size() > need:
-		data = data.slice(0, need)
-	img.set_data(_orig_img.get_width(), _orig_img.get_height(), false, Image.FORMAT_RGBA8, data)
-	_paint.albedo_texture = ImageTexture.create_from_image(img)
+	var tex := load(path) as Texture2D
+	if tex != null:
+		_paint.albedo_texture = tex
 
 # ---------- ساخت نهایی ماشین (پورت buildCar) ----------
 static func build(cfg: Dictionary) -> Dictionary:
