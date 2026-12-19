@@ -10,7 +10,6 @@ func _ready() -> void:
 	fm.size = Vector3(40, 1, 40)
 	floor_mesh.mesh = fm
 	floor_mesh.position.y = -0.5
-	floor_mesh.receive_shadow = true
 	add_child(floor_mesh)
 
 	var box := MeshInstance3D.new()

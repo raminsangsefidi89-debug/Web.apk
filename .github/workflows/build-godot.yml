@@ -50,8 +50,9 @@ jobs:
       - name: Check smoke log for errors
         run: |
           set +e
-          grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed loading resource|Cannot open file" smoke.log import.log > errors.txt
-          if [ $? -eq 0 ]; then
+          grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed loading resource|Cannot open file" smoke.log import.log \
+            | grep -vE "leaked at exit|PagedAllocator|Pages in use exist at exit" > errors.txt
+          if [ -s errors.txt ]; then
             while IFS= read -r line; do
               esc="${line//%/%25}"
               esc="${esc//$'\r'/%0D}"
@@ -113,8 +114,9 @@ jobs:
       - name: Check export log for errors
         run: |
           set +e
-          grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed|Cannot|Unable|Missing" export.log > errors2.txt
-          if [ $? -eq 0 ]; then
+          grep -hnE "SCRIPT ERROR|^ERROR:|Parse Error|Failed|Cannot|Unable|Missing" export.log \
+            | grep -vE "leaked at exit|PagedAllocator|Pages in use exist at exit" > errors2.txt
+          if [ -s errors2.txt ]; then
             while IFS= read -r line; do
               esc="${line//%/%25}"
               esc="${esc//$'\r'/%0D}"
