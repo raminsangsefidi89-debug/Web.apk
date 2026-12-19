@@ -60,8 +60,8 @@ jobs:
       - name: Import project resources
         run: ./godot-bin --headless --path godot --import 2>&1 | tee import.log
 
-      - name: Headless smoke test
-        run: ./godot-bin --headless --path godot --quit-after 60 2>&1 | tee smoke.log
+      - name: Headless smoke test (selftest)
+        run: ./godot-bin --headless --path godot --quit-after 600 2>&1 | tee smoke.log
 
       - name: Check smoke log for errors
         run: |
@@ -84,9 +84,15 @@ jobs:
             echo "Godot reported errors — see annotations above."
             exit 1
           fi
-          grep -q "GODOT_SMOKE_OK" smoke.log || { echo "::error::GODOT_SMOKE_OK marker missing — main.gd _ready did not run"; exit 1; }
-          grep -q "GODOT_GLB_OK" smoke.log || { echo "::error::GODOT_GLB_OK marker missing — ToyCar.glb failed to load"; exit 1; }
-          echo "Smoke test passed (markers found)."
+          # selftest باید تمام مسیر وضعیت‌ها را طی کرده باشد
+          for mark in GODOT_STATE_MENU GODOT_STATE_GARAGE GODOT_STATE_DRIVE GODOT_STATE_GAMEOVER GODOT_SELFTEST_DONE; do
+            grep -q "$mark" smoke.log || { echo "::error::selftest marker missing: $mark"; exit 1; }
+          done
+          if grep -q "GODOT_CAR_FAIL" smoke.log; then
+            echo "::error::ToyCar.glb failed to load in game (GODOT_CAR_FAIL)"
+            exit 1
+          fi
+          echo "Smoke test passed (selftest walked all states)."
 
       - name: Decode keystore (from Secrets)
         env:
