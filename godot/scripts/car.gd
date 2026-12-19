@@ -42,7 +42,7 @@ static func load_template() -> bool:
 	var junk: Array = []
 	_collect(root, junk, Camera3D)
 	for n in junk:
-		var p := n.get_parent()
+		var p: Node = n.get_parent()
 		if p:
 			p.remove_child(n)
 			n.free()
@@ -75,21 +75,21 @@ static func load_template() -> bool:
 	for m in _meshes(root):
 		if m.mesh == null:
 			continue
-		var xf := m.global_transform
-		var nxf := xf.basis.inverse().transposed()
+		var xf: Transform3D = m.global_transform
+		var nxf: Basis = xf.basis.inverse().transposed()
 		var new_mesh := ArrayMesh.new()
 		for s in m.mesh.get_surface_count():
-			var arr := m.mesh.surface_get_arrays(s)
+			var arr: Array = m.mesh.surface_get_arrays(s)
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			for i in verts.size():
 				verts[i] = xf * verts[i]
-				var nn := nxf * norms[i]
+				var nn: Vector3 = nxf * norms[i]
 				norms[i] = nn.normalized()
 			arr[Mesh.ARRAY_VERTEX] = verts
 			arr[Mesh.ARRAY_NORMAL] = norms
 			new_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			var smat := m.mesh.surface_get_material(s)
+			var smat: Material = m.mesh.surface_get_material(s)
 			if smat and smat.resource_name == "ToyCar":
 				_paint = smat
 			new_mesh.surface_set_material(new_mesh.get_surface_count() - 1, smat)

@@ -410,12 +410,12 @@ func _follow_camera(dt: float) -> void:
 func _collide(dt: float) -> void:
 	# موانع ثابت (بلوک، مدادشمعی، توپ، برج): عقب راندن
 	for o in world.obstacles:
-		var dx := car_pos.x - o["x"]
-		var dz := car_pos.z - o["z"]
+		var dx: float = car_pos.x - o["x"]
+		var dz: float = car_pos.z - o["z"]
 		var d := sqrt(dx * dx + dz * dz)
-		var r := CAR_RADIUS + o["r"]
+		var r: float = CAR_RADIUS + o["r"]
 		if d < r and d > 0.001:
-			var push := r - d
+			var push: float = r - d
 			car_pos.x += dx / d * push
 			car_pos.z += dz / d * push
 			if o.get("slow", false):
