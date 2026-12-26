@@ -1,7 +1,6 @@
 # Gradle
 .gradle/
 build/
-app/build/
 local.properties
 *.iml
 .idea/
@@ -22,3 +21,6 @@ google_drive/
 
 # خروجی بیلد
 /ModemGlass-*.apk
+
+dist/
+modem-glass/app/release.keystore

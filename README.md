@@ -1,152 +1,135 @@
 <div dir="rtl">
 
-# مودم من — Modem Glass
+<img src="docs/hero.svg" alt="پروژه‌های رامین" width="100%">
 
-اپلیکیشن اندروید برای **مدیریت و نمایش گرافیکی مودم D-Link DSL-2640U/N** با طراحی **شیشه‌ای (Liquid Glass)**،
-**نمای سه‌بعدی چرخان** خودِ مودم و مجموعه‌ای از ابزارهای شبکه.
+<h1 align="center">پروژه‌های رامین</h1>
 
-ساخته‌شده با **Kotlin** — بدون WebView برای رابط کاربری، بدون کتابخانه‌ی گرافیکی سنگین، حجم کم و اجرای سریع.
+<p align="center">
+  <img src="https://img.shields.io/badge/Liquid%20Glass-%2337B6FF?style=flat-square" alt="Liquid Glass">
+  <img src="https://img.shields.io/badge/Android-8%2B-34D399?style=flat-square" alt="Android 8+">
+  <img src="https://img.shields.io/badge/license-Use%20Only%20(no%20modify)-FFB347?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/build-GitHub%20Actions-7C6BFF?style=flat-square" alt="CI">
+</p>
 
-![نمای سه‌بعدی مودم](docs/3d-preview.png)
+<p align="center">
+اپلیکیشن‌ها و بازی‌های اندرویدی، هرکدام در پوشهٔ خودش با راهنمای کامل، تصاویر و ریلیز مرتب.<br>
+برای دانلود، دکمهٔ گرافیکی همان پروژه را بزنید — نسخه‌های دیگر در صفحهٔ <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases">ریلیزها</a> هستند.
+</p>
 
----
+<img src="docs/divider.svg" alt="" width="100%">
 
-## ✨ قابلیت‌ها
+## 📱 پروژه ۱ — مودم من (Modem Glass)
 
-| # | قابلیت |
-|---|---|
-| ۱ | نمای سه‌بعدی چرخان مودم (مش واقعی مدل GLB، بهینه‌شده برای موبایل) |
-| ۲ | چراغ‌های کهربایی زنده روی مدل؛ وضعیت Power / DSL / Internet / WLAN / Status |
-| ۳ | چرخش با کشیدن انگشت، پینچ برای زوم، چرخش خودکار و بازنشانی با دوبار لمس |
-| ۴ | **ورود خودکار** به پنل مودم (`admin / admin` پیش‌فرض یا رمز ذخیره‌شده) |
-| ۵ | باز شدن `http://192.168.1.1` داخل همین برنامه با قاب شیشه‌ای |
-| ۶ | پر کردن خودکار فرم لاگین مودم با جاوااسکریپت + پشتیبانی از HTTP Basic Auth |
-| ۷ | فهرست **دستگاه‌های متصل** از جدول DHCP پنل مودم |
-| ۸ | اسکن کامل شبکه‌ی محلی (TCP sweep + مطالعه‌ی جدول ARP) |
-| ۹ | تشخیص سازنده‌ی هر دستگاه از روی MAC (OUI آفلاین) |
-| ۱۰ | **قطع/بلاک دستگاه** با ثبت در فیلتر MAC مودم + راهنمای گام‌به‌گام |
-| ۱۱ | پینگ، جستجوی DNS و اسکن پورت هر دستگاه |
-| ۱۲ | تست سرعت دانلود/آپلود اینترنت |
-| ۱۳ | نمایش IP، درگاه و زیرشبکه‌ی دستگاه شما |
-| ۱۴ | اطلاعات خط ADSL: سرعت سینک، SNR، تضعیف خط |
-| ۱۵ | زمان کارکرد (Uptime)، فریم‌ور و مدل مودم |
-| ۱۶ | اشتراک وای‌فای با QR (مهمان بدون تایپ رمز) |
-| ۱۷ | هشدار ورود دستگاه جدید به شبکه (WorkManager، پس‌زمینه) |
-| ۱۸ | کاشی تنظیمات سریع (Quick Settings) برای باز کردن پنل |
-| ۱۹ | میان‌برهای صفحه‌ی اصلی و Shortcut لانچر |
-| ۲۰ | ذخیره‌ی امن رمز مودم با **Android Keystore + AES-GCM** |
-| ۲۱ | رابط فارسی راست‌به‌چپ + گرادیان زنده‌ی پس‌زمینه + شیشه‌ی واقع‌نما |
-| ۲۲ | کارت سازنده با عکس در قاب دایره‌ای شیشه‌ای |
-| ۲۳ | صفحه‌ی مشخصات کامل مدل (از دیجی‌کالا) |
+<img src="docs/card-modem-glass.svg" alt="مودم من" width="100%">
 
----
+<table>
+<tr><td width="33%">
 
-## 🧠 چرا Kotlin؟
+**مدیریت و نمایش سه‌بعدی مودم دی‌لینک**
 
-- **بدون زمان راه‌اندازی اضافه:** رابط کاربری با View/Canvas بومی ساخته شده، نه WebView؛ اولین فریم سریع‌تر آماده می‌شود.
-- **کد بومی و بهینه:** رندر سه‌بعدی با `Canvas.drawVertices` روی GPU انجام می‌شود؛ هیچ موتور گرافیکی سنگینی در APK نیست.
-- **R8 + shrinkResources:** کلاس‌ها و منابع بلااستفاده حذف می‌شوند؛ APK نهایی کوچک می‌ماند.
-- **وابستگی‌های کم:** فقط OkHttp (ارتباط با مودم)، WorkManager (پایش پس‌زمینه) و ZXing core (ساخت QR).
+- نمای سه‌بعدی چرخان با چراغ‌های کهربایی زنده
+- ورود خودکار به پنل `192.168.1.1`
+- فهرست دستگاه‌های متصل و قطع دستگاه
+- تست سرعت، پینگ، DNS، اسکن پورت، QR وای‌فای
+- ۲۳ قابلیت، ۱ مگابایت، بدون تبلیغ
 
-## 🏗 معماری
+</td><td>
 
-```
-app/src/main/java/com/ramin/modemglass/
-├── MainActivity.kt            پوسته‌ی برنامه: پس‌زمینه‌ی زنده + نوار ناوبری شیشه‌ای
-├── App.kt                     راه‌اندازی Prefs / Repo / پایش دوره‌ای
-├── ui/
-│   ├── AuroraView.kt          گرادیان‌های متحرک پس‌زمینه
-│   ├── GlassDrawable.kt       سطح شیشه‌ای: تینت، هاله، rim و براقی
-│   ├── Modem3DView.kt         رندر سه‌بعدی مش + چراغ‌های زنده + ژست‌ها
-│   ├── Mesh.kt               خواندن مش بهینه از assets
-│   └── Widgets.kt / Ui.kt     اجزای کوچک رابط کاربری (کارت، چیپ، سوییچ، QR)
-├── data/
-│   ├── RouterApi.kt           لاگین خودکار، خواندن صفحات، لیست DHCP، فیلتر MAC
-│   ├── Html.kt               تجزیه‌ی سبک HTML مودم (جدول، فرم، KPI)
-│   ├── NetScan.kt            اسکن شبکه + جدول ARP
-│   ├── NetTools.kt           پینگ / DNS / اسکن پورت
-│   ├── SpeedTest.kt          تست سرعت
-│   ├── DeviceWatch.kt        هشدار دستگاه جدید (Worker)
-│   ├── Prefs.kt              تنظیمات + خزانه‌ی رمز AES-GCM
-│   └── Repo.kt               وضعیت مشترک (StateFlow)
-└── screens/                   خانه / دستگاه‌ها / ابزارها / مودم / درباره
-```
+**دانلود نسخهٔ ۱.۰.۰**
 
-## 🔌 چطور به مودم وصل می‌شود؟
+<p>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/ModemGlass-1.0.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/ModemGlass-1.0.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/ModemGlass-1.0.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
+</p>
 
-مودم‌های قدیمی دی‌لینک رابط وب اختصاصی دارند. برنامه سه لایه دارد تا روی بیشتر فریم‌ورها کار کند:
+<p>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/SHA256SUMS.txt"><img src="docs/btn-all.svg" width="230" alt="همهٔ نسخه‌ها"></a>
+  <a href="modem-glass/README.md"><b>📖 راهنمای کامل پروژه ←</b></a>
+</p>
 
-1. **ورود اختصاصی D-Link:** ارسال `POST` به `/cgi-bin/webproc` با فیلدهای
-   `obj-action=auth` و `:username` / `:password` (فریم‌ورهای خانواده‌ی SOHO/ME).
-2. **ورود عمومی فرم:** خواندن صفحه‌ی اصلی، پیدا کردن فرم لاگین، پر کردن فیلد رمز/کاربر
-   و ارسال آن (برای فریم‌ورهایی با ساختار متفاوت).
-3. **پنل داخلی + تزریق جاوااسکریپت:** اگر هیچ‌کدام موفق نشد، پنل مودم داخل برنامه باز می‌شود و
-   اسکریپت، فرم لاگین را پر و ارسال می‌کند؛ همچنین درخواست‌های `Basic Auth` خودکار پاسخ می‌گیرند.
+</td></tr>
+</table>
 
-اطلاعات (مدل، فریم‌ور، Uptime، سرعت سینک، SNR، تضعیف خط، SSID) با خواندن صفحه‌ی اصلی،
-فریم‌های آن و چند صفحه‌ی شناخته‌شده استخراج و با الگوهای متنی عمومی تفسیر می‌شوند؛
-اگر مودم شما صفحه‌ی متفاوتی داشته باشد، فیلدها «—» می‌مانند و بقیه‌ی برنامه کار می‌کند.
+<img src="docs/divider.svg" alt="" width="100%">
 
-**قطع دسترسی:** برنامه تلاش می‌کند MAC دستگاه را در صفحه‌ی فیلتر MAC مودم ثبت کند.
-اگر فریم‌ور اجازه ندهد، همان MAC برای درج دستی به شما نشان داده می‌شود.
+## 🚗 پروژه ۲ — ماشین‌ساز ۳D (Car Builder)
 
-## 🔐 امنیت و حریم خصوصی
+<img src="docs/card-car-sim.svg" alt="ماشین‌ساز ۳D" width="100%">
 
-- رمز مودم با کلید سخت‌افزاری `AndroidKeyStore` (AES/GCM) رمزنگاری و در `SharedPreferences` ذخیره می‌شود.
-- هیچ سرور واسطی وجود ندارد؛ همه‌ی ارتباط‌ها مستقیم با `192.168.1.1` در شبکه‌ی محلی است.
-- ترافیک HTTP مودم رمزنگاری نمی‌شود (خود مودم TLS ندارد)؛ برنامه `usesCleartextTraffic` را
-  تنها برای همان شبکه‌ی محلی فعال کرده است.
+<table>
+<tr><td width="33%">
 
-## 🧊 مدل سه‌بعدی
+**بازی مونتاژ و شخصی‌سازی خودرو**
 
-مدل `deliverables/model/dlink-dsl-2640u.glb` (۷۶٫۹ هزار مثلث، ۴۹ متریال، تکسچرهای PBR) با
-اسکریپت [`tools/convert_model.py`](tools/convert_model.py) به یک مش سبک تبدیل شده است:
+- محیط سه‌بعدی با موتور Godot 4
+- انتخاب قطعات، رنگ و رینگ
+- رابط فارسی و کنترل لمسی
+- آخرین نسخهٔ پایدار: ۲.۰.۱
 
-- ساده‌سازی با **خوشه‌بندی رأس** و بودجه‌ی جداشده برای هر قطعه (بدنه، پورت‌ها، آنتن، سیم مسی…)
-- پختن رنگ متریال روی رأس‌ها با نمونه‌برداری از تکسچر (`uv` → پیکسل)
-- نتیجه: **۴٫۳۸۰ رأس / ۶٫۲۷۸ مثلث** در فایلی حدود ۱۹۰ کیلوبایت
-- رندر با `Canvas.drawVertices` (TRIANGLES) + مرتب‌سازی نقاش با bucket sort + نورپردازی
-  سه‌نوری و rim light؛ چراغ‌های کهربایی به‌صورت جداگانه و با درخشش شعاعی رسم می‌شوند.
+</td><td>
 
-## 🚀 ساخت و نصب
+**دانلود نسخهٔ ۲.۰.۱**
 
-هر push روی `main` یا شاخه‌های `arena/*` به‌صورت خودکار بیلد می‌شود و APK امضاشده می‌سازد:
+<p>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/godot-2.0.1/CarBuilder3D-2.0.1.apk"><img src="docs/btn-car.svg" width="230" alt="دانلود بازی"></a>
+</p>
+
+<p>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.1"><b>📄 توضیحات نسخه ←</b></a>
+</p>
+
+</td></tr>
+</table>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 📦 همهٔ ریلیزها
+
+| پروژه | نسخه | فایل | حجم | وضعیت |
+|---|---|---|---|---|
+| مودم من | `v1.0.0` | `ModemGlass-1.0.0-universal.apk` | ۱ مگابایت | ✅ پایدار |
+| مودم من | `modemglass-latest` | آخرین بیلد خودکار | ۱ مگابایت | 🔄 در حال توسعه |
+| ماشین‌ساز ۳D | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
+| ماشین‌ساز ۳D | `godot-2.0.0` و نسخه‌های `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
+
+<p>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="230" alt="صفحهٔ ریلیزها"></a>
+</p>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 🗂 ساختار مخزن
 
 ```
-GitHub Actions → Build Modem Glass APK → Artifacts  (۵ فایل: arm64-v8a, armeabi-v7a, x86_64, x86, universal)
-Releases → «مودم من — آخرین بیلد» (تگ modemglass-latest)
+Web.apk/
+├── README.md            ← همین صفحه (نمای کلی پروژه‌ها)
+├── AGENTS.md            ← قوانین افزودن پروژه، تصاویر و ریلیز
+├── LICENSE              ← مجوز: فقط استفاده، بدون تغییر
+├── docs/                ← تصاویر مشترک این صفحه (SVG)
+├── modem-glass/         ← پروژهٔ مودم من
+│   ├── app/ gradle/ tools/
+│   ├── docs/            ← تصاویر و پیش‌نمای این پروژه
+│   └── README.md        ← راهنمای کامل پروژه
+└── .github/workflows/   ← بیلد خودکار APK
 ```
 
-بیلد محلی:
+<img src="docs/divider.svg" alt="" width="100%">
 
-```bash
-gradle assembleRelease
-ls app/build/outputs/apk/release/
-```
+## 📜 مجوز
 
-امضای نسخه‌ی انتشار با Secrets انجام می‌شود: `KEYSTORE_BASE64`، `KEYSTORE_PASSWORD`، `KEY_ALIAS`، `KEY_PASSWORD`.
+این مخزن **فقط برای استفاده** منتشر شده است:
 
-## ⚠️ محدودیت‌های صادقانه
+- ✅ استفادهٔ شخصی از فایل‌های APK روی دستگاه خودتان
+- ❌ تغییر، کپی، انتشار مجدد، فروش، استفادهٔ تجاری یا برداشتن کد و تصاویر در پروژهٔ دیگر
 
-- ساختار پنل مودم‌های قدیمی دی‌لینک بین فریم‌ورها متفاوت است؛ بعضی مقادیر ممکن است خوانده نشوند.
-- «قطع دستگاه» روی فریم‌ورهایی که فیلتر MAC ندارند، فقط به‌صورت راهنما انجام می‌شود.
-- مودم روی HTTP ساده کار می‌کند؛ TLS ندارد.
-- تست سرعت به سرویس‌های عمومی (Cloudflare) نیاز دارد و در ایران ممکن است محدود باشد.
+شرح کامل: [LICENSE](LICENSE) — قوانین پروژه‌ها: [AGENTS.md](AGENTS.md)
 
-## 📚 تحقیق و منابعی که استفاده شد
+<img src="docs/divider.svg" alt="" width="100%">
 
-- رابط وب دی‌لینک: مستندات و راهنماهای DSL-2640U (فرم لاگین `/cgi-bin/webproc`، `obj-action=auth`،
-  صفحه‌ی DHCP Clients، خطای «Username or Password wrong»)
-- مشخصات مدل: صفحه‌ی محصول دیجی‌کالا (DKP-5287) + دیتاشیت دی‌لینک (۱۷۴×۱۱۹×۳۲ میلی‌متر، N150، ۴ پورت LAN، ۱ آنتن)
-- زبان طراحی شیشه‌ای:
-  [`tammo1007/ui-design-minimal`](https://github.com/tammo1007/ui-design-minimal) (توکن‌های Liquid Glass، «شیشه فقط روی ناوبری و کنترل‌ها»)
-  و [`shayann07/liquidglass`](https://github.com/shayann07/liquidglass) (rim، براقی، رفتار شیشه)
-  و [`mkj0kjay/vue-web-liquid-glass`](https://github.com/mkj0kjay/vue-web-liquid-glass)
-- الگوریتم‌ها: painter's algorithm با bucket sort، Blinn–Phong با سه نور، rim/fresnel،
-  vertex clustering برای ساده‌سازی مش
-
-## 👤 سازنده
-
-**رامین سنگ سفیدی**
+<p align="center">
+<b>Ramin sangsefidi</b><br>
+<sub>طراحی و توسعه — ۱۴۰۴</sub>
+</p>
 
 </div>
