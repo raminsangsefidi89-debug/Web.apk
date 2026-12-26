@@ -64,6 +64,16 @@ class ToolsScreen(context: Context) : Screen(context) {
         content.addView(speedCard())
         content.addView(vspace(16))
 
+        content.addView(sectionHeader("Live connection"))
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_wifi,
+            title = "Connection details",
+            subtitle = "Wi-Fi, VPN, radio, network and DHCP lease — no dashes",
+            accent = Palette.GREEN
+        ) { context.startActivity(Intent(context, ConnectionActivity::class.java)) })
+        content.addView(vspace(16))
+
         content.addView(sectionHeader("Modem actions without the browser"))
         content.addView(vspace(9))
         content.addView(actionLink(

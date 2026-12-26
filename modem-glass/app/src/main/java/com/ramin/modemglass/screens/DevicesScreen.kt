@@ -206,10 +206,10 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         box.addView(vspace(6))
         box.addView(label("${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
         box.addView(vspace(3))
-        box.addView(label(
-            (d.vendor.ifEmpty { Oui.vendorFor(d.mac) }).ifEmpty { "Vendor unknown" },
-            11f, Palette.INK2
-        ))
+        val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
+        if (vendor.isNotBlank()) {
+            box.addView(label(vendor, 11f, Palette.INK2))
+        }
         box.addView(vspace(12))
 
         val nameInput = textInput("Custom name", Prefs.deviceNames[d.mac.uppercase()] ?: "")

@@ -46,7 +46,7 @@ class AboutScreen(context: Context) : Screen(context) {
         content.addView(vspace(9))
         val modem = glassCard(radiusDp = 24f, padDp = 15f, accent = Palette.ACCENT)
         val rows = listOf(
-            "Model" to "D-Link DSL-2640U",
+            "Model" to com.ramin.modemglass.data.Prefs.modemModel.ifEmpty { "D-Link DSL-2640U" },
             "Type" to "ADSL2+ wireless router",
             "WAN" to "ADSL2 / ADSL2+ (Annex A)",
             "LAN" to "4 × 10/100 Ethernet ports",

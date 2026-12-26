@@ -34,25 +34,28 @@
 **مدیریت و نمایش سه‌بعدی مودم دی‌لینک**
 
 - رابط کاملاً **انگلیسی** با فونت Inter و انیمیشن
-- مدل سه‌بعدی بزرگ با چرخش خودکار و چراغ‌های کهربایی زنده
+- مدل سه‌بعدی تمیز و یکدست؛ کشیدن انگشت در هر جای کارت آن را می‌چرخاند
 - ورود خودکار به پنل `192.168.1.1` + حالت تیرهٔ رنگی پنل
 - اسکنر دوربین: هر MAC روی صفحه را می‌خواند و در کلیپ‌بورد می‌گذارد
 - اجرای خودکار اکشن‌های واقعی پنل (ری‌استارت، وای‌فای، WPS، DHCP …)
+- جزئیات واقعی اتصال: وای‌فای، VPN، سرعت لینک، کانال، DHCP و IP عمومی
+- انتخاب یک‌بارهٔ مدل مودم (پیش‌فرض D-Link DSL-2640U) و ماندگاری آن
+- ردیف‌های بدون داده به‌کل پنهان می‌شوند — هیچ خط تیره‌ای نمایش داده نمی‌شود
 - بکاپ واقعی تا ۲۰ مگابایت + بازگردانی تنظیمات
 - فهرست دستگاه‌های متصل، تست سرعت، پینگ، DNS، اسکن پورت، QR وای‌فای
 
 </td><td>
 
-**دانلود نسخهٔ ۱.۱.۰**
+**دانلود نسخهٔ ۱.۲.۰**
 
 <p>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
 </p>
 
 <p>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/SHA256SUMS.txt"><img src="docs/btn-all.svg" width="230" alt="همهٔ نسخه‌ها"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/SHA256SUMS.txt"><img src="docs/btn-all.svg" width="230" alt="همهٔ نسخه‌ها"></a>
   <a href="modem-glass/README.md"><b>📖 راهنمای کامل پروژه ←</b></a>
 </p>
 

@@ -6,6 +6,7 @@ Generates:
   modem-glass/docs/screen-devices.svg
   modem-glass/docs/screen-tools.svg
   modem-glass/docs/screen-router.svg
+  modem-glass/docs/screen-connection.svg
   modem-glass/docs/screen-about.svg
   modem-glass/docs/features.svg
 """
@@ -256,10 +257,60 @@ def screen_router():
     save(os.path.join(PDOCS, "screen-router.svg"), frame("".join(b)))
 
 
+
+def screen_connection():
+    b = []
+    phone(b)
+    header(b, "Connection", "Live Wi-Fi, radio and DHCP", ("LIVE", GREEN))
+    # summary chip
+    b.append(glass(64, 166, 332, 46, 18, GREEN, 0.45))
+    b.append(dot(84, 189, 5, GREEN))
+    b.append(text(98, 193, "Wi-Fi · VPN tun0", 11.5, INK, 700))
+    b.append(text(378, 193, "300 Mbps · 802.11n", 9.5, INK2, 500, "end"))
+    b.append(text(378, 206, "78% · −61 dBm", 9, GREEN, 600, "end"))
+
+    def group(label, y, rows, col):
+        b.append(text(76, y, label, 9.5, INK3, 700, ls=1.2))
+        h = 18 + len(rows) * 24
+        b.append(glass(64, y + 10, 332, h, 20, col, 0.42))
+        yy = y + 32
+        for k, v in rows:
+            b.append(text(78, yy, k, 9.5, INK3, 500))
+            b.append(text(378, yy, v, 9.5, INK, 600, "end"))
+            yy += 24
+        return y + 10 + h
+
+    y = group("WI-FI", 230, [
+        ("Status", "Connected"),
+        ("VPN", "Active: tun0"),
+        ("Link speed", "300 Mbps"),
+    ], ACC)
+    y = group("NETWORK", y + 22, [
+        ("Network (SSID)", "D-Link_2640U"),
+        ("BSSID", "C4:A8:1D:6E:2B:90"),
+        ("Link speed", "300 Mbps"),
+        ("Signal strength", "78% · −61 dBm"),
+        ("Frequency", "2437 MHz · 2.4 GHz"),
+        ("Channel", "6 · 20 MHz"),
+        ("Standard", "802.11n"),
+    ], ACC2)
+    y = group("DHCP", y + 22, [
+        ("DHCP Server", "192.168.1.1"),
+        ("Lease duration", "12 hours"),
+        ("Gateway", "192.168.1.1"),
+        ("Subnet mask", "255.255.255.0"),
+        ("DNS1", "192.168.1.1"),
+        ("IP address", "192.168.1.104"),
+        ("IPv6", "2a02:8108::/64"),
+        ("Public IP", "86.42.117.9"),
+    ], AMBER)
+    nav(b, 2)
+    save(os.path.join(PDOCS, "screen-connection.svg"), frame("".join(b)))
+
 def screen_about():
     b = []
     phone(b)
-    header(b, "About", "Modem Glass · 1.1.0")
+    header(b, "About", "Modem Glass · 1.2.0")
     b.append(glass(64, 168, 332, 232, 26, ACC))
     if os.path.exists(FACE):
         b.append('<circle cx="230" cy="256" r="58" fill="none" stroke="%s" stroke-opacity="0.55" stroke-width="1.5"/>' % INK)
@@ -284,7 +335,7 @@ def screen_about():
                               "Camera frames are never stored"]):
         b.append(text(78, 672 + i * 22, "•  " + line, 9.5, INK2, 500))
     b.append(glass(64, 750, 332, 34, 16, None, 0.4))
-    b.append(text(78, 772, "Version 1.1.0 (2) · signed release", 9.5, INK3, 500))
+    b.append(text(78, 772, "Version 1.2.0 (3) · signed release", 9.5, INK3, 500))
     nav(b, 4)
     save(os.path.join(PDOCS, "screen-about.svg"), frame("".join(b)))
 
@@ -296,7 +347,7 @@ def features_grid():
     w = 60 + cols * (cw + 24) - 24 + 60
     h = 120 + rows * (ch + 24) - 24 + 60
     items = [
-        ("Live 3D modem", "Auto-rotating mesh with real LED states", ACC),
+        ("Live 3D modem", "Clean auto-rotating mesh, drag anywhere", ACC),
         ("Camera → MAC", "OCR reads any MAC and copies it", GREEN),
         ("Auto panel actions", "Reboot, Wi-Fi, WPS, DHCP in-app", AMBER),
         ("Real backups", "Up to 20 MB, kept and restorable", ACC2),
@@ -335,6 +386,7 @@ def main():
     screen_devices()
     screen_tools()
     screen_router()
+    screen_connection()
     screen_about()
     w, h, body = features_grid()
     save(os.path.join(PDOCS, "features.svg"), frame(body, w, h))
