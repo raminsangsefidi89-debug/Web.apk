@@ -1,6 +1,7 @@
 package com.ramin.modemglass.data
 
 import android.content.Context
+import com.ramin.modemglass.App
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** وضعیت مشترک برنامه بین صفحه‌ها */

@@ -160,13 +160,13 @@ class HomeScreen(
             "تعداد دستگاه" to "clients"
         )
         info.addView(keyValueRow("برند و مدل", "D-Link DSL-2640U/N"))
-        info.addView(hairline(context))
+        info.addView(hairline())
         var first = true
         for ((k, key) in rows) {
             val tv = keyValueRow(k, "")
             val value = tv.getChildAt(2) as TextView
             kpi[key] = value
-            if (!first) info.addView(hairline(context))
+            if (!first) info.addView(hairline())
             first = false
             info.addView(tv)
         }
@@ -214,7 +214,7 @@ class HomeScreen(
         val card = glassCard(20f, 12f, accent, vertical = false)
         card.gravity = Gravity.CENTER_VERTICAL
         card.addView(iconCircle(icon, 34f, Palette.INK, accent))
-        card.addView(W.hspace(context, 9))
+        card.addView(hspace(9))
         card.addView(label(title, 12.5f, Palette.INK, true, Gravity.CENTER_VERTICAL))
         card.setOnClickListener { onClick() }
         card.isClickable = true

@@ -82,7 +82,7 @@ class AboutScreen(context: Context) : Screen(context) {
         )
         var first = true
         for ((k, v) in specRows) {
-            if (!first) specs.addView(hairline(context))
+            if (!first) specs.addView(hairline())
             first = false
             specs.addView(keyValueRow(k, v))
         }
@@ -133,9 +133,9 @@ class AboutScreen(context: Context) : Screen(context) {
         // ---------------- نسخه
         val foot = glassCard(22f, 14f, 0)
         foot.addView(keyValueRow("نسخه‌ی برنامه", "۱٫۰٫۰"))
-        foot.addView(hairline(context))
+        foot.addView(hairline())
         foot.addView(keyValueRow("سازنده", "رامین سنگ سفیدی"))
-        foot.addView(hairline(context))
+        foot.addView(hairline())
         foot.addView(keyValueRow("زبان", "Kotlin — سبک و سریع"))
         content.addView(foot)
         content.addView(vspace(8))

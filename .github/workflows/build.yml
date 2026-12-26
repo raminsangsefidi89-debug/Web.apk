@@ -56,9 +56,17 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleRelease --stacktrace 2>&1 | tee build.log || {
-            python3 -c 'import re; s=open("build.log", errors="replace").read(); m=re.search(r"FAILURE: Build failed.*?(?=\n\* Try:|\n\* Exception is:|\Z)", s, re.S); print("::error::" + ("\n".join(x for x in s.splitlines() if re.search(r"(^e: |^e: file:| error:|^\* What went wrong:)", x)) + "\n" + (m.group(0) if m else s[-3000:])).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:12000])'
+            python3 -c 'import re; s=open("build.log", errors="replace").read(); m=re.search(r"FAILURE: Build failed.*?(?=\n\* Try:|\n\* Exception is:|\Z)", s, re.S); print("::error::" + ("\n".join(x for x in s.splitlines() if re.search(r"(^e: |^e: file:| error:|^\* What went wrong:)", x)) + "\n" + (m.group(0) if m else s[-3000:])).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:60000])'
             exit 1
           }
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
 
       - name: List APKs
         run: |

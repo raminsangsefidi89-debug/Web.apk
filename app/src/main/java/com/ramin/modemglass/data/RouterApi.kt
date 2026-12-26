@@ -6,6 +6,7 @@ import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.FormBody
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -180,11 +181,7 @@ object RouterApi {
             val r = post(p, body, mapOf("Cookie" to "sessionid=$sid; language=en_us")) ?: continue
             val h = r.second.lowercase()
             if (r.first in 200..399 && !h.contains("password wrong") && !h.contains("incorrect") && !h.contains("invalid")) {
-                val url = try {
-                    HttpUrl.get(baseUrl)
-                } catch (t: Throwable) {
-                    null
-                }
+                val url = baseUrl.toHttpUrlOrNull()
                 if ((url != null && cookieJar.loadForRequest(url).isNotEmpty()) || verifyLoggedIn()) {
                     return true
                 }
@@ -292,7 +289,7 @@ object RouterApi {
     suspend fun status(deep: Boolean = true): RouterStatus {
         configure(Prefs.routerUrl)
         val h = harvest(deep)
-        if (h.okPages == 0 || h.raw.isBlank()) {
+        if (h.pagesOk == 0 || h.raw.isBlank()) {
             return RouterStatus(reachable = false, loggedIn = false, message = "مودم در دسترس نیست")
         }
         val loggedOut = looksLoggedOut(h.raw)

@@ -13,6 +13,7 @@ import com.ramin.modemglass.data.NetTools
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.SpeedTest
 import com.ramin.modemglass.ui.Palette
+import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.Screen
 import com.ramin.modemglass.ui.button
@@ -84,11 +85,11 @@ class ToolsScreen(context: Context) : Screen(context) {
         val netCard = glassCard(24f, 14f, Palette.ACCENT)
         val net = NetScan.currentNet(context)
         netCard.addView(keyValueRow("IP دستگاه شما", net?.self ?: "—"))
-        netCard.addView(hairline(context))
+        netCard.addView(hairline())
         netCard.addView(keyValueRow("درگاه (Gateway)", net?.gateway ?: "—"))
-        netCard.addView(hairline(context))
+        netCard.addView(hairline())
         netCard.addView(keyValueRow("زیرشبکه", (net?.base ?: "—") + ".0/24"))
-        netCard.addView(hairline(context))
+        netCard.addView(hairline())
         netCard.addView(keyValueRow("آدرس پنل مودم", Prefs.routerUrl))
         content.addView(netCard)
         content.addView(vspace(14))

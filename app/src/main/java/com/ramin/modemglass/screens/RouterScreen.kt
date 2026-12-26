@@ -22,6 +22,7 @@ import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.RouterApi
 import com.ramin.modemglass.ui.Palette
+import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.Screen
 import com.ramin.modemglass.ui.SwitchView
@@ -200,7 +201,7 @@ class RouterScreen(context: Context) : Screen(context) {
             }
             r.addView(go)
             shortcuts.addView(r)
-            shortcuts.addView(hairline(context))
+            shortcuts.addView(hairline())
         }
         content.addView(shortcuts)
     }
