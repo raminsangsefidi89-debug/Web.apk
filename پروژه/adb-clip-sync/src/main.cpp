@@ -1263,7 +1263,7 @@ void ShowGraphicalNotification(const std::wstring& text,
   adb_clip_liquid_glass::ReleaseLayeredSurface(&g_notificationSurface);
 
   adb_clip_liquid_glass::NotificationLayout layout;
-  if (!adb_clip_liquid_glass::MeasureNotification(text, sourceApp, &layout)) {
+  if (!adb_clip_liquid_glass::MeasureNotification(sourceApp, text, &layout)) {
     // GDI+ is optional at runtime. Keep a usable dark notification even on a
     // Windows configuration where text measurement is unavailable.
     layout.contentWidth = 400;
