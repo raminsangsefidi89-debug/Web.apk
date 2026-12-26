@@ -1,0 +1,28 @@
+#include <windows.h>
+
+// Embedded runtime files. The executable extracts these to the per-user
+// ADBClipSync directory on first launch.
+1 RCDATA "tools/windows-x64/adb.exe"
+2 RCDATA "tools/windows-x64/AdbWinApi.dll"
+3 RCDATA "tools/windows-x64/AdbWinUsbApi.dll"
+4 RCDATA "tools/windows-x64/libwinpthread-1.dll"
+5 RCDATA "tools/windows-x64/NOTICE.txt"
+6 RCDATA "tools/windows-x64/clip.jar"
+7 RCDATA "tools/windows-x64/clip"
+8 RCDATA "tools/windows-x64/CLIP-LICENSE.txt"
+
+200 DIALOGEX 0, 0, 420, 190
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "ADB Clipboard Sync - Settings"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "ADB executable (optional):", 206, 10, 10, 180, 10
+    EDITTEXT        201, 10, 24, 310, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...", 205, 328, 24, 82, 14
+    LTEXT           "Poll interval (milliseconds):", 207, 10, 48, 180, 10
+    EDITTEXT        202, 10, 62, 100, 14, ES_NUMBER
+    AUTOCHECKBOX    "Start automatically with Windows", 203, 10, 88, 240, 10
+    AUTOCHECKBOX    "Install the Android helper on new devices", 204, 10, 106, 280, 10
+    DEFPUSHBUTTON   "OK", IDOK, 250, 158, 72, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 328, 158, 72, 16
+END
