@@ -32,21 +32,24 @@
 **مدیریت و نمایش سه‌بعدی مودم D-Link با طراحی Liquid Glass**
 
 - رابط کاملاً **انگلیسی** با فونت Inter و انیمیشن
-- مدل سه‌بعدی بزرگ با چرخش خودکار و چراغ‌های کهربایی زنده
+- مدل سه‌بعدی تمیز و یکدست؛ کشیدن انگشت در هر جای کارت آن را می‌چرخاند
 - ورود خودکار به پنل `192.168.1.1` + حالت تیرهٔ رنگی پنل
 - اسکنر دوربین: هر MAC روی صفحه را می‌خواند و در کلیپ‌بورد می‌گذارد
 - اجرای خودکار اکشن‌های واقعی پنل (ری‌استارت، وای‌فای، WPS، DHCP …)
+- جزئیات واقعی اتصال: وای‌فای، VPN، سرعت لینک، کانال، DHCP و IP عمومی
+- انتخاب یک‌بارهٔ مدل مودم (پیش‌فرض D-Link DSL-2640U) و ماندگاری آن
+- ردیف‌های بدون داده به‌کل پنهان می‌شوند — هیچ خط تیره‌ای نمایش داده نمی‌شود
 - بکاپ واقعی تا ۲۰ مگابایت + بازگردانی تنظیمات
 - فهرست دستگاه‌های متصل، تست سرعت، پینگ، DNS، اسکن پورت، QR وای‌فای
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-universal.apk"><img src="docs/btn-universal.svg" width="240" alt="دانلود Modem Glass universal"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="240" alt="دانلود Modem Glass arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="240" alt="دانلود Modem Glass arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-universal.apk"><img src="docs/btn-universal.svg" width="240" alt="دانلود Modem Glass universal"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="240" alt="دانلود Modem Glass arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="240" alt="دانلود Modem Glass arm32"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.1.0"><img src="docs/btn-all.svg" width="240" alt="ریلیز Modem Glass"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.2.0"><img src="docs/btn-all.svg" width="240" alt="ریلیز Modem Glass"></a>
   <a href="پروژه/modem-glass/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
 </p>
 
@@ -118,8 +121,9 @@
 
 | پروژه | نسخه / تگ | فایل‌ها | وضعیت |
 |---|---|---|---|
-| مودم من / Modem Glass | `v1.1.0` | پنج APK + `SHA256SUMS.txt` | ✅ پایدار |
-| مودم من / Modem Glass | `v1.0.0` | پنج APK + `SHA256SUMS.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| مودم من / Modem Glass | `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `v1.0.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | مودم من / Modem Glass | `modemglass-latest` | بیلدهای خودکار و checksum | 🔄 آزمایشی |
 | ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
 | ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |

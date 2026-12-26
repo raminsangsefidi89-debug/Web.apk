@@ -19,7 +19,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.ramin.modemglass.screens.AboutScreen
 import com.ramin.modemglass.screens.DevicesScreen
+import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.screens.HomeScreen
+import com.ramin.modemglass.screens.ModemPicker
 import com.ramin.modemglass.screens.RouterScreen
 import com.ramin.modemglass.screens.ToolsScreen
 import com.ramin.modemglass.ui.AuroraView
@@ -86,6 +88,15 @@ class MainActivity : AppCompatActivity() {
 
         requestNotificationPermission()
         select(index = screenFromIntent(intent))
+        askForModemOnce()
+    }
+
+    /** One-time model choice; never asked again once saved. */
+    private fun askForModemOnce() {
+        if (Prefs.modemModel.isNotEmpty()) return
+        ModemPicker.show(this, cancelable = false) {
+            screens.forEach { s -> (s as? HomeScreen)?.onShow() }
+        }
     }
 
     private fun buildNav() {

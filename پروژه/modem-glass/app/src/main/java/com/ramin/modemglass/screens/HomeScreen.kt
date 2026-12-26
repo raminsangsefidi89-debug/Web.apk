@@ -14,7 +14,10 @@ import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Device
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.Repo
+import com.ramin.modemglass.data.NetInfo
 import com.ramin.modemglass.data.RouterStatus
+import com.ramin.modemglass.data.isKnown
+import com.ramin.modemglass.data.toRate
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Modem3DView
 import com.ramin.modemglass.ui.Palette
@@ -52,9 +55,10 @@ class HomeScreen(
     private lateinit var statusChip: LinearLayout
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
-    private lateinit var kpiDown: TextView
-    private lateinit var kpiUp: TextView
-    private lateinit var kpiDevices: TextView
+    private lateinit var kpiHost: LinearLayout
+    private lateinit var connHost: LinearLayout
+    private lateinit var modemSubtitle: TextView
+    private var devicesOnline = 0
     private lateinit var infoCard: LinearLayout
     private lateinit var heroBadge: TextView
 
@@ -78,7 +82,8 @@ class HomeScreen(
             val col = column {
                 addView(label("Modem Glass", 27f, Palette.INK).apply { typeface = typeBold() })
                 addView(vspace(5))
-                addView(label("D-Link DSL-2640U · ADSL2+", 12.5f, Palette.INK2))
+                modemSubtitle = label(modemLine(), 12.5f, Palette.INK2)
+                addView(modemSubtitle)
             }
             addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
@@ -103,10 +108,20 @@ class HomeScreen(
         content.addView(hero())
         content.addView(vspace(14))
 
-        content.addView(kpiRow())
+        kpiHost = row {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        content.addView(kpiHost)
         content.addView(vspace(14))
 
         content.addView(quickGrid())
+        content.addView(vspace(18))
+
+        connHost = column { }
+        content.addView(connHost)
         content.addView(vspace(18))
 
         content.addView(sectionHeader("Modem details"))
@@ -130,7 +145,7 @@ class HomeScreen(
         frame.clipToOutline = true
         frame.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(378f)
+            dp(402f)
         )
 
         model = Modem3DView(context)
@@ -139,8 +154,20 @@ class HomeScreen(
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
 
+        // transparent catcher: dragging anywhere inside the card rotates the model
+        val catcher = View(context)
+        catcher.isClickable = true
+        catcher.setOnTouchListener { v, ev ->
+            val moved = ev.actionMasked == android.view.MotionEvent.ACTION_MOVE
+            model.feed(ev)
+            if (!moved) v.performClick()
+            true
+        }
+        frame.addView(catcher, FrameLayout.LayoutParams(-1, -1))
+
         val top = row {
             background = null
+            isClickable = false
             setPadding(dp(18f), dp(16f), dp(18f), 0)
             addView(column {
                 addView(label("Live 3D model", 12.5f, Palette.INK, medium = true))
@@ -173,34 +200,82 @@ class HomeScreen(
             }
         )
 
-        frame.setOnClickListener { model.nudge() }
         return frame
     }
 
-    private fun kpiRow(): LinearLayout {
-        val r = row {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+    private fun modemLine(): String {
+        val model = Prefs.modemModel.ifEmpty { "D-Link DSL-2640U" }
+        return "$model · ADSL2+"
+    }
+
+    /** KPI tiles; a tile is never shown with a placeholder dash. */
+    private fun rebuildKpis(st: RouterStatus) {
+        if (!::kpiHost.isInitialized) return
+        kpiHost.removeAllViews()
+        val tiles = ArrayList<Pair<String, Pair<String, Int>>>()
+        if (st.downRate.isKnown()) tiles.add("Down" to (st.downRate to Palette.ACCENT))
+        if (st.upRate.isKnown()) tiles.add("Up" to (st.upRate.toRate() to Palette.GREEN))
+        if (devicesOnline > 0) tiles.add("Devices" to (devicesOnline.toString() to Palette.AMBER))
+        if (tiles.isEmpty()) {
+            kpiHost.visibility = View.GONE
+            return
         }
-        fun tile(title: String, accent: Int): TextView {
-            val card = glassCard(radiusDp = 18f, padDp = 13f, accent = accent)
-            val t = label(title, 10.5f, Palette.INK2)
-            card.addView(t)
+        kpiHost.visibility = View.VISIBLE
+        tiles.forEachIndexed { i, (title, cfg) ->
+            val card = glassCard(radiusDp = 18f, padDp = 13f, accent = cfg.second)
+            card.addView(label(title, 10.5f, Palette.INK2))
             card.addView(vspace(7))
-            val v = label("—", 16f, Palette.INK, medium = true)
-            card.addView(v)
-            r.addView(card, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            r.addView(hspace(9))
-            return v
+            card.addView(label(cfg.first, 16f, Palette.INK, medium = true))
+            kpiHost.addView(card, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (i < tiles.size - 1) kpiHost.addView(hspace(9))
         }
-        kpiDown = tile("Down", Palette.ACCENT)
-        kpiUp = tile("Up", Palette.GREEN)
-        kpiDevices = tile("Devices", Palette.AMBER)
-        (r.getChildAt(r.childCount - 1) as? LinearLayout)?.let { }
-        if (r.childCount > 0) r.removeViewAt(r.childCount - 1)
-        return r
+    }
+
+    /** Live connection summary; unknown rows and the whole card disappear when empty. */
+    private suspend fun refreshConnection() {
+        if (!::connHost.isInitialized) return
+        val info = io { NetInfo.collect(context) }
+        connHost.removeAllViews()
+        val rows = ArrayList<Pair<String, String>>()
+        if (info.wifiConnected == true) {
+            val speed = info.linkMbps?.let { "$it Mbps" }
+            rows.add("Wi-Fi" to listOfNotNull(if (info.vpnActive) "Connected · VPN" else "Connected", speed)
+                .joinToString(" · "))
+        } else if (info.wifiConnected == false) {
+            rows.add("Wi-Fi" to "Not connected")
+        }
+        if (info.vpnActive) info.vpnInterface?.let { rows.add("VPN" to "Active: $it") }
+        info.standard?.let { rows.add("Standard" to it) }
+        val signal = when {
+            info.signalPercent != null && info.rssiDbm != null -> "${info.signalPercent}% · ${info.rssiDbm} dBm"
+            info.rssiDbm != null -> "${info.rssiDbm} dBm"
+            else -> null
+        }
+        signal?.let { rows.add("Signal" to it) }
+        info.ip?.let { rows.add("IP address" to it) }
+        info.publicIp?.let { rows.add("Public IP" to it) }
+
+        if (rows.isEmpty()) {
+            connHost.visibility = View.GONE
+            return
+        }
+        connHost.visibility = View.VISIBLE
+        connHost.addView(sectionHeader("Connection", "Details") {
+            context.startActivity(Intent(context, ConnectionActivity::class.java))
+        })
+        connHost.addView(vspace(9))
+        val card = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.GREEN)
+        rows.forEachIndexed { i, (k, v) ->
+            card.addView(keyValueRow(k, v))
+            if (i < rows.size - 1) {
+                card.addView(vspace(9))
+                card.addView(hairline())
+                card.addView(vspace(9))
+            }
+        }
+        card.isClickable = true
+        card.setOnClickOnce { context.startActivity(Intent(context, ConnectionActivity::class.java)) }
+        connHost.addView(card)
     }
 
     private fun quickGrid(): LinearLayout {
@@ -249,18 +324,26 @@ class HomeScreen(
     }
 
     private fun renderInfo(st: RouterStatus) {
+        if (!::infoCard.isInitialized) return
         infoCard.removeAllViews()
-        val rows = listOf(
-            "Model" to st.model.ifEmpty { "D-Link DSL-2640U" },
-            "Firmware" to st.firmware.ifEmpty { "—" },
-            "WAN IP" to st.wanIp.ifEmpty { "—" },
-            "LAN IP" to st.lanIp.ifEmpty { Prefs.routerUrl.removePrefix("http://") },
-            "Uptime" to st.uptime.ifEmpty { "—" },
-            "Wi-Fi SSID" to st.ssid.ifEmpty { Prefs.wifiSsid.ifEmpty { "—" } },
-            "Connection" to st.connection.ifEmpty { "—" },
-            "SNR / Attenuation" to listOf(st.snr, st.attenuation).filter { it.isNotEmpty() }
-                .joinToString(" / ").ifEmpty { "—" }
+        val model = Prefs.modemModel.ifEmpty { "D-Link DSL-2640U" }
+        val all = listOf(
+            "Model" to model,
+            "Firmware" to st.firmware,
+            "WAN IP" to st.wanIp,
+            "LAN IP" to st.lanIp,
+            "Uptime" to st.uptime,
+            "Wi-Fi SSID" to st.ssid,
+            "Connection" to st.connection,
+            "SNR" to st.snr,
+            "Attenuation" to st.attenuation
         )
+        val rows = all.filter { it.second.isKnown() }
+        if (rows.isEmpty()) {
+            infoCard.visibility = View.GONE
+            return
+        }
+        infoCard.visibility = View.VISIBLE
         rows.forEachIndexed { i, (k, v) ->
             infoCard.addView(keyValueRow(k, v))
             if (i < rows.size - 1) {
@@ -310,11 +393,11 @@ class HomeScreen(
             else -> "Offline"
         }
         statusChip.background = GlassDrawable(context, 18f, color)
-        kpiDown.text = st.downRate.ifEmpty { "—" }
-        kpiUp.text = st.upRate.ifEmpty { "—" }
+        rebuildKpis(st)
         heroBadge.text = if (online) "LIVE" else "AUTO"
         heroBadge.setTextColor(if (online) Palette.GREEN else Palette.ACCENT)
         renderInfo(st)
+        launchJob { refreshConnection() }
         model.setLedStates(
             power = st.reachable,
             dsl = st.reachable,
@@ -326,7 +409,9 @@ class HomeScreen(
     }
 
     private fun applyDevices(list: List<Device>) {
-        kpiDevices.text = list.count { it.online }.toString()
+        devicesOnline = list.count { it.online }
+        rebuildKpis(Repo.status.value)
+        if (devicesOnline > 0 && ::connHost.isInitialized) launchJob { refreshConnection() }
     }
 
     private fun rounded(color: Int): android.graphics.drawable.GradientDrawable =
@@ -341,6 +426,8 @@ class HomeScreen(
     override fun onShow() {
         startCollectors()
         if (::model.isInitialized) model.nudge()
+        if (::modemSubtitle.isInitialized) modemSubtitle.text = modemLine()
+        renderInfo(Repo.status.value)
         refresh(false)
     }
 

@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.util.Log
@@ -22,37 +21,34 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Modem renderer.
+ * Product-quality renderer for the bundled modem mesh.
  *
- * - Loads the pre-baked mesh from assets once (cached for every instance).
- * - Renders with Canvas.drawVertices (hardware accelerated), painter's algorithm.
- * - Faces are drawn double sided, so a wrong winding order can never hide the model.
- * - Auto rotates continuously; drag to spin, pinch to zoom, double tap to reset.
+ *  • Triangle winding is repaired at load time so every face agrees with its vertex normals.
+ *  • Back faces are culled by the rotated normal, so no interior geometry shows through.
+ *  • The model is auto-centred and auto-scaled: it always fills the card and is never clipped.
+ *  • Smooth per-vertex shading with key/fill/rim lights, specular and depth occlusion.
+ *  • Drag anywhere in the card (feed touches from a transparent overlay), pinch to zoom.
  */
 class Modem3DView(context: Context) : View(context) {
 
-    private var mesh: Mesh? = MeshCache.get(context)
-    private var loadFailed = mesh == null
+    private val mesh: Mesh? = MeshCache.get(context)
 
-    var yaw = -0.55f
+    var yaw = -0.62f
         private set
-    var pitch = 0.26f
+    var pitch = 0.30f
         private set
-
     var autoRotate = true
         set(value) {
             field = value
             invalidate()
         }
-
     var zoom = 1f
         private set
+
     private var spinVelocity = 0f
     private var lastFrameTime = 0L
 
-    /** power, dsl, internet, lan1..4, wlan, status */
     private val leds = booleanArrayOf(true, true, true, false, false, false, false, true, true)
-
     private val ledPos = floatArrayOf(
         -0.25675f, -0.00115f, 0.43305f,
         -0.18933f, -0.00115f, 0.43305f,
@@ -65,15 +61,22 @@ class Modem3DView(context: Context) : View(context) {
         0.24693f, -0.00115f, 0.43305f
     )
 
+    // per-vertex scratch
     private var projX = FloatArray(0)
     private var projY = FloatArray(0)
     private var depth = FloatArray(0)
+    private var nRotX = FloatArray(0)
+    private var nRotY = FloatArray(0)
+    private var nRotZ = FloatArray(0)
     private var shade = IntArray(0)
     private var positions = FloatArray(0)
     private var colors = IntArray(0)
     private var orderArr = IntArray(0)
     private var bucketCounts = IntArray(0)
     private var bucketCursor = IntArray(0)
+
+    // bbox corners (centred) for auto-fit
+    private var corners = FloatArray(0)
 
     private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         isDither = true
@@ -106,13 +109,13 @@ class Modem3DView(context: Context) : View(context) {
             override fun onFling(
                 e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
             ): Boolean {
-                spinVelocity = velocityX / 820f
+                spinVelocity = velocityX / 900f
                 return true
             }
         })
         scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
-                zoom = (zoom / detector.scaleFactor).coerceIn(0.55f, 2.3f)
+                zoom = (zoom / detector.scaleFactor).coerceIn(0.62f, 1.9f)
                 invalidate()
                 return true
             }
@@ -122,24 +125,41 @@ class Modem3DView(context: Context) : View(context) {
 
     private fun prepare() {
         val m = mesh ?: run {
-            Log.e("Modem3D", "mesh not loaded — using fallback renderer")
+            Log.e("Modem3D", "mesh missing — fallback renderer")
             return
         }
         val n = m.vertexCount
         projX = FloatArray(n)
         projY = FloatArray(n)
         depth = FloatArray(n)
+        nRotX = FloatArray(n)
+        nRotY = FloatArray(n)
+        nRotZ = FloatArray(n)
         shade = IntArray(n)
         positions = FloatArray(m.triCount * 6)
         colors = IntArray(m.triCount * 3)
         orderArr = IntArray(m.triCount)
         bucketCounts = IntArray(BUCKETS + 1)
         bucketCursor = IntArray(BUCKETS + 1)
+
+        val cx = (m.minX + m.maxX) * 0.5f
+        val cy = (m.minY + m.maxY) * 0.5f
+        val cz = (m.minZ + m.maxZ) * 0.5f
+        val hx = (m.maxX - m.minX) * 0.5f
+        val hy = (m.maxY - m.minY) * 0.5f
+        val hz = (m.maxZ - m.minZ) * 0.5f
+        m.centerX = cx
+        m.centerY = cy
+        m.centerZ = cz
+        corners = floatArrayOf(
+            -hx, -hy, -hz, hx, -hy, -hz, -hx, hy, -hz, hx, hy, -hz,
+            -hx, -hy, hz, hx, -hy, hz, -hx, hy, hz, hx, hy, hz
+        )
     }
 
     fun resetView() {
-        yaw = -0.55f
-        pitch = 0.26f
+        yaw = -0.62f
+        pitch = 0.30f
         zoom = 1f
         spinVelocity = 0f
         autoRotate = true
@@ -158,11 +178,12 @@ class Modem3DView(context: Context) : View(context) {
 
     fun nudge() {
         autoRotate = true
-        spinVelocity = 0.02f
+        spinVelocity = 0.015f
         invalidate()
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
+    /** Taps/drags fed from a transparent overlay that covers the whole card. */
+    fun feed(event: MotionEvent): Boolean {
         scaleDetector.onTouchEvent(event)
         gestureDetector.onTouchEvent(event)
         when (event.actionMasked) {
@@ -177,8 +198,8 @@ class Modem3DView(context: Context) : View(context) {
                 if (!scaleDetector.isInProgress && dragging) {
                     val dx = event.x - lastX
                     val dy = event.y - lastY
-                    yaw += dx * 0.0105f
-                    pitch = (pitch + dy * 0.0055f).coerceIn(-0.30f, 1.05f)
+                    yaw += dx * 0.0115f
+                    pitch = (pitch + dy * 0.006f).coerceIn(-0.34f, 1.05f)
                     lastX = event.x
                     lastY = event.y
                     invalidate()
@@ -186,14 +207,15 @@ class Modem3DView(context: Context) : View(context) {
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 dragging = false
-                performClick()
                 if (abs(spinVelocity) < 0.002f) {
-                    postDelayed({ autoRotate = true }, 1400)
+                    postDelayed({ autoRotate = true }, 1600)
                 }
             }
         }
         return true
     }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean = feed(event)
 
     override fun performClick(): Boolean {
         super.performClick()
@@ -204,10 +226,10 @@ class Modem3DView(context: Context) : View(context) {
         val now = System.currentTimeMillis()
         val dt = if (lastFrameTime == 0L) 16f else (now - lastFrameTime).toFloat().coerceIn(4f, 48f)
         lastFrameTime = now
-        if (autoRotate) yaw += 0.00028f * dt
+        if (autoRotate) yaw += 0.00026f * dt
         if (!dragging && abs(spinVelocity) > 0.0004f) {
             yaw += spinVelocity * dt
-            spinVelocity *= 0.968f.pow(dt / 16f)
+            spinVelocity *= 0.965f.pow(dt / 16f)
         }
     }
 
@@ -215,17 +237,16 @@ class Modem3DView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        if (w <= 0 || h <= 0) return
+        if (w <= 0f || h <= 0f) return
         advance()
         postInvalidateOnAnimation()
 
-        // soft halo behind the device
         haloPaint.shader = RadialGradient(
-            w * 0.5f, h * 0.46f, max(w, h) * 0.58f,
-            intArrayOf(0xFF2C6FA8.toInt().alpha(52), 0x00000000),
+            w * 0.5f, h * 0.52f, max(w, h) * 0.62f,
+            intArrayOf(0xFF2A5F8F.toInt().alpha(58), 0x00000000),
             null, Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(w * 0.5f, h * 0.46f, max(w, h) * 0.58f, haloPaint)
+        canvas.drawCircle(w * 0.5f, h * 0.52f, max(w, h) * 0.62f, haloPaint)
 
         val m = mesh
         if (m == null) {
@@ -237,85 +258,130 @@ class Modem3DView(context: Context) : View(context) {
         val syaw = sin(yaw)
         val cp = cos(pitch)
         val sp = sin(pitch)
-        val dist = 1.42f * zoom
-        val focal = min(w * 1.16f, h * 1.62f)
 
-        val px = m.pos
-        val nx = m.nrm
-        val targetY = 0.18f
-
-        for (i in 0 until m.vertexCount) {
-            val x = px[i * 3]
-            val y = px[i * 3 + 1] - targetY
-            val z = px[i * 3 + 2]
+        // ── auto-fit: rotate the 8 bbox corners, project with focal = 1, then solve focal
+        val dist = 2.65f * zoom
+        var maxSx = 0.001f
+        var maxSy = 0.001f
+        var i2 = 0
+        while (i2 < 24) {
+            val x = corners[i2]
+            val y = corners[i2 + 1]
+            val z = corners[i2 + 2]
             val x1 = x * cyaw + z * syaw
             val z1 = -x * syaw + z * cyaw
             val y2 = y * cp - z1 * sp
             val z2 = y * sp + z1 * cp
-            val d = dist - z2
-            val s = focal / max(d, 0.06f)
+            val d = (dist - z2).coerceAtLeast(0.15f)
+            maxSx = max(maxSx, abs(x1 / d))
+            maxSy = max(maxSy, abs(y2 / d))
+            i2 += 3
+        }
+        val focal = min(w * 0.47f / maxSx, h * 0.47f / maxSy)
+
+        // ── project vertices + rotate normals
+        val px = m.pos
+        val nx = m.nrm
+        val cx = m.centerX
+        val cyC = m.centerY
+        val cz = m.centerZ
+        for (i in 0 until m.vertexCount) {
+            val x = px[i * 3] - cx
+            val y = px[i * 3 + 1] - cyC
+            val z = px[i * 3 + 2] - cz
+            val x1 = x * cyaw + z * syaw
+            val z1 = -x * syaw + z * cyaw
+            val y2 = y * cp - z1 * sp
+            val z2 = y * sp + z1 * cp
+            val d = (dist - z2).coerceAtLeast(0.15f)
+            val s = focal / d
             projX[i] = w * 0.5f + x1 * s
             projY[i] = h * 0.5f - y2 * s
             depth[i] = d
+
+            val vx = nx[i * 3]
+            val vy = nx[i * 3 + 1]
+            val vz = nx[i * 3 + 2]
+            val vx1 = vx * cyaw + vz * syaw
+            val vz1 = -vx * syaw + vz * cyaw
+            nRotX[i] = vx1
+            nRotY[i] = vy * cp - vz1 * sp
+            nRotZ[i] = vy * sp + vz1 * cp
         }
 
-        val l1 = -0.4213f; val l1y = 0.7021f; val l1z = 0.5817f
-        val l2 = 0.7442f; val l2y = 0.0496f; val l2z = 0.4465f
-        val l3 = 0.1145f; val l3y = -0.9730f; val l3z = 0.2290f
-        val h1l = 1f / sqrt(l1 * l1 + l1y * l1y + (l1z + 1f) * (l1z + 1f))
-        val h2l = 1f / sqrt(l2 * l2 + l2y * l2y + (l2z + 1f) * (l2z + 1f))
-        val hx1 = l1 * h1l; val hy1 = l1y * h1l; val hz1 = (l1z + 1f) * h1l
-        val hx2 = l2 * h2l; val hy2 = l2y * h2l; val hz2 = (l2z + 1f) * h2l
+        // ── smooth shading (key, fill, top, rim, speculars, depth occlusion)
+        val l1x = -0.4213f; val l1y = 0.7021f; val l1z = 0.5817f
+        val l2x = 0.7442f; val l2y = 0.0496f; val l2z = 0.4465f
+        val l3x = 0.1145f; val l3y = -0.9730f; val l3z = 0.2290f
+        val h1l = 1f / sqrt(l1x * l1x + l1y * l1y + (l1z + 1f) * (l1z + 1f))
+        val h2l = 1f / sqrt(l2x * l2x + l2y * l2y + (l2z + 1f) * (l2z + 1f))
+        val hx1 = l1x * h1l; val hy1 = l1y * h1l; val hz1 = (l1z + 1f) * h1l
+        val hx2 = l2x * h2l; val hy2 = l2y * h2l; val hz2 = (l2z + 1f) * h2l
+        var dMin = Float.MAX_VALUE
+        var dMax = 0f
+        for (i in 0 until m.vertexCount) {
+            val d = depth[i]
+            if (d < dMin) dMin = d
+            if (d > dMax) dMax = d
+        }
+        val dSpan = (dMax - dMin).coerceAtLeast(0.0001f)
 
         for (i in 0 until m.vertexCount) {
-            val nx0 = nx[i * 3]
-            val ny0 = nx[i * 3 + 1]
-            val nz0 = nx[i * 3 + 2]
-            val nX = nx0 * cyaw + nz0 * syaw
-            val nZ1 = -nx0 * syaw + nz0 * cyaw
-            val nY = ny0 * cp - nZ1 * sp
-            val nZ = ny0 * sp + nZ1 * cp
-
-            val diff = max(0f, nX * l1 + nY * l1y + nZ * l1z)
-            val diff2 = max(0f, nX * l2 + nY * l2y + nZ * l2z)
-            val diff3 = max(0f, nX * l3 + nY * l3y + nZ * l3z)
-            val spec = max(0f, nX * hx1 + nY * hy1 + nZ * hz1).pow(42f)
-            val spec2 = max(0f, nX * hx2 + nY * hy2 + nZ * hz2).pow(20f)
-            val rim = (1f - min(1f, abs(nZ))).pow(2.4f)
-            val env = min(1f, max(0f, nY * 0.5f + 0.5f)).pow(1.2f)
+            val nX = nRotX[i]
+            val nY = nRotY[i]
+            val nZ = nRotZ[i]
+            val diff = max(0f, nX * l1x + nY * l1y + nZ * l1z)
+            val diff2 = max(0f, nX * l2x + nY * l2y + nZ * l2z)
+            val diff3 = max(0f, nX * l3x + nY * l3y + nZ * l3z)
+            val spec = max(0f, nX * hx1 + nY * hy1 + nZ * hz1).pow(48f)
+            val spec2 = max(0f, nX * hx2 + nY * hy2 + nZ * hz2).pow(22f)
+            val rim = (1f - min(1f, abs(nZ))).pow(2.6f)
+            val env = min(1f, max(0f, nY * 0.5f + 0.5f)).pow(1.15f)
+            val ao = 0.72f + 0.28f * ((dMax - depth[i]) / dSpan)
 
             val c = m.col[i]
             val br = ((c shr 16) and 0xFF) / 255f
             val bg = ((c shr 8) and 0xFF) / 255f
             val bb = (c and 0xFF) / 255f
             val lum = (br + bg + bb) / 3f
-            val sh = 0.42f + 0.60f * diff + 0.20f * diff2 + 0.12f * diff3
-            val envAmp = 0.18f * (0.35f + 0.65f * lum)
-            var r = br * sh + 0.60f * env * envAmp + spec * 1.05f + spec2 * 0.45f + rim * 0.34f
-            var g = bg * sh + 0.74f * env * envAmp + spec * 1.05f + spec2 * 0.45f + rim * 0.52f
-            var b = bb * sh + 0.96f * env * envAmp + spec * 1.05f + spec2 * 0.45f + rim * 0.80f
+
+            val key = 0.50f + 0.62f * diff
+            val fill = 0.16f * diff2
+            val top = 0.10f * diff3
+            val envAmp = 0.16f * (0.35f + 0.65f * lum)
+
+            var r = (br * (key + fill + top) + 0.55f * env * envAmp + spec * 0.95f + spec2 * 0.38f + rim * 0.30f) * ao
+            var g = (bg * (key + fill + top) + 0.72f * env * envAmp + spec * 0.95f + spec2 * 0.38f + rim * 0.46f) * ao
+            var b = (bb * (key + fill + top) + 0.98f * env * envAmp + spec * 0.95f + spec2 * 0.38f + rim * 0.72f) * ao
             r = r.coerceIn(0f, 1f); g = g.coerceIn(0f, 1f); b = b.coerceIn(0f, 1f)
             shade[i] = Color.rgb((r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt())
         }
 
-        drawContactShadow(canvas, w, h, cp, sp, focal, dist)
+        drawContactShadow(canvas, w, h, cyaw, syaw, cp, sp, focal, dist, m)
 
+        // ── cull back faces by rotated normal, then bucket-sort far → near
         val triCount = m.triCount
         val idx = m.idx
         val counts = bucketCounts
         java.util.Arrays.fill(counts, 0)
         var minD = Float.MAX_VALUE
         var maxD = -Float.MAX_VALUE
+        var visible = 0
         for (t in 0 until triCount) {
             val a = idx[t * 3]; val b = idx[t * 3 + 1]; val c = idx[t * 3 + 2]
+            val nz = (nRotZ[a] + nRotZ[b] + nRotZ[c]) / 3f
+            if (nz <= 0.015f) continue
+            visible++
             val d = (depth[a] + depth[b] + depth[c]) / 3f
             if (d < minD) minD = d
             if (d > maxD) maxD = d
         }
+        if (visible == 0) return
         if (maxD <= minD) maxD = minD + 1f
         val span = maxD - minD
         for (t in 0 until triCount) {
             val a = idx[t * 3]; val b = idx[t * 3 + 1]; val c = idx[t * 3 + 2]
+            if ((nRotZ[a] + nRotZ[b] + nRotZ[c]) / 3f <= 0.015f) continue
             val d = (depth[a] + depth[b] + depth[c]) / 3f
             val bucket = (((d - minD) / span) * (BUCKETS - 1)).toInt().coerceIn(0, BUCKETS - 1)
             counts[bucket + 1]++
@@ -326,6 +392,7 @@ class Modem3DView(context: Context) : View(context) {
         System.arraycopy(counts, 0, cursor, 0, counts.size)
         for (t in 0 until triCount) {
             val a = idx[t * 3]; val b = idx[t * 3 + 1]; val c = idx[t * 3 + 2]
+            if ((nRotZ[a] + nRotZ[b] + nRotZ[c]) / 3f <= 0.015f) continue
             val d = (depth[a] + depth[b] + depth[c]) / 3f
             val bucket = (((d - minD) / span) * (BUCKETS - 1)).toInt().coerceIn(0, BUCKETS - 1)
             order[cursor[bucket]++] = t
@@ -356,43 +423,41 @@ class Modem3DView(context: Context) : View(context) {
 
         if (vcount > 0) {
             canvas.drawVertices(
-                Canvas.VertexMode.TRIANGLES,
-                vcount,
-                positions,
-                0,
-                null,
-                0,
-                colors,
-                0,
-                null,
-                0,
-                0,
-                facePaint
+                Canvas.VertexMode.TRIANGLES, vcount, positions, 0,
+                null, 0, colors, 0, null, 0, 0, facePaint
             )
         }
 
-        drawLeds(canvas, w, h, cyaw, syaw, cp, sp, focal, dist)
+        drawLeds(canvas, w, h, cyaw, syaw, cp, sp, focal, dist, m)
     }
 
-    private fun drawContactShadow(canvas: Canvas, w: Float, h: Float, cp: Float, sp: Float, focal: Float, dist: Float) {
-        val y0 = -0.12f - 0.18f
-        val y2 = y0 * cp
-        val z2 = y0 * sp
+    private fun drawContactShadow(
+        canvas: Canvas, w: Float, h: Float,
+        cyaw: Float, syaw: Float, cp: Float, sp: Float,
+        focal: Float, dist: Float, m: Mesh
+    ) {
+        val x = 0f
+        val y = (m.minY - m.centerY) - 0.015f
+        val z = 0f
+        val x1 = x * cyaw + z * syaw
+        val z1 = -x * syaw + z * cyaw
+        val y2 = y * cp - z1 * sp
+        val z2 = y * sp + z1 * cp
         val d = dist - z2
         if (d <= 0.1f) return
         val s = focal / d
-        val cx = w * 0.5f
+        val cx = w * 0.5f + x1 * s
         val cy = h * 0.5f - y2 * s
-        val rx = s * 0.62f
-        val ry = rx * 0.24f
+        val rx = (m.maxX - m.minX) * 0.55f * s
+        val ry = rx * 0.22f
         shadowPaint.shader = RadialGradient(
             cx, cy, max(rx, 1f),
-            intArrayOf(0xCC000000.toInt(), 0x33000000, 0x00000000),
-            floatArrayOf(0f, 0.55f, 1f),
+            intArrayOf(0xD0000000.toInt(), 0x40000000, 0x00000000),
+            floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.save()
-        canvas.scale(1f, ry / rx, cx, cy)
+        canvas.scale(1f, (ry / max(rx, 1f)).coerceAtLeast(0.02f), cx, cy)
         canvas.drawCircle(cx, cy, rx, shadowPaint)
         canvas.restore()
     }
@@ -400,54 +465,51 @@ class Modem3DView(context: Context) : View(context) {
     private fun drawLeds(
         canvas: Canvas, w: Float, h: Float,
         cyaw: Float, syaw: Float, cp: Float, sp: Float,
-        focal: Float, dist: Float
+        focal: Float, dist: Float, m: Mesh
     ) {
-        val nz1 = cyaw
-        val nz = nz1 * cp
+        val nz = cyaw * cp
         if (nz <= 0.05f) return
         val facing = min(1f, (nz - 0.05f) / 0.45f)
-
         for (i in 0 until 9) {
-            val x = ledPos[i * 3]
-            val y = ledPos[i * 3 + 1] - 0.18f
-            val z = ledPos[i * 3 + 2]
+            val x = ledPos[i * 3] - m.centerX
+            val y = ledPos[i * 3 + 1] - m.centerY
+            val z = ledPos[i * 3 + 2] - m.centerZ
             val x1 = x * cyaw + z * syaw
             val z1 = -x * syaw + z * cyaw
             val y2 = y * cp - z1 * sp
             val z2 = y * sp + z1 * cp
-            val d = dist - z2
-            val s = focal / max(d, 0.06f)
+            val d = (dist - z2).coerceAtLeast(0.15f)
+            val s = focal / d
             val cx = w * 0.5f + x1 * s
             val cy = h * 0.5f - y2 * s
-            val r = max(2.2f, 0.0125f * s)
+            val r = max(1.8f, 0.0125f * s)
             val on = leds[i]
             if (on) {
                 glowPaint.shader = RadialGradient(
-                    cx, cy, r * 6.2f,
+                    cx, cy, r * 6.4f,
                     intArrayOf(
-                        0xFFFFD79A.toInt().alpha((120 * facing).toInt()),
-                        0xFFFFB347.toInt().alpha((46 * facing).toInt()),
+                        0xFFFFD79A.toInt().alpha((130 * facing).toInt()),
+                        0xFFFFB347.toInt().alpha((48 * facing).toInt()),
                         0x00FFB347
                     ),
                     floatArrayOf(0f, 0.42f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                canvas.drawCircle(cx, cy, r * 6.2f, glowPaint)
+                canvas.drawCircle(cx, cy, r * 6.4f, glowPaint)
                 glowPaint.shader = null
-                glowPaint.color = 0xFFFFC46B.toInt().alpha((235 * facing).toInt())
+                glowPaint.color = 0xFFFFC46B.toInt().alpha((240 * facing).toInt())
                 canvas.drawCircle(cx, cy, r * 0.95f, glowPaint)
             } else {
                 glowPaint.shader = null
-                glowPaint.color = 0xFF4A4132.toInt().alpha((170 * facing).toInt())
+                glowPaint.color = 0xFF463F33.toInt().alpha((170 * facing).toInt())
                 canvas.drawCircle(cx, cy, r * 0.9f, glowPaint)
             }
         }
     }
 
-    /** اگر مش در دسترس نبود، بدنه‌ی ساده با LEDها رسم می‌شود تا صفحه خالی نماند. */
     private fun drawFallback(canvas: Canvas, w: Float, h: Float) {
-        val bw = w * 0.78f
-        val bh = h * 0.26f
+        val bw = w * 0.8f
+        val bh = h * 0.24f
         val left = (w - bw) / 2f
         val top = h * 0.46f
         fallbackPaint.shader = android.graphics.LinearGradient(
@@ -455,9 +517,9 @@ class Modem3DView(context: Context) : View(context) {
             intArrayOf(0xFF2A2F3A.toInt(), 0xFF0E131A.toInt()),
             null, Shader.TileMode.CLAMP
         )
-        val path = Path()
+        val path = android.graphics.Path()
         val r = bh * 0.18f
-        path.addRoundRect(android.graphics.RectF(left, top, left + bw, top + bh), r, r, Path.Direction.CW)
+        path.addRoundRect(android.graphics.RectF(left, top, left + bw, top + bh), r, r, android.graphics.Path.Direction.CW)
         canvas.drawPath(path, fallbackPaint)
         fallbackPaint.shader = null
         fallbackPaint.style = Paint.Style.STROKE
@@ -469,20 +531,19 @@ class Modem3DView(context: Context) : View(context) {
         val ledY = top + bh * 0.52f
         var lx = left + bw * 0.16f
         for (i in 0 until 9) {
-            val on = leds[i]
-            if (on) {
+            if (leds[i]) {
                 glowPaint.shader = RadialGradient(
-                    lx, ledY, 16f,
-                    intArrayOf(0xFFFFD79A.toInt().alpha(120), 0xFFFFB347.toInt().alpha(40), 0x00FFB347),
+                    lx, ledY, 18f,
+                    intArrayOf(0xFFFFD79A.toInt().alpha(130), 0xFFFFB347.toInt().alpha(44), 0x00FFB347),
                     floatArrayOf(0f, 0.45f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                canvas.drawCircle(lx, ledY, 16f, glowPaint)
+                canvas.drawCircle(lx, ledY, 18f, glowPaint)
                 glowPaint.shader = null
                 glowPaint.color = 0xFFFFC46B.toInt()
             } else {
                 glowPaint.shader = null
-                glowPaint.color = 0xFF4A4132.toInt()
+                glowPaint.color = 0xFF463F33.toInt()
             }
             canvas.drawCircle(lx, ledY, 3.4f, glowPaint)
             lx += bw * 0.082f
@@ -494,7 +555,7 @@ class Modem3DView(context: Context) : View(context) {
     }
 }
 
-/** mesh را یک‌بار می‌خواند و بین همه‌ی نمونه‌ها به اشتراک می‌گذارد */
+/** Loads the bundled mesh once, repairs its winding order and caches the bounds. */
 object MeshCache {
     @Volatile
     private var cached: Mesh? = null
@@ -506,11 +567,53 @@ object MeshCache {
         synchronized(this) {
             if (!tried) {
                 tried = true
-                cached = Mesh.load(context.applicationContext, "modem_mesh.bin")
-                if (cached == null) Log.e("Modem3D", "failed to load assets/modem_mesh.bin")
-                else Log.i("Modem3D", "mesh loaded: ${cached!!.vertexCount} vertices")
+                val m = Mesh.load(context.applicationContext, "modem_mesh.bin")
+                if (m != null) {
+                    repairWinding(m)
+                    m.measure()
+                    Log.i("Modem3D", "mesh ready: ${m.vertexCount} verts / ${m.triCount} tris")
+                } else {
+                    Log.e("Modem3D", "assets/modem_mesh.bin could not be read")
+                }
+                cached = m
             }
         }
         return cached
+    }
+
+    /**
+     * The exported mesh has ~3% of triangles whose winding disagrees with their
+     * vertex normals; they used to show up as inward-facing shards. Flip those.
+     */
+    private fun repairWinding(m: Mesh) {
+        val p = m.pos
+        val n = m.nrm
+        val idx = m.idx
+        var flipped = 0
+        var t = 0
+        while (t < m.triCount) {
+            val a = idx[t * 3]
+            val b = idx[t * 3 + 1]
+            val c = idx[t * 3 + 2]
+            val ux = p[b * 3] - p[a * 3]
+            val uy = p[b * 3 + 1] - p[a * 3 + 1]
+            val uz = p[b * 3 + 2] - p[a * 3 + 2]
+            val vx = p[c * 3] - p[a * 3]
+            val vy = p[c * 3 + 1] - p[a * 3 + 1]
+            val vz = p[c * 3 + 2] - p[a * 3 + 2]
+            val gx = uy * vz - uz * vy
+            val gy = uz * vx - ux * vz
+            val gz = ux * vy - uy * vx
+            val nx = n[a * 3] + n[b * 3] + n[c * 3]
+            val ny = n[a * 3 + 1] + n[b * 3 + 1] + n[c * 3 + 1]
+            val nz = n[a * 3 + 2] + n[b * 3 + 2] + n[c * 3 + 2]
+            if (gx * nx + gy * ny + gz * nz < 0f) {
+                idx[t * 3 + 1] = c
+                idx[t * 3 + 2] = b
+                flipped++
+            }
+            t++
+        }
+        if (flipped > 0) Log.i("Modem3D", "repaired $flipped triangle windings")
     }
 }

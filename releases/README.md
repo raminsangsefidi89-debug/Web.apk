@@ -4,7 +4,8 @@
 
 | پروژه | نسخه / تگ | فایل‌های اصلی | وضعیت |
 |---|---|---|---|
-| [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.1.0) | `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.2.0) | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.1.0) | `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.0.0) | `v1.0.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/modemglass-latest) | `modemglass-latest` | بیلدهای خودکار + `SHA256SUMS.txt` | 🔄 آزمایشی |
 | [ماشین‌ساز ۳D / Godot](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.1) | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ✅ پایدار |

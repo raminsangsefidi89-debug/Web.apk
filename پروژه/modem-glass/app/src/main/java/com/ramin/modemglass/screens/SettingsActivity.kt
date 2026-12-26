@@ -34,6 +34,7 @@ import java.io.File
 class SettingsActivity : GlassActivity() {
 
     private lateinit var status: TextView
+    private lateinit var modelLabel: TextView
     private lateinit var urlInput: EditText
     private lateinit var userInput: EditText
     private lateinit var passInput: EditText
@@ -56,6 +57,23 @@ class SettingsActivity : GlassActivity() {
 
     override fun build() {
         content.removeAllViews()
+
+        content.addView(sectionHeader("Modem"))
+        content.addView(vspace(9))
+        val modelCard = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.ACCENT)
+        modelLabel = label(ModemPicker.current(), 14f, Palette.INK).apply { typeBold() }
+        modelCard.addView(label("Selected model", 10.5f, Palette.INK2))
+        modelCard.addView(vspace(4))
+        modelCard.addView(modelLabel)
+        modelCard.addView(vspace(10))
+        modelCard.addView(fullButton("Change modem model", R.drawable.ic_router, accent = false) {
+            ModemPicker.show(this, cancelable = true) { picked ->
+                modelLabel.text = picked
+                setStatus("Modem set to $picked")
+            }
+        })
+        content.addView(modelCard)
+        content.addView(vspace(16))
 
         content.addView(sectionHeader("Modem login"))
         content.addView(vspace(9))
