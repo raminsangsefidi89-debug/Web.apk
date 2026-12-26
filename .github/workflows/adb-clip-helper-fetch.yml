@@ -1,0 +1,20 @@
+name: Fetch ADB Clip helper
+on:
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download official helper
+        run: |
+          set -e
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/polygraphene/adb-clip/releases/download/v0.0.3/clip.jar \
+            -o /tmp/clip.jar
+          python3 - <<'PY'
+          import base64
+          data = open('/tmp/clip.jar', 'rb').read()
+          print('CLIP_JAR_BASE64_BEGIN')
+          print(base64.b64encode(data).decode('ascii'))
+          print('CLIP_JAR_BASE64_END')
+          PY
