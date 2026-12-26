@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- آیکون Monochrome برای اندروید ۱۳+ (Themed Icon) — سیلوئت R داخل ناحیه امن ۶۶dp -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#000000"
-        android:fillType="evenOdd"
-        android:pathData="M34,78 L34,30 L58,30 Q74,30 74,42 Q74,54 58,54 L50,54 L74,78 L62,78 L42,54 L42,78 Z M42,38 L58,38 Q66,38 66,46 Q66,46 58,46 L42,46 Z" />
+        android:pathData="M71,56 L71,31"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M29,55 h50 a7,7 0 0 1 7,7 v11 a7,7 0 0 1 -7,7 h-50 a7,7 0 0 1 -7,-7 v-11 a7,7 0 0 1 7,-7 z"
+        android:fillColor="#FFFFFF" />
+    <path android:pathData="M36,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#000000" />
+    <path android:pathData="M46,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#000000" />
+    <path android:pathData="M56,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#000000" />
 </vector>

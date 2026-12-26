@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "ArenaWeb"
+rootProject.name = "ModemGlass"
 include(":app")

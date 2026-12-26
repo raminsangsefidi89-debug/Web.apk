@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_tile"
+        android:shortcutId="panel"
+        android:shortcutLongLabel="@string/shortcut_panel_long"
+        android:shortcutShortLabel="@string/shortcut_panel">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.ramin.modemglass.MainActivity"
+            android:targetPackage="com.ramin.modemglass">
+            <extra android:name="screen" android:value="router" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_tile"
+        android:shortcutId="scan"
+        android:shortcutLongLabel="@string/shortcut_scan_long"
+        android:shortcutShortLabel="@string/shortcut_scan">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.ramin.modemglass.MainActivity"
+            android:targetPackage="com.ramin.modemglass">
+            <extra android:name="screen" android:value="devices" />
+        </intent>
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

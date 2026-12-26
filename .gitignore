@@ -15,3 +15,7 @@ keystore.properties
 # Python
 __pycache__/
 *.pyc
+
+# فایل‌های موقت / ورودی‌های کاربر
+google_drive/
+*.zip

@@ -1,15 +1,17 @@
-# Arena Web — ProGuard / R8
-# فقط نگه‌داشتن اجزای ضروری؛ بقیه shrink می‌شود تا APK کوچک بماند.
+# --- Modem Glass ---
+-keep class com.ramin.modemglass.data.DeviceWatchWorker { *; }
+-keep class com.ramin.modemglass.data.RouterTileService { *; }
+-keep class com.ramin.modemglass.MainActivity { *; }
 
--keep class com.ramin.arenaweb.MainActivity { *; }
--keep class com.ramin.arenaweb.RaminSplashView { *; }
--keep class com.ramin.arenaweb.ArenaWebApp { *; }
--keep class com.ramin.arenaweb.PreconnectHelper { *; }
+# --- OkHttp / Okio ---
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
 
-# WebView / JS interface (اگر در آینده اضافه شد)
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
+# --- ZXing ---
+-dontwarn com.google.zxing.**
 
-# انیمیشن و Canvas
--keep class android.view.View { *; }
+# --- Kotlin coroutines ---
+-dontwarn kotlinx.coroutines.**
