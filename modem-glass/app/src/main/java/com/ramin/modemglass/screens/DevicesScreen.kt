@@ -13,11 +13,9 @@ import android.widget.TextView
 import android.widget.Toast
 import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Device
+import com.ramin.modemglass.data.DeviceKind
 import com.ramin.modemglass.data.DeviceStore
 import com.ramin.modemglass.data.WatchService
-import com.ramin.modemglass.data.Device
-import com.ramin.modemglass.data.DeviceStore
-import com.ramin.modemglass.data.WatchServiceKind
 import com.ramin.modemglass.data.NetScan
 import com.ramin.modemglass.data.NetTools
 import com.ramin.modemglass.data.Oui
