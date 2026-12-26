@@ -82,6 +82,16 @@ object NetScan {
     }
 
     /** MAC of the phone itself, so it can be shown and never duplicated. */
+    fun selfIp(): String = try {
+        NetworkInterface.getNetworkInterfaces()?.toList()?.asSequence()
+            ?.filter { it.isUp && !it.isLoopback }
+            ?.flatMap { it.inetAddresses.toList().asSequence() }
+            ?.filterIsInstance<Inet4Address>()
+            ?.firstOrNull()?.hostAddress ?: ""
+    } catch (_: Throwable) {
+        ""
+    }
+
     fun selfMac(): String = try {
         val ifaces = NetworkInterface.getNetworkInterfaces()
         var mac = ""
@@ -94,6 +104,20 @@ object NetScan {
         mac
     } catch (_: Throwable) {
         ""
+    }
+
+    /** Single quick liveness check (three common ports, short timeouts). */
+    fun alive(ip: String, timeout: Int = 120): Boolean {
+        for (p in intArrayOf(80, 443, 53)) {
+            try {
+                Socket().use { s ->
+                    s.connect(InetSocketAddress(ip, p), timeout)
+                    return true
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        return false
     }
 
     private fun probe(ip: String, timeout: Int): Boolean {
