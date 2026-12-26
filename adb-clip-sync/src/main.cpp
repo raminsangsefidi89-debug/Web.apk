@@ -215,9 +215,20 @@ struct ProcessResult {
   std::string error;
 };
 
-std::wstring MakeTempFile(const wchar_t* prefix) {
+std::wstring MakeTempFile(const wchar_t* prefix, DWORD* error) {
+  // Do not depend on the user's TEMP environment variable. The per-user
+  // ADBClipSync directory has already been proven writable by resource
+  // extraction, so use a dedicated directory there instead.
+  const std::wstring directory = JoinPath(GetToolsDirectory(), L"temp");
+  if (!CreateDirectoryRecursive(directory)) {
+    if (error) *error = GetLastError();
+    return L"";
+  }
   wchar_t path[MAX_PATH] = {};
-  if (!GetTempFileNameW(nullptr, prefix, 0, path)) return L"";
+  if (!GetTempFileNameW(directory.c_str(), prefix, 0, path)) {
+    if (error) *error = GetLastError();
+    return L"";
+  }
   return path;
 }
 
@@ -225,10 +236,15 @@ ProcessResult RunProcess(const std::wstring& application,
                          const std::vector<std::wstring>& arguments,
                          DWORD timeoutMs) {
   ProcessResult result;
-  const std::wstring outPath = MakeTempFile(L"acsout");
-  const std::wstring errPath = MakeTempFile(L"acserr");
+  DWORD tempError = ERROR_SUCCESS;
+  const std::wstring outPath = MakeTempFile(L"out", &tempError);
+  const std::wstring errPath = outPath.empty() ? L"" : MakeTempFile(L"err", &tempError);
   if (outPath.empty() || errPath.empty()) {
-    result.error = "Could not create temporary output files.";
+    if (!outPath.empty()) DeleteFileW(outPath.c_str());
+    if (!errPath.empty()) DeleteFileW(errPath.c_str());
+    result.error = "Could not create temporary output files in " +
+                   WideToUtf8(JoinPath(GetToolsDirectory(), L"temp")) +
+                   " (Windows error " + std::to_string(tempError) + ").";
     return result;
   }
 
