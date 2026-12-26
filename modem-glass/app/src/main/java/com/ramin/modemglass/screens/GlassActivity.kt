@@ -108,6 +108,11 @@ abstract class GlassActivity : AppCompatActivity() {
         build()
     }
 
+    protected fun dp(v: Float): Int = dpPx(v)
+    protected fun dpf(v: Float): Float = v * resources.displayMetrics.density
+
+    private fun dpPx(v: Float): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
+
     override fun onDestroy() {
         uiScope.cancel()
         super.onDestroy()

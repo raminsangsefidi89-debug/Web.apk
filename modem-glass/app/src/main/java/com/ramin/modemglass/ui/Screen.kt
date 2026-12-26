@@ -50,6 +50,10 @@ abstract class Screen(context: Context) : FrameLayout(context) {
         scroller.addView(content)
     }
 
+    /** density helpers as members so nested lambdas can call them directly */
+    protected fun dp(v: Float): Int = context.dp(v)
+    protected fun dpf(v: Float): Float = context.dpf(v)
+
     protected fun launchJob(block: suspend CoroutineScope.() -> Unit) {
         jobs.add(uiScope.launch { block() })
     }

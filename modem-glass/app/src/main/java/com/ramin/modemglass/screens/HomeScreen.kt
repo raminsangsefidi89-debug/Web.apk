@@ -237,7 +237,7 @@ class HomeScreen(
         return col
     }
 
-    private fun quick(title: String, icon: Int, accent: Int, onClick: () -> Unit): LinearLayout {
+    private fun quick(title: String, icon: Int, onClick: () -> Unit, accent: Int = Palette.ACCENT): LinearLayout {
         val card = glassCard(radiusDp = 18f, padDp = 13f, accent = accent, vertical = true)
         card.addView(iconCircle(icon, 34f, accent, accent))
         card.addView(vspace(9))

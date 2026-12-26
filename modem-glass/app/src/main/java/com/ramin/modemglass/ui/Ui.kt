@@ -53,15 +53,15 @@ object Fonts {
 
     fun init(context: Context) {
         val app = context.applicationContext
-        fun load(id: Int, fallback: Int): Typeface? = try {
-            ResourcesCompat.getFont(app, id) ?: Typeface.create(fallback, Typeface.NORMAL)
+        fun load(id: Int, family: String): Typeface? = try {
+            ResourcesCompat.getFont(app, id) ?: Typeface.create(family, Typeface.NORMAL)
         } catch (_: Throwable) {
-            Typeface.create(fallback, Typeface.NORMAL)
+            Typeface.create(family, Typeface.NORMAL)
         }
-        regularTf = load(R.font.inter_regular, Typeface.NORMAL)
-        mediumTf = load(R.font.inter_medium, Typeface.NORMAL)
-        boldTf = load(R.font.inter_semibold, Typeface.NORMAL)
-        blackTf = load(R.font.inter_extrabold, Typeface.NORMAL)
+        regularTf = load(R.font.inter_regular, "sans-serif")
+        mediumTf = load(R.font.inter_medium, "sans-serif-medium")
+        boldTf = load(R.font.inter_semibold, "sans-serif-medium")
+        blackTf = load(R.font.inter_extrabold, "sans-serif-black")
     }
 
     val regular: Typeface get() = regularTf ?: Typeface.DEFAULT

@@ -155,6 +155,12 @@ class SettingsActivity : GlassActivity() {
         content.addView(vspace(30))
     }
 
+    private fun setStatus(text: String, color: Int = Palette.GREEN) {
+        if (!::status.isInitialized) return
+        status.text = text
+        status.setTextColor(color)
+    }
+
     private fun saveCredentials() {
         Prefs.routerUrl = urlInput.text.toString()
         Prefs.username = userInput.text.toString().ifEmpty { "admin" }

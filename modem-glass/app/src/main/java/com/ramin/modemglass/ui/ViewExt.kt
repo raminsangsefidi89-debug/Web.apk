@@ -56,3 +56,4 @@ fun View.pageHeader(title: String, subtitle: String? = null, action: View? = nul
 
 fun View.dp(v: Float): Int = context.dp(v)
 fun View.dpf(v: Float): Float = context.dpf(v)
+fun View.qr(text: String, size: Int): android.graphics.Bitmap? = context.qr(text, size)
