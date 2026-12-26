@@ -19,3 +19,6 @@ __pycache__/
 # فایل‌های موقت / ورودی‌های کاربر
 google_drive/
 *.zip
+
+# خروجی بیلد
+/ModemGlass-*.apk
