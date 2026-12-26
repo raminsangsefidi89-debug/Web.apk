@@ -20,7 +20,7 @@
 
 <p align="center">
   چهار پروژهٔ اندروید و ویندوز، هرکدام در پوشهٔ خودش داخل <code>پروژه/</code>، با راهنمای کامل، تصاویر و ریلیز مرتب.<br>
-  برای دانلود، دکمهٔ گرافیکی همان پروژه را بزنید. کارت‌ها و دکمه‌ها گرافیک طراحی‌اند؛ رابط واقعی برنامه در سورس و README پروژه حفظ شده است.
+  برای دانلود، دکمهٔ گرافیکی پروژه‌های منتشرشده را بزنید؛ وضعیت build محلی ADB در راهنمای آن ثبت شده است. کارت‌ها و دکمه‌ها گرافیک طراحی‌اند؛ رابط واقعی برنامه در سورس و README پروژه حفظ شده است.
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
@@ -99,12 +99,12 @@
 - فقط کلیپ‌های متن غیرخالی و تغییرکرده، با جلوگیری از echo loop
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB%20Clipboard%20Sync%20Installer.exe"><img src="docs/btn-adb-installer.svg" width="300" alt="دانلود installer ADB"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB-Clipboard-Sync-Windows-x64.zip"><img src="docs/btn-adb-portable.svg" width="300" alt="دانلود ZIP قابل حمل ADB"></a>
+  <b>Windows x64:</b> installer، ZIP و EXE به‌صورت محلی ساخته می‌شوند؛ انتشار GitHub بعد از آزمون واقعی Windows انجام می‌شود.<br>
+  بستن پنجره به tray minimize می‌شود و هم‌گام‌سازی در پس‌زمینه ادامه دارد؛ برای خروج، راست‌کلیک روی tray و <b>Exit</b> را انتخاب کنید.
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v1.4.0"><img src="docs/btn-adb-releases.svg" width="300" alt="نسخه‌ها و checksum ADB"></a>
+  <a href="پروژه/adb-clip-sync/releases/README.md"><b>📦 وضعیت artifactها و checksum ADB ←</b></a>
   <a href="پروژه/adb-clip-sync/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
 </p>
 
@@ -120,7 +120,7 @@
 | ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
 | ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |
 | Arena Web | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| ADB Clipboard Sync | `adb-clip-sync-v1.4.0` | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ✅ پایدار |
+| ADB Clipboard Sync | `adb-clip-sync-v1.5.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
 
 <p align="center">
   <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="300" alt="صفحهٔ همهٔ ریلیزها"></a>

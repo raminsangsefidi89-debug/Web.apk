@@ -1,6 +1,17 @@
-# ADB Clipboard Sync — نسخه 1.4.0
+# ADB Clipboard Sync — نسخه 1.5.0
 
-نسخهٔ پایدار Windows x64 با Emerald Neon و Liquid Glass.
+کاندید محلی Windows x64 با Emerald Neon و Liquid Glass؛ GitHub release هنوز منتشر نشده و validation روی Windows/android واقعی باقی مانده است.
+
+## اصلاح‌های این build
+
+- نوتیف کلیپ‌بورد با پایهٔ تیرهٔ قطعی و fallback بدون پس‌زمینهٔ سفید.
+- اندازهٔ نوتیف بر اساس متن و metrics فونت واقعی تنظیم می‌شود و متن طولانی با ellipsis محدود می‌شود.
+- ظهور و ناپدیدشدن نوتیف با fade نرم و cached layered bitmap انجام می‌شود؛ capture در هر فریم تکرار نمی‌شود.
+- فونت Segoe UI Variable با fallback سازگار، حذف حاشیهٔ داخلی خط مانند از نوتیف و حذف stroke میانی highlight دکمه‌ها.
+- نقاشی explicit dark برای پنجره، دیالوگ‌ها، دکمه‌ها و لیست‌های owner-drawn.
+- آیکون ICO چنداندازه با حاشیهٔ شفاف به‌جای matte سفید.
+- بستن پنجره به tray minimize می‌شود؛ discovery و sync دوطرفه در پس‌زمینه ادامه دارد و راست‌کلیک tray → Exit خروج deliberate است.
+- installer برای آپگرید از پیام خروج اختصاصی استفاده می‌کند.
 
 ## فایل‌ها
 

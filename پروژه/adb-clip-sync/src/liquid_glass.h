@@ -13,7 +13,9 @@
 #include "emerald_theme.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -25,6 +27,58 @@ inline gp::Color EmeraldColor(COLORREF color, BYTE alpha = 255) {
 }
 
 inline constexpr int kMargin = 18;
+
+// Notification layout is shared by the GDI fallback and the GDI+ renderer so
+// measuring text and drawing it cannot drift apart.
+inline constexpr int kNotificationMinContentWidth = 400;
+inline constexpr int kNotificationMaxContentWidth = 680;
+inline constexpr int kNotificationMinContentHeight = 150;
+inline constexpr int kNotificationMaxContentHeight = 420;
+inline constexpr int kNotificationTextX = 76;
+inline constexpr int kNotificationTitleY = 18;
+inline constexpr int kNotificationBodyY = 58;
+inline constexpr int kNotificationBodyRight = 16;
+inline constexpr int kNotificationBodyBottom = 18;
+
+struct NotificationLayout {
+  int width = 0;
+  int height = 0;
+  int contentWidth = 0;
+  int contentHeight = 0;
+  std::wstring title;
+  std::wstring body;
+};
+
+inline int CALLBACK NotificationFontEnumProc(const LOGFONTW*,
+                                              const TEXTMETRICW*, DWORD,
+                                              LPARAM lParam) {
+  *reinterpret_cast<bool*>(lParam) = true;
+  return 0;
+}
+
+inline bool NotificationFontExists(HDC dc, const wchar_t* family) {
+  if (!dc || !family) return false;
+  bool found = false;
+  EnumFontFamiliesW(dc, family, NotificationFontEnumProc,
+                    reinterpret_cast<LPARAM>(&found));
+  return found;
+}
+
+inline const wchar_t* NotificationFontFamily() {
+  HDC dc = GetDC(nullptr);
+  if (!dc) return L"Segoe UI";
+  const wchar_t* const candidates[] = {
+      L"Segoe UI Variable Text", L"Segoe UI Variable", L"Segoe UI", L"Tahoma"};
+  const wchar_t* selected = L"Segoe UI";
+  for (const wchar_t* candidate : candidates) {
+    if (NotificationFontExists(dc, candidate)) {
+      selected = candidate;
+      break;
+    }
+  }
+  ReleaseDC(nullptr, dc);
+  return selected;
+}
 
 inline ULONG_PTR& Token() {
   static ULONG_PTR token = 0;
@@ -193,6 +247,67 @@ inline bool CaptureScreen(int x, int y, int width, int height,
   return true;
 }
 
+inline bool CaptureHasDarkBackdrop(const ScreenCapture& capture) {
+  if (!capture.pixels || capture.width <= 0 || capture.height <= 0) return false;
+  unsigned long long total = 0;
+  int samples = 0;
+  // BGRA pixels are sampled sparsely; a white desktop or a broken white
+  // window must not become a light notification backdrop.
+  for (int y = 0; y < capture.height; y += 4) {
+    for (int x = 0; x < capture.width; x += 4) {
+      const BYTE* pixel = capture.pixels + (y * capture.width + x) * 4;
+      total += (static_cast<unsigned int>(pixel[0]) +
+                static_cast<unsigned int>(pixel[1]) +
+                static_cast<unsigned int>(pixel[2])) / 3;
+      ++samples;
+    }
+  }
+  return samples > 0 && total / static_cast<unsigned int>(samples) < 160;
+}
+
+// Keep the rendered DIB alive while a notification fades. Re-capturing the
+// desktop on every timer tick would both flicker and capture the notification
+// itself; SourceConstantAlpha provides a smooth fade without redrawing.
+struct LayeredSurface {
+  HBITMAP bitmap = nullptr;
+  HDC dc = nullptr;
+  HGDIOBJ previousBitmap = nullptr;
+  int width = 0;
+  int height = 0;
+  POINT destination = {};
+};
+
+inline void ReleaseLayeredSurface(LayeredSurface* surface) {
+  if (!surface) return;
+  if (surface->dc) {
+    if (surface->previousBitmap) {
+      SelectObject(surface->dc, surface->previousBitmap);
+    }
+    DeleteDC(surface->dc);
+  }
+  if (surface->bitmap) DeleteObject(surface->bitmap);
+  *surface = LayeredSurface{};
+}
+
+inline bool UpdateLayeredSurface(HWND window, const LayeredSurface& surface,
+                                 BYTE opacity) {
+  if (!window || !surface.dc || !surface.bitmap) return false;
+  HDC screen = GetDC(nullptr);
+  if (!screen) return false;
+  SIZE size = {surface.width, surface.height};
+  POINT source = {0, 0};
+  POINT destination = surface.destination;
+  BLENDFUNCTION blend = {};
+  blend.BlendOp = AC_SRC_OVER;
+  blend.SourceConstantAlpha = opacity;
+  blend.AlphaFormat = AC_SRC_ALPHA;
+  const BOOL updated = UpdateLayeredWindow(
+      window, screen, &destination, &size, surface.dc, &source, 0, &blend,
+      ULW_ALPHA);
+  ReleaseDC(nullptr, screen);
+  return updated != FALSE;
+}
+
 inline void AddRoundedRect(gp::GraphicsPath* path, gp::REAL x, gp::REAL y,
                            gp::REAL width, gp::REAL height, gp::REAL radius) {
   const gp::REAL maximum = std::min(width, height) / 2;
@@ -206,20 +321,238 @@ inline void AddRoundedRect(gp::GraphicsPath* path, gp::REAL x, gp::REAL y,
   path->CloseFigure();
 }
 
-inline bool Render(HWND window, HICON icon, const std::wstring& source,
-                   const std::wstring& text) {
-  if (!Initialize()) return false;
+inline std::wstring FitNotificationBody(gp::Graphics* graphics,
+                                        const gp::Font& font,
+                                        const gp::StringFormat& format,
+                                        const std::wstring& text, float width,
+                                        float maximumHeight) {
+  if (text.empty()) return std::wstring();
+  auto fits = [&](const std::wstring& candidate) {
+    if (candidate.empty()) return true;
+    gp::RectF bounds;
+    const gp::Status status = graphics->MeasureString(
+        candidate.c_str(), static_cast<INT>(candidate.size()), &font,
+        gp::RectF(0, 0, width, 10000), &format, &bounds);
+    return status == gp::Ok && bounds.Height <= maximumHeight;
+  };
+  if (fits(text)) return text;
+  const std::wstring ellipsis = L"\u2026";
+  if (!fits(ellipsis)) return std::wstring();
+  size_t low = 0;
+  size_t high = text.size();
+  while (low < high) {
+    const size_t middle = low + (high - low + 1) / 2;
+    if (fits(text.substr(0, middle) + ellipsis)) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  // Do not leave half of a surrogate pair at the truncation boundary.
+  if (low > 0 && low < text.size() &&
+      text[low - 1] >= 0xD800 && text[low - 1] <= 0xDBFF &&
+      text[low] >= 0xDC00 && text[low] <= 0xDFFF) {
+    --low;
+  }
+  return text.substr(0, low) + ellipsis;
+}
+
+inline bool MeasureNotification(const std::wstring& source,
+                                const std::wstring& text,
+                                NotificationLayout* layout) {
+  if (!layout || !Initialize()) return false;
+  *layout = NotificationLayout{};
+  layout->title = source.empty() ? L"Unknown app" : source;
+  std::replace(layout->title.begin(), layout->title.end(), L'\r', L' ');
+  std::replace(layout->title.begin(), layout->title.end(), L'\n', L' ');
+  layout->body = text;
+
+  HDC dc = GetDC(nullptr);
+  if (!dc) return false;
+  auto fail = [&]() {
+    ReleaseDC(nullptr, dc);
+    return false;
+  };
+  gp::Graphics graphics(dc);
+  if (graphics.GetLastStatus() != gp::Ok) return fail();
+  graphics.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);
+  const wchar_t* const family = NotificationFontFamily();
+  gp::Font titleFont(family, 16.0f, gp::FontStyleBold, gp::UnitPixel);
+  gp::Font bodyFont(family, 18.0f, gp::FontStyleRegular, gp::UnitPixel);
+  if (titleFont.GetLastStatus() != gp::Ok ||
+      bodyFont.GetLastStatus() != gp::Ok) {
+    return fail();
+  }
+
+  gp::StringFormat titleFormat;
+  titleFormat.SetFormatFlags(gp::StringFormatFlagsNoWrap);
+  titleFormat.SetTrimming(gp::StringTrimmingEllipsisCharacter);
+  titleFormat.SetHotkeyPrefix(gp::HotkeyPrefixNone);
+  gp::StringFormat bodyFormat;
+  bodyFormat.SetTrimming(gp::StringTrimmingEllipsisCharacter);
+  bodyFormat.SetHotkeyPrefix(gp::HotkeyPrefixNone);
+  gp::StringFormat noWrapFormat;
+  noWrapFormat.SetFormatFlags(gp::StringFormatFlagsNoWrap);
+  noWrapFormat.SetHotkeyPrefix(gp::HotkeyPrefixNone);
+
+  auto measureWidth = [&](const std::wstring& value, const gp::Font& font,
+                          const gp::StringFormat& format, float* width) {
+    if (value.empty()) {
+      *width = 0;
+      return true;
+    }
+    gp::RectF bounds;
+    const gp::Status status = graphics.MeasureString(
+        value.c_str(), static_cast<INT>(value.size()), &font,
+        gp::RectF(0, 0, 10000, 1000), &format, &bounds);
+    if (status != gp::Ok) return false;
+    *width = bounds.Width;
+    return true;
+  };
+
+  float titleWidth = 0;
+  if (!measureWidth(layout->title, titleFont, titleFormat, &titleWidth)) {
+    return fail();
+  }
+  float bodyWidth = 0;
+  size_t lineStart = 0;
+  for (;;) {
+    const size_t lineEnd = text.find_first_of(L"\r\n", lineStart);
+    const std::wstring line = text.substr(lineStart, lineEnd - lineStart);
+    float lineWidth = 0;
+    if (!measureWidth(line, bodyFont, noWrapFormat, &lineWidth)) return fail();
+    bodyWidth = std::max(bodyWidth, lineWidth);
+    if (lineEnd == std::wstring::npos) break;
+    lineStart = lineEnd + 1;
+    if (text[lineEnd] == L'\r' && lineStart < text.size() &&
+        text[lineStart] == L'\n') {
+      ++lineStart;
+    }
+  }
+
+  const int desiredWidth = static_cast<int>(std::ceil(
+      std::max(titleWidth, bodyWidth) + kNotificationTextX +
+      kNotificationBodyRight + 4));
+  layout->contentWidth = std::max(
+      kNotificationMinContentWidth,
+      std::min(kNotificationMaxContentWidth, desiredWidth));
+  const float wrappedWidth = static_cast<float>(
+      layout->contentWidth - kNotificationTextX - kNotificationBodyRight);
+  float wrappedHeight = 24.0f;
+  if (!text.empty()) {
+    gp::RectF bounds;
+    const gp::Status status = graphics.MeasureString(
+        text.c_str(), static_cast<INT>(text.size()), &bodyFont,
+        gp::RectF(0, 0, wrappedWidth, 10000), &bodyFormat, &bounds);
+    if (status != gp::Ok) return fail();
+    wrappedHeight = bounds.Height;
+  }
+  const int bodyHeight = static_cast<int>(std::ceil(wrappedHeight)) + 4;
+  const int maximumBodyHeight =
+      kNotificationMaxContentHeight - kNotificationBodyY -
+      kNotificationBodyBottom;
+  if (bodyHeight > maximumBodyHeight) {
+    layout->body = FitNotificationBody(&graphics, bodyFont, bodyFormat, text,
+                                       wrappedWidth,
+                                       static_cast<float>(maximumBodyHeight));
+  }
+  layout->contentHeight = std::max(
+      kNotificationMinContentHeight,
+      std::min(kNotificationMaxContentHeight,
+               kNotificationBodyY + bodyHeight + kNotificationBodyBottom));
+  layout->width = layout->contentWidth + 2 * kMargin;
+  layout->height = layout->contentHeight + 2 * kMargin;
+  ReleaseDC(nullptr, dc);
+  return layout->width > 0 && layout->height > 0;
+}
+
+inline bool PublishLayeredSurface(HWND window, gp::Bitmap* glass,
+                                  const RECT& windowRect,
+                                  LayeredSurface* surface, BYTE opacity) {
+  if (!glass || !surface) return false;
+  const int width = windowRect.right - windowRect.left;
+  const int height = windowRect.bottom - windowRect.top;
+  if (width <= 0 || height <= 0) return false;
+  HDC screen = GetDC(nullptr);
+  if (!screen) return false;
+  HDC memory = CreateCompatibleDC(screen);
+  if (!memory) {
+    ReleaseDC(nullptr, screen);
+    return false;
+  }
+  BITMAPINFO info = {};
+  info.bmiHeader.biSize = sizeof(info.bmiHeader);
+  info.bmiHeader.biWidth = width;
+  info.bmiHeader.biHeight = -height;
+  info.bmiHeader.biPlanes = 1;
+  info.bmiHeader.biBitCount = 32;
+  info.bmiHeader.biCompression = BI_RGB;
+  void* pixels = nullptr;
+  HBITMAP bitmap = CreateDIBSection(memory, &info, DIB_RGB_COLORS, &pixels,
+                                    nullptr, 0);
+  if (!bitmap || !pixels) {
+    if (bitmap) DeleteObject(bitmap);
+    DeleteDC(memory);
+    ReleaseDC(nullptr, screen);
+    return false;
+  }
+  HGDIOBJ previous = SelectObject(memory, bitmap);
+  gp::BitmapData data = {};
+  gp::Rect lockRect(0, 0, width, height);
+  const gp::Status lockStatus = glass->LockBits(
+      &lockRect, gp::ImageLockModeRead, PixelFormat32bppPARGB, &data);
+  if (lockStatus != gp::Ok || !data.Scan0) {
+    if (lockStatus == gp::Ok) glass->UnlockBits(&data);
+    SelectObject(memory, previous);
+    DeleteObject(bitmap);
+    DeleteDC(memory);
+    ReleaseDC(nullptr, screen);
+    return false;
+  }
+  for (int y = 0; y < height; ++y) {
+    std::memcpy(static_cast<BYTE*>(pixels) + y * width * 4,
+                static_cast<BYTE*>(data.Scan0) + y * data.Stride,
+                static_cast<size_t>(width) * 4);
+  }
+  glass->UnlockBits(&data);
+  surface->bitmap = bitmap;
+  surface->dc = memory;
+  surface->previousBitmap = previous;
+  surface->width = width;
+  surface->height = height;
+  surface->destination.x = windowRect.left;
+  surface->destination.y = windowRect.top;
+  if (!UpdateLayeredSurface(window, *surface, opacity)) {
+    ReleaseLayeredSurface(surface);
+    return false;
+  }
+  return true;
+}
+
+inline bool Render(HWND window, HICON icon, const NotificationLayout& layout,
+                   LayeredSurface* surface, bool useBackdrop = true,
+                   BYTE opacity = 255) {
+  if (!Initialize() || !surface || layout.width <= 0 || layout.height <= 0) {
+    return false;
+  }
+  ReleaseLayeredSurface(surface);
   RECT windowRect = {};
   if (!GetWindowRect(window, &windowRect)) return false;
-  const int bitmapWidth = windowRect.right - windowRect.left;
-  const int bitmapHeight = windowRect.bottom - windowRect.top;
-  const int contentWidth = bitmapWidth - 2 * kMargin;
-  const int contentHeight = bitmapHeight - 2 * kMargin;
-  if (contentWidth <= 0 || contentHeight <= 0) return false;
+  const int bitmapWidth = layout.width;
+  const int bitmapHeight = layout.height;
+  const int contentWidth = layout.contentWidth;
+  const int contentHeight = layout.contentHeight;
+  if (contentWidth <= 0 || contentHeight <= 0 ||
+      bitmapWidth != windowRect.right - windowRect.left ||
+      bitmapHeight != windowRect.bottom - windowRect.top) {
+    return false;
+  }
 
   ScreenCapture capture;
-  const bool captured = CaptureScreen(windowRect.left, windowRect.top,
-                                      bitmapWidth, bitmapHeight, &capture);
+  const bool captured = useBackdrop &&
+      CaptureScreen(windowRect.left, windowRect.top, bitmapWidth, bitmapHeight,
+                    &capture) &&
+      CaptureHasDarkBackdrop(capture);
   if (captured) {
     Refract(capture.pixels, bitmapWidth, bitmapHeight, kMargin, kMargin,
             contentWidth, contentHeight);
@@ -227,7 +560,8 @@ inline bool Render(HWND window, HICON icon, const std::wstring& source,
   gp::Bitmap* backdrop = captured
       ? gp::Bitmap::FromHBITMAP(capture.bitmap, nullptr) : nullptr;
 
-  gp::Bitmap glass(bitmapWidth, bitmapHeight, PixelFormat32bppARGB);
+  // UpdateLayeredWindow expects premultiplied BGRA pixels.
+  gp::Bitmap glass(bitmapWidth, bitmapHeight, PixelFormat32bppPARGB);
   if (glass.GetLastStatus() != gp::Ok) {
     delete backdrop;
     ReleaseCapture(&capture);
@@ -236,7 +570,7 @@ inline bool Render(HWND window, HICON icon, const std::wstring& source,
   gp::Graphics graphics(&glass);
   graphics.SetSmoothingMode(gp::SmoothingModeAntiAlias);
   graphics.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic);
-  graphics.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
+  graphics.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);
   graphics.Clear(gp::Color(0, 0, 0, 0));
 
   // Layered translucent rounded shadows make the panel float above the desktop.
@@ -251,6 +585,13 @@ inline bool Render(HWND window, HICON icon, const std::wstring& source,
   gp::GraphicsPath glassPath;
   AddRoundedRect(&glassPath, kMargin, kMargin, contentWidth, contentHeight, 28);
   graphics.SetClip(&glassPath);
+  // Establish an opaque dark base before adding the translucent backdrop.
+  // Some GDI+ DIB/layered-window combinations discard or misinterpret the
+  // alpha channel; without this base a clipboard notification can appear as
+  // a white rectangle instead of an Emerald panel.
+  gp::SolidBrush baseBrush(
+      EmeraldColor(adb_clip_emerald::kWindowColor));
+  graphics.FillPath(&baseBrush, &glassPath);
   if (backdrop) {
     gp::ColorMatrix matrix = {};
     matrix.m[0][0] = 1.0f;
@@ -278,26 +619,21 @@ inline bool Render(HWND window, HICON icon, const std::wstring& source,
   graphics.FillPath(&tint, &glassPath);
   graphics.ResetClip();
 
-  // A soft top reflection and a fine luminous border complete the glass look.
+  // A soft top reflection without an inner stroke. The old inner rounded
+  // outline could look like a scrollbar/separator across short notifications.
   graphics.SetClip(&glassPath);
-  gp::GraphicsPath reflection;
-  AddRoundedRect(&reflection, kMargin + 2, kMargin + 2,
-                 contentWidth - 4, contentHeight * 0.48f, 24);
   gp::LinearGradientBrush reflectionBrush(
-      gp::Rect(kMargin, kMargin, contentWidth, contentHeight * 0.48f),
-      gp::Color(48, 220, 255, 220), gp::Color(0, 220, 255, 220),
+      gp::Rect(kMargin, kMargin, contentWidth, contentHeight * 0.34f),
+      gp::Color(34, 220, 255, 220), gp::Color(0, 220, 255, 220),
       gp::LinearGradientModeVertical);
-  graphics.FillPath(&reflectionBrush, &reflection);
+  graphics.FillRectangle(
+      &reflectionBrush,
+      gp::RectF(kMargin, kMargin, contentWidth, contentHeight * 0.34f));
   graphics.ResetClip();
   gp::Pen glow(EmeraldColor(adb_clip_emerald::kAccentColor, 42), 5.0f);
   graphics.DrawPath(&glow, &glassPath);
   gp::Pen border(EmeraldColor(adb_clip_emerald::kAccentColor, 210), 1.4f);
   graphics.DrawPath(&border, &glassPath);
-  gp::Pen innerHighlight(gp::Color(90, 220, 255, 190), 1.0f);
-  gp::GraphicsPath inner;
-  AddRoundedRect(&inner, kMargin + 2, kMargin + 2,
-                 contentWidth - 4, contentHeight - 4, 26);
-  graphics.DrawPath(&innerHighlight, &inner);
 
   gp::GraphicsPath iconWell;
   AddRoundedRect(&iconWell, kMargin + 16, kMargin + 16, 48, 48, 14);
@@ -323,59 +659,43 @@ inline bool Render(HWND window, HICON icon, const std::wstring& source,
   gp::SolidBrush statusDot(EmeraldColor(adb_clip_emerald::kAccentColor));
   graphics.FillEllipse(&statusDot, gp::RectF(statusX, statusY, 6, 6));
 
-  gp::Font titleFont(L"Segoe UI", 12.0f, gp::FontStyleBold, gp::UnitPixel);
+  const wchar_t* const fontFamily = NotificationFontFamily();
+  gp::Font titleFont(fontFamily, 16.0f, gp::FontStyleBold, gp::UnitPixel);
   gp::SolidBrush titleBrush(EmeraldColor(adb_clip_emerald::kTextColor));
   gp::StringFormat titleFormat;
+  titleFormat.SetFormatFlags(gp::StringFormatFlagsNoWrap);
   titleFormat.SetTrimming(gp::StringTrimmingEllipsisCharacter);
+  titleFormat.SetHotkeyPrefix(gp::HotkeyPrefixNone);
   titleFormat.SetLineAlignment(gp::StringAlignmentNear);
-  graphics.DrawString(source.c_str(), -1, &titleFont,
-                      gp::RectF(kMargin + 76, kMargin + 18,
-                                contentWidth - 112, 28),
+  graphics.DrawString(layout.title.c_str(),
+                      static_cast<INT>(layout.title.size()), &titleFont,
+                      gp::RectF(kMargin + kNotificationTextX,
+                                kMargin + kNotificationTitleY,
+                                contentWidth - kNotificationTextX -
+                                    kNotificationBodyRight,
+                                30),
                       &titleFormat, &titleBrush);
-  gp::Font bodyFont(L"Segoe UI", 13.0f, gp::FontStyleRegular, gp::UnitPixel);
-  gp::SolidBrush bodyBrush(EmeraldColor(adb_clip_emerald::kMutedTextColor, 245));
+  gp::Font bodyFont(fontFamily, 18.0f, gp::FontStyleRegular, gp::UnitPixel);
+  gp::SolidBrush bodyBrush(EmeraldColor(adb_clip_emerald::kTextColor, 245));
   gp::StringFormat bodyFormat;
   bodyFormat.SetTrimming(gp::StringTrimmingEllipsisCharacter);
+  bodyFormat.SetHotkeyPrefix(gp::HotkeyPrefixNone);
   bodyFormat.SetLineAlignment(gp::StringAlignmentNear);
-  graphics.DrawString(text.c_str(), -1, &bodyFont,
-                      gp::RectF(kMargin + 76, kMargin + 54,
-                                contentWidth - 92, contentHeight - 70),
+  graphics.DrawString(layout.body.c_str(),
+                      static_cast<INT>(layout.body.size()), &bodyFont,
+                      gp::RectF(kMargin + kNotificationTextX,
+                                kMargin + kNotificationBodyY,
+                                contentWidth - kNotificationTextX -
+                                    kNotificationBodyRight,
+                                contentHeight - kNotificationBodyY -
+                                    kNotificationBodyBottom),
                       &bodyFormat, &bodyBrush);
 
-  HBITMAP bitmapHandle = nullptr;
-  if (glass.GetHBITMAP(gp::Color(0, 0, 0, 0), &bitmapHandle) != gp::Ok ||
-      !bitmapHandle) {
-    delete backdrop;
-    ReleaseCapture(&capture);
-    return false;
-  }
-  HDC screen = GetDC(nullptr);
-  HDC memory = screen ? CreateCompatibleDC(screen) : nullptr;
-  if (!memory) {
-    if (screen) ReleaseDC(nullptr, screen);
-    DeleteObject(bitmapHandle);
-    delete backdrop;
-    ReleaseCapture(&capture);
-    return false;
-  }
-  HGDIOBJ oldBitmap = SelectObject(memory, bitmapHandle);
-  SIZE size = {bitmapWidth, bitmapHeight};
-  POINT sourcePoint = {0, 0};
-  POINT destination = {windowRect.left, windowRect.top};
-  BLENDFUNCTION blend = {};
-  blend.BlendOp = AC_SRC_OVER;
-  blend.SourceConstantAlpha = 255;
-  blend.AlphaFormat = AC_SRC_ALPHA;
-  const BOOL updated = UpdateLayeredWindow(
-      window, screen, &destination, &size, memory, &sourcePoint, 0, &blend,
-      ULW_ALPHA);
-  SelectObject(memory, oldBitmap);
-  DeleteDC(memory);
-  if (screen) ReleaseDC(nullptr, screen);
-  DeleteObject(bitmapHandle);
+  const bool published = PublishLayeredSurface(window, &glass, windowRect,
+                                                surface, opacity);
   delete backdrop;
   ReleaseCapture(&capture);
-  return updated != FALSE;
+  return published;
 }
 
 }  // namespace adb_clip_liquid_glass

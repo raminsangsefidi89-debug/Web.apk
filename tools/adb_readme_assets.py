@@ -90,8 +90,8 @@ def adb_hero():
     b.append(ra.text(1160, 176, "ADB Clipboard Sync", 42, ra.INK, 800, "end", rtl=False))
     b.append(ra.text(1160, 220, "هم‌زمان‌سازی کلیپ‌بورد اندروید و ویندوز", 20, ra.INK2, 500))
     b.append(ra.text_multi(1160, 268, ["Emerald Neon + Liquid Glass", "دوطرفه، فقط کلیپ‌های متن تغییرکرده"], 16, ra.INK2, 500, 30))
-    b.append(ra.chip_row(1160, 334, ["Win32", "ADB", "v1.4.0", "Emerald"], EMERALD, 9, 34, 13))
-    stats = [("۲", "جهت هم‌گام‌سازی"), ("28px", "ردیف‌های لیست"), ("۱٫۴", "نسخهٔ پایدار")]
+    b.append(ra.chip_row(1160, 334, ["Win32", "ADB", "v1.5.0", "Emerald"], EMERALD, 9, 34, 13))
+    stats = [("۲", "جهت هم‌گام‌سازی"), ("28px", "ردیف‌های لیست"), ("۱٫۵", "نسخهٔ کاندید")]
     x = 1160
     for i, (value, label) in enumerate(stats):
         bx = x - 178
@@ -159,7 +159,7 @@ def adb_about():
     window_shell(b, 190, 70, 740, 560, "About ADB Clipboard Sync")
     b.append(clipboard(238, 154, 82, MINT))
     b.append(ra.text(880, 184, "ADB Clipboard Sync", 25, ra.INK, 800, "end", rtl=False))
-    b.append(ra.text(880, 216, "Version 1.4.0  |  Emerald Neon  |  Liquid Glass", 13, ra.INK2, 500, "end", rtl=False))
+    b.append(ra.text(880, 216, "Version 1.5.0  |  Emerald Neon  |  Liquid Glass", 13, ra.INK2, 500, "end", rtl=False))
     b.append(ra.text(880, 282, "Created by", 13, ra.INK3, 500, "end", rtl=False))
     b.append(ra.text(880, 318, "Ramin sangsefidi", 23, MINT, 800, "end", rtl=False))
     b.append(ra.text(880, 374, "Repository", 13, ra.INK3, 500, "end", rtl=False))
@@ -175,7 +175,7 @@ def adb_notification():
     b = [ra.aurora(w, h, ((.82, .14, EMERALD, .32), (.20, .86, BLUE, .24)))]
     # Desktop-like backdrop and a single layered notification, not a collage.
     b.append('<rect x="70" y="48" width="980" height="304" rx="30" fill="#07110F" fill-opacity="0.50" stroke="#ffffff" stroke-opacity="0.10"/>')
-    b.append(ra.glass(160, 92, 800, 214, 28, EMERALD))
+    b.append(ra.glass(160, 92, 800, 214, 28, EMERALD, clean=True))
     b.append(clipboard(190, 120, 62, MINT))
     b.append(ra.text(930, 136, "ADB Clipboard Sync", 18, ra.INK, 800, "end", rtl=False))
     b.append(ra.text(930, 164, "Clipboard updated  ·  Source: Chrome", 13, MINT, 600, "end", rtl=False))
@@ -212,18 +212,18 @@ def adb_sync_flow():
 def generate():
     os.makedirs(ADOCS, exist_ok=True)
     ra.button(os.path.join(ra.DOCS, "btn-adb-installer.svg"), "دانلود installer",
-              "نصب تازه و آپگرید", "Windows x64", EMERALD, "download", "ADB Clipboard Sync · v1.4.0")
+              "نصب تازه و آپگرید", "Windows x64", EMERALD, "download", "ADB Clipboard Sync · v1.5.0")
     ra.button(os.path.join(ra.DOCS, "btn-adb-portable.svg"), "دانلود نسخهٔ قابل حمل",
               "بدون نصب", "ZIP · Windows x64", BLUE, "download", "ADB-Clipboard-Sync-Windows-x64.zip")
     ra.button(os.path.join(ra.DOCS, "btn-adb-releases.svg"), "همهٔ نسخه‌های ADB",
               "ریلیزها و checksum", "GitHub Releases", VIOLET, "arrow", "releases")
     ra.project_card(os.path.join(ra.DOCS, "card-adb-clip-sync.svg"),
                     "ADB Clipboard Sync",
-                    "Windows x64 · Win32 · v1.4.0",
+                    "Windows x64 · Win32 · v1.5.0",
                     ["هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد اندروید و ویندوز",
                      "Emerald Neon با Liquid Glass و آیکون گرد",
                      "installer واحد برای نصب تازه و آپگرید"],
-                    ["Windows", "ADB", "Emerald", "v1.4.0"],
+                    ["Windows", "ADB", "Emerald", "v1.5.0"],
                     card_art(68, 60, 400, 260), EMERALD)
     adb_hero()
     adb_main()

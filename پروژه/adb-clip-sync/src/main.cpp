@@ -48,15 +48,19 @@
 namespace {
 
 const wchar_t* const kAppName = L"ADB Clipboard Sync";
-const wchar_t* const kVersion = L"1.4.0";
+const wchar_t* const kVersion = L"1.5.0";
 const wchar_t* const kCreatorName = L"Ramin sangsefidi";
 const wchar_t* const kRepositoryUrl =
     L"https://github.com/raminsangsefidi89-debug/Web.apk";
 const wchar_t* const kWindowClass = L"ADBClipSyncWindow";
+const wchar_t* const kTrayMenuOwnerClass = L"ADBClipSyncTrayMenuOwner";
 const UINT WM_REFRESH = WM_APP + 1;
 const UINT WM_SCAN_NOW = WM_APP + 2;
 const UINT WM_MONITORING_CHANGED = WM_APP + 3;
 const UINT WM_TRAYICON = WM_APP + 4;
+const UINT WM_EXIT_APPLICATION = WM_APP + 5;
+const int kTrayRestoreCommand = 1;
+const int kTrayExitCommand = 2;
 
 std::wstring Utf8ToWide(const std::string& input) {
   if (input.empty()) return L"";
@@ -841,6 +845,8 @@ struct SharedState {
 
 SharedState g_state;
 HWND g_window = nullptr;
+HWND g_notificationWindow = nullptr;
+HWND g_trayMenuOwner = nullptr;
 HANDLE g_deviceNotification = nullptr;
 std::thread g_worker;
 std::atomic<bool> g_closing{false};
@@ -864,6 +870,36 @@ HFONT g_uiFont = nullptr;
 HFONT g_titleFont = nullptr;
 HICON g_appIcon = nullptr;
 std::atomic<bool> g_trayIconAdded{false};
+
+void FillRectColor(HDC dc, const RECT& rect, COLORREF color) {
+  if (!dc) return;
+  HBRUSH brush = CreateSolidBrush(color);
+  if (!brush) return;
+  FillRect(dc, &rect, brush);
+  DeleteObject(brush);
+}
+
+void FillClientBackground(HWND window, HDC dc) {
+  if (!window || !dc) return;
+  RECT client = {};
+  GetClientRect(window, &client);
+  if (g_windowBrush) {
+    FillRect(dc, &client, g_windowBrush);
+  } else {
+    // Theme initialization happens before window creation. Keep a dark
+    // fallback for unexpected early paint messages rather than a white one.
+    FillRectColor(dc, client, kWindowColor);
+  }
+}
+
+LRESULT PaintWindowBackground(HWND window) {
+  PAINTSTRUCT paint = {};
+  HDC dc = BeginPaint(window, &paint);
+  if (!dc) return 0;
+  FillClientBackground(window, dc);
+  EndPaint(window, &paint);
+  return 0;
+}
 
 void CopyNotifyText(wchar_t* destination, size_t count, const std::wstring& text) {
   if (!count) return;
@@ -890,39 +926,43 @@ LRESULT HandleDarkTheme(UINT message, WPARAM wParam, LPARAM lParam,
       id == 302 || id == 303 || id == 305) {
     textColor = kMutedTextColor;
   }
-  const bool glass = adb_clip_emerald::IsGlass(WindowFromDC(dc));
+  // Never use a hollow brush for a dialog/control background. Acrylic and
+  // DWM can fail or be disabled, and a hollow brush then exposes the white
+  // default dialog/list/button face. An explicit dark brush is deterministic
+  // on every Windows configuration.
+  HBRUSH windowBrush = g_windowBrush;
+  HBRUSH panelBrush = g_panelBrush;
+  HBRUSH editBrush = g_editBrush;
+  if (!windowBrush) {
+    windowBrush = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+  }
+  if (!panelBrush) panelBrush = windowBrush;
+  if (!editBrush) editBrush = windowBrush;
+  SetBkMode(dc, OPAQUE);
   switch (message) {
     case WM_CTLCOLORSTATIC:
     case WM_CTLCOLORDLG:
       SetTextColor(dc, textColor);
-      if (glass) {
-        SetBkMode(dc, TRANSPARENT);
-        return reinterpret_cast<LRESULT>(
-            adb_clip_emerald::TransparentBrush());
-      }
       SetBkColor(dc, kWindowColor);
-      return reinterpret_cast<LRESULT>(g_windowBrush);
+      return reinterpret_cast<LRESULT>(windowBrush);
     case WM_CTLCOLORLISTBOX:
       SetTextColor(dc, kTextColor);
       SetBkColor(dc, kPanelColor);
-      return reinterpret_cast<LRESULT>(g_panelBrush);
+      return reinterpret_cast<LRESULT>(panelBrush);
     case WM_CTLCOLOREDIT:
       SetTextColor(dc, kTextColor);
       SetBkColor(dc, kEditColor);
-      return reinterpret_cast<LRESULT>(g_editBrush);
+      return reinterpret_cast<LRESULT>(editBrush);
     case WM_CTLCOLORBTN:
+      // Checkboxes and other non-owner-drawn buttons need their own opaque
+      // background. Owner-drawn buttons are painted in WM_DRAWITEM.
       SetTextColor(dc, textColor);
-      if (glass) {
-        SetBkMode(dc, TRANSPARENT);
-        return reinterpret_cast<LRESULT>(
-            adb_clip_emerald::TransparentBrush());
-      }
-      SetBkColor(dc, kButtonColor);
-      return reinterpret_cast<LRESULT>(g_buttonBrush);
+      SetBkColor(dc, kWindowColor);
+      return reinterpret_cast<LRESULT>(windowBrush);
     case WM_CTLCOLORSCROLLBAR:
       SetTextColor(dc, kMutedTextColor);
       SetBkColor(dc, kPanelColor);
-      return reinterpret_cast<LRESULT>(g_panelBrush);
+      return reinterpret_cast<LRESULT>(panelBrush);
     default:
       *handled = false;
       return 0;
@@ -948,19 +988,97 @@ void RegisterTrayIcon(HWND window) {
 }
 
 void RemoveTrayIcon() {
-  if (!g_trayIconAdded.exchange(false) || !g_window) return;
+  if (!g_window || !g_trayIconAdded.load()) return;
   NOTIFYICONDATAW nid = {};
   nid.cbSize = sizeof(nid);
   nid.hWnd = g_window;
   nid.uID = 1;
-  Shell_NotifyIconW(NIM_DELETE, &nid);
+  if (Shell_NotifyIconW(NIM_DELETE, &nid)) {
+    g_trayIconAdded.store(false);
+  }
+}
+
+void RestoreMainWindow(HWND window) {
+  if (!window || g_closing.load()) return;
+  ShowWindow(window, SW_RESTORE);
+  SetForegroundWindow(window);
+}
+
+void RequestApplicationExit(HWND window) {
+  if (!window || g_closing.exchange(true)) return;
+  {
+    std::lock_guard<std::mutex> lock(g_state.mutex);
+    g_state.stop = true;
+    g_state.running = false;
+    g_state.scanRequested = true;
+  }
+  g_state.condition.notify_all();
+  if (g_deviceNotification) {
+    UnregisterDeviceNotification(g_deviceNotification);
+    g_deviceNotification = nullptr;
+  }
+  if (g_notificationWindow) {
+    DestroyWindow(g_notificationWindow);
+    g_notificationWindow = nullptr;
+  }
+  if (g_trayMenuOwner) {
+    HWND owner = g_trayMenuOwner;
+    g_trayMenuOwner = nullptr;
+    DestroyWindow(owner);
+  }
+  // Remove the tray icon while g_window is still valid. Destroying the window
+  // is the explicit exit path; hiding it through WM_CLOSE never reaches here.
+  RemoveTrayIcon();
+  DestroyWindow(window);
+}
+
+void ShowTrayMenu(HWND window) {
+  HMENU menu = CreatePopupMenu();
+  if (!menu) return;
+  AppendMenuW(menu, MF_STRING, kTrayRestoreCommand, L"Open ADB Clipboard Sync");
+  AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+  AppendMenuW(menu, MF_STRING, kTrayExitCommand, L"Exit");
+
+  // TrackPopupMenu needs a foreground owner to dismiss correctly. A hidden
+  // main window cannot reliably provide that focus, so use a tiny off-screen
+  // tool window only for the duration of the tray menu.
+  if (!g_trayMenuOwner) {
+    g_trayMenuOwner = CreateWindowExW(
+        WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kTrayMenuOwnerClass, L"",
+        WS_POPUP, -32000, -32000, 1, 1, nullptr, nullptr,
+        GetModuleHandleW(nullptr), nullptr);
+  }
+  HWND owner = g_trayMenuOwner ? g_trayMenuOwner : window;
+  if (g_trayMenuOwner) ShowWindow(owner, SW_SHOWNOACTIVATE);
+  SetForegroundWindow(owner);
+  POINT cursor = {};
+  GetCursorPos(&cursor);
+  const UINT command = TrackPopupMenu(
+      menu, TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY,
+      cursor.x, cursor.y, 0, owner, nullptr);
+  if (g_trayMenuOwner) ShowWindow(owner, SW_HIDE);
+  PostMessageW(owner, WM_NULL, 0, 0);
+  DestroyMenu(menu);
+  if (command == static_cast<UINT>(kTrayRestoreCommand)) {
+    RestoreMainWindow(window);
+  } else if (command == static_cast<UINT>(kTrayExitCommand)) {
+    RequestApplicationExit(window);
+  }
 }
 
 const wchar_t* const kNotificationWindowClass = L"ADBClipSyncNotificationWindow";
-HWND g_notificationWindow = nullptr;
 bool g_notificationLiquidGlass = false;
 std::wstring g_notificationText;
 std::wstring g_notificationSource;
+adb_clip_liquid_glass::LayeredSurface g_notificationSurface;
+enum class NotificationPhase { Showing, Visible, Hiding };
+NotificationPhase g_notificationPhase = NotificationPhase::Visible;
+ULONGLONG g_notificationPhaseStarted = 0;
+BYTE g_notificationOpacity = 0;
+constexpr ULONGLONG kNotificationFadeMilliseconds = 180;
+constexpr ULONGLONG kNotificationHoldMilliseconds = 6000;
+constexpr UINT kNotificationAnimationTimer = 1;
+constexpr UINT kNotificationAnimationInterval = 16;
 
 void ApplyRoundedWindow(HWND window, int radius = 24,
                         bool enableGlass = true) {
@@ -978,11 +1096,68 @@ void ApplyRoundedWindow(HWND window, int radius = 24,
   }
 }
 
+bool SetNotificationOpacity(HWND window, BYTE opacity) {
+  if (g_notificationLiquidGlass) {
+    return adb_clip_liquid_glass::UpdateLayeredSurface(
+        window, g_notificationSurface, opacity);
+  }
+  return SetLayeredWindowAttributes(window, 0, opacity, LWA_ALPHA) != FALSE;
+}
+
+void AdvanceNotificationAnimation(HWND window) {
+  if (!window || g_notificationWindow != window) return;
+  const ULONGLONG now = GetTickCount64();
+  if (g_notificationPhase == NotificationPhase::Visible) {
+    if (now - g_notificationPhaseStarted < kNotificationHoldMilliseconds) {
+      return;
+    }
+    g_notificationPhase = NotificationPhase::Hiding;
+    g_notificationPhaseStarted = now;
+  }
+
+  if (g_notificationPhase == NotificationPhase::Showing) {
+    const ULONGLONG elapsed = now - g_notificationPhaseStarted;
+    const double progress = std::min(
+        1.0, static_cast<double>(elapsed) /
+                 static_cast<double>(kNotificationFadeMilliseconds));
+    const double eased = progress * progress * (3.0 - 2.0 * progress);
+    g_notificationOpacity = static_cast<BYTE>(eased * 255.0 + 0.5);
+    if (progress >= 1.0) {
+      g_notificationPhase = NotificationPhase::Visible;
+      g_notificationPhaseStarted = now;
+      g_notificationOpacity = 255;
+    }
+    SetNotificationOpacity(window, g_notificationOpacity);
+    return;
+  }
+
+  const ULONGLONG elapsed = now - g_notificationPhaseStarted;
+  const double progress = std::min(
+      1.0, static_cast<double>(elapsed) /
+               static_cast<double>(kNotificationFadeMilliseconds));
+  const double eased = progress * progress * (3.0 - 2.0 * progress);
+  g_notificationOpacity = static_cast<BYTE>(255.0 - eased * 255.0 + 0.5);
+  if (progress >= 1.0) {
+    KillTimer(window, kNotificationAnimationTimer);
+    g_notificationOpacity = 0;
+    DestroyWindow(window);
+    return;
+  }
+  SetNotificationOpacity(window, g_notificationOpacity);
+}
+
 LRESULT CALLBACK NotificationWindowProc(HWND window, UINT message,
                                         WPARAM wParam, LPARAM lParam) {
   switch (message) {
-    case WM_ERASEBKGND:
+    case WM_ERASEBKGND: {
+      HDC dc = reinterpret_cast<HDC>(wParam);
+      if (dc) {
+        RECT client = {};
+        GetClientRect(window, &client);
+        FillRectColor(dc, client, kPanelColor);
+      }
       return 1;
+    }
     case WM_PAINT: {
       if (g_notificationLiquidGlass) {
         ValidateRect(window, nullptr);
@@ -992,6 +1167,9 @@ LRESULT CALLBACK NotificationWindowProc(HWND window, UINT message,
       HDC dc = BeginPaint(window, &paint);
       RECT client = {};
       GetClientRect(window, &client);
+      // Fill the complete client area before the rounded panel. Otherwise the
+      // unpainted corners retain the default white window background.
+      FillRectColor(dc, client, kPanelColor);
       HBRUSH brush = CreateSolidBrush(kPanelColor);
       HPEN pen = CreatePen(PS_SOLID, 1, kBorderColor);
       HGDIOBJ oldBrush = SelectObject(dc, brush);
@@ -1004,22 +1182,50 @@ LRESULT CALLBACK NotificationWindowProc(HWND window, UINT message,
 
       if (g_appIcon) DrawIconEx(dc, 16, 16, g_appIcon, 32, 32, 0, nullptr, DI_NORMAL);
       SetBkMode(dc, TRANSPARENT);
+      const wchar_t* const fontFamily =
+          adb_clip_liquid_glass::NotificationFontFamily();
+      HFONT titleFont = CreateFontW(
+          -16, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+          OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+          DEFAULT_PITCH | FF_DONTCARE, fontFamily);
+      HFONT bodyFont = CreateFontW(
+          -18, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+          OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+          DEFAULT_PITCH | FF_DONTCARE, fontFamily);
+      HFONT fallbackFont = g_uiFont
+          ? g_uiFont
+          : static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
       SetTextColor(dc, kTextColor);
-      HFONT font = g_uiFont ? g_uiFont : static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
-      HFONT oldFont = static_cast<HFONT>(SelectObject(dc, font));
-      RECT title = {60, 14, client.right - 16, 38};
-      DrawTextW(dc, g_notificationSource.c_str(), -1, &title,
+      HFONT oldFont = static_cast<HFONT>(
+          SelectObject(dc, titleFont ? titleFont : fallbackFont));
+      RECT title = {adb_clip_liquid_glass::kNotificationTextX,
+                    adb_clip_liquid_glass::kNotificationTitleY,
+                    client.right - adb_clip_liquid_glass::kNotificationBodyRight,
+                    adb_clip_liquid_glass::kNotificationTitleY + 30};
+      DrawTextW(dc, g_notificationSource.c_str(),
+                static_cast<int>(g_notificationSource.size()), &title,
                 DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
-      SetTextColor(dc, kMutedTextColor);
-      RECT body = {60, 44, client.right - 16, client.bottom - 14};
-      DrawTextW(dc, g_notificationText.c_str(), -1, &body,
+      SelectObject(dc, oldFont);
+      SetTextColor(dc, kTextColor);
+      oldFont = static_cast<HFONT>(
+          SelectObject(dc, bodyFont ? bodyFont : fallbackFont));
+      RECT body = {adb_clip_liquid_glass::kNotificationTextX,
+                   adb_clip_liquid_glass::kNotificationBodyY,
+                   client.right - adb_clip_liquid_glass::kNotificationBodyRight,
+                   client.bottom - adb_clip_liquid_glass::kNotificationBodyBottom};
+      DrawTextW(dc, g_notificationText.c_str(),
+                static_cast<int>(g_notificationText.size()), &body,
                 DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS | DT_NOPREFIX);
       SelectObject(dc, oldFont);
+      if (titleFont) DeleteObject(titleFont);
+      if (bodyFont) DeleteObject(bodyFont);
       EndPaint(window, &paint);
       return 0;
     }
     case WM_TIMER:
-      if (wParam == 1) DestroyWindow(window);
+      if (wParam == kNotificationAnimationTimer) {
+        AdvanceNotificationAnimation(window);
+      }
       return 0;
     case WM_LBUTTONDOWN:
       DestroyWindow(window);
@@ -1028,6 +1234,8 @@ LRESULT CALLBACK NotificationWindowProc(HWND window, UINT message,
       if (g_notificationWindow == window) {
         g_notificationWindow = nullptr;
         g_notificationLiquidGlass = false;
+        adb_clip_liquid_glass::ReleaseLayeredSurface(&g_notificationSurface);
+        g_notificationOpacity = 0;
       }
       return 0;
   }
@@ -1052,37 +1260,49 @@ void ShowGraphicalNotification(const std::wstring& text,
     DestroyWindow(g_notificationWindow);
     g_notificationWindow = nullptr;
   }
-  g_notificationText = text;
-  g_notificationSource = sourceApp.empty() ? L"Unknown app" : sourceApp;
+  adb_clip_liquid_glass::ReleaseLayeredSurface(&g_notificationSurface);
 
-  const bool useLiquidGlass = allowLiquidGlass && adb_clip_liquid_glass::Initialize();
-  const int contentWidth = 400;
-  const int contentHeight = 180;
+  adb_clip_liquid_glass::NotificationLayout layout;
+  if (!adb_clip_liquid_glass::MeasureNotification(text, sourceApp, &layout)) {
+    // GDI+ is optional at runtime. Keep a usable dark notification even on a
+    // Windows configuration where text measurement is unavailable.
+    layout.contentWidth = 400;
+    layout.contentHeight = 180;
+    layout.title = sourceApp.empty() ? L"Unknown app" : sourceApp;
+    layout.body = text;
+  }
+  const bool useLiquidGlass =
+      allowLiquidGlass && adb_clip_liquid_glass::Initialize();
   const int margin = useLiquidGlass ? adb_clip_liquid_glass::kMargin : 0;
-  const int windowWidth = contentWidth + 2 * margin;
-  const int windowHeight = contentHeight + 2 * margin;
+  layout.width = layout.contentWidth + 2 * margin;
+  layout.height = layout.contentHeight + 2 * margin;
+  g_notificationText = layout.body;
+  g_notificationSource = layout.title;
+
   RECT work = {};
   if (!SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
     work.right = GetSystemMetrics(SM_CXSCREEN);
     work.bottom = GetSystemMetrics(SM_CYSCREEN);
   }
   const int edge = useLiquidGlass ? 12 : 20;
-  const int x = std::max(0, static_cast<int>(work.right) - windowWidth - edge);
-  const int y = std::max(0, static_cast<int>(work.bottom) - windowHeight - edge);
-  DWORD extendedStyle = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
-  if (useLiquidGlass) extendedStyle |= WS_EX_LAYERED;
+  const int x = std::max(0, static_cast<int>(work.right) - layout.width - edge);
+  const int y = std::max(0, static_cast<int>(work.bottom) - layout.height - edge);
+  // Both renderers use a layered window so the same opacity animation works
+  // when GDI+ is unavailable. The fallback still paints through WM_PAINT.
+  const DWORD extendedStyle =
+      WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED;
   HWND notification = CreateWindowExW(
       extendedStyle, kNotificationWindowClass, L"", WS_POPUP,
-      x, y, windowWidth, windowHeight, nullptr, nullptr,
+      x, y, layout.width, layout.height, nullptr, nullptr,
       GetModuleHandleW(nullptr), nullptr);
   if (!notification) return;
   g_notificationWindow = notification;
   g_notificationLiquidGlass = useLiquidGlass;
   if (useLiquidGlass) {
-    if (!adb_clip_liquid_glass::Render(notification, g_appIcon,
-                                       g_notificationSource, g_notificationText)) {
-      // Retry once with the original rounded GDI window if layered rendering
-      // is unavailable on this Windows configuration.
+    if (!adb_clip_liquid_glass::Render(notification, g_appIcon, layout,
+                                       &g_notificationSurface, true, 0)) {
+      // Retry once with the rounded GDI window if layered rendering is
+      // unavailable on this Windows configuration.
       DestroyWindow(notification);
       g_notificationWindow = nullptr;
       ShowGraphicalNotification(text, sourceApp, false);
@@ -1090,8 +1310,13 @@ void ShowGraphicalNotification(const std::wstring& text,
     }
   } else {
     ApplyRoundedWindow(notification, 28, false);
+    SetLayeredWindowAttributes(notification, 0, 0, LWA_ALPHA);
   }
-  SetTimer(notification, 1, 6000, nullptr);
+  g_notificationPhase = NotificationPhase::Showing;
+  g_notificationPhaseStarted = GetTickCount64();
+  g_notificationOpacity = 0;
+  SetTimer(notification, kNotificationAnimationTimer,
+           kNotificationAnimationInterval, nullptr);
   ShowWindow(notification, SW_SHOWNOACTIVATE);
   UpdateWindow(notification);
 }
@@ -1104,12 +1329,13 @@ void InitializeTheme(HINSTANCE instance) {
   g_panelBrush = CreateSolidBrush(kPanelColor);
   g_buttonBrush = CreateSolidBrush(kButtonColor);
   g_editBrush = CreateSolidBrush(kEditColor);
+  const wchar_t* const fontFamily = adb_clip_liquid_glass::NotificationFontFamily();
   g_uiFont = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                          DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                         DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+                         DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, fontFamily);
   g_titleFont = CreateFontW(-20, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
                             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                            DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+                            DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, fontFamily);
 }
 
 void CleanupTheme() {
@@ -1137,6 +1363,9 @@ void DrawDarkButton(const DRAWITEMSTRUCT* item) {
   if (!item || !item->hDC) return;
   HDC dc = item->hDC;
   RECT rect = item->rcItem;
+  // Paint the whole owner-drawn rectangle first. RoundRect only paints its
+  // interior and otherwise leaves the system's white button face at corners.
+  FillRectColor(dc, item->rcItem, kWindowColor);
   const bool disabled = (item->itemState & ODS_DISABLED) != 0;
   const bool selected = (item->itemState & ODS_SELECTED) != 0;
   const bool hot = (item->itemState & ODS_HOTLIGHT) != 0;
@@ -1167,11 +1396,13 @@ void DrawDarkButton(const DRAWITEMSTRUCT* item) {
                        disabled ? kMutedTextColor : kAccentColor, 210),
                    1.2f);
     graphics.DrawPath(&border, &path);
-    gp::Pen highlight(gp::Color(55, 220, 255, 220), 1.0f);
+    // Fill only the sheen. Stroking this rounded rectangle would draw its
+    // bottom edge as an unwanted horizontal line across the middle button.
+    gp::SolidBrush highlight(gp::Color(28, 220, 255, 180));
     gp::GraphicsPath topHighlight;
     adb_clip_liquid_glass::AddRoundedRect(&topHighlight, x + 2, y + 2,
                                           width - 4, height * 0.46f, 8.0f);
-    graphics.DrawPath(&highlight, &topHighlight);
+    graphics.FillPath(&highlight, &topHighlight);
     if ((item->itemState & ODS_FOCUS) != 0) {
       gp::Pen focus(adb_clip_liquid_glass::EmeraldColor(kTextColor, 190), 1.0f);
       focus.SetDashStyle(gp::DashStyleDash);
@@ -1205,7 +1436,11 @@ void DrawDarkButton(const DRAWITEMSTRUCT* item) {
 }
 
 void DrawListItem(const DRAWITEMSTRUCT* item) {
-  if (!item || !item->hDC || static_cast<int>(item->itemID) < 0) return;
+  if (!item || !item->hDC) return;
+  // The listbox itself may still have its default white background. Fill the
+  // complete item before drawing the rounded row, including empty/error rows.
+  FillRectColor(item->hDC, item->rcItem, kPanelColor);
+  if (static_cast<int>(item->itemID) < 0) return;
   wchar_t text[4096] = {};
   const LRESULT length = SendMessageW(item->hwndItem, LB_GETTEXT,
                                       item->itemID,
@@ -1622,12 +1857,19 @@ INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LP
   if (themeHandled) return themeResult;
   switch (message) {
     case WM_ERASEBKGND: {
-      if (adb_clip_emerald::IsGlass(dialog)) return TRUE;
-      RECT client = {};
-      GetClientRect(dialog, &client);
-      FillRect(reinterpret_cast<HDC>(wParam), &client, g_windowBrush);
+      HDC dc = reinterpret_cast<HDC>(wParam);
+      bool releaseDc = false;
+      if (!dc) {
+        dc = GetDC(dialog);
+        releaseDc = dc != nullptr;
+      }
+      FillClientBackground(dialog, dc);
+      if (releaseDc) ReleaseDC(dialog, dc);
       return TRUE;
     }
+    case WM_PAINT:
+      PaintWindowBackground(dialog);
+      return TRUE;
     case WM_INITDIALOG: {
       ApplyDialogTheme(dialog);
       ApplyRoundedWindow(dialog);
@@ -1715,12 +1957,19 @@ INT_PTR CALLBACK AboutDialogProc(HWND dialog, UINT message, WPARAM wParam,
   if (themeHandled) return themeResult;
   switch (message) {
     case WM_ERASEBKGND: {
-      if (adb_clip_emerald::IsGlass(dialog)) return TRUE;
-      RECT client = {};
-      GetClientRect(dialog, &client);
-      FillRect(reinterpret_cast<HDC>(wParam), &client, g_windowBrush);
+      HDC dc = reinterpret_cast<HDC>(wParam);
+      bool releaseDc = false;
+      if (!dc) {
+        dc = GetDC(dialog);
+        releaseDc = dc != nullptr;
+      }
+      FillClientBackground(dialog, dc);
+      if (releaseDc) ReleaseDC(dialog, dc);
       return TRUE;
     }
+    case WM_PAINT:
+      PaintWindowBackground(dialog);
+      return TRUE;
     case WM_INITDIALOG: {
       ApplyDialogTheme(dialog);
       ApplyRoundedWindow(dialog);
@@ -1814,12 +2063,18 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
   if (themeHandled) return themeResult;
   switch (message) {
     case WM_ERASEBKGND: {
-      if (adb_clip_emerald::IsGlass(window)) return 1;
-      RECT client = {};
-      GetClientRect(window, &client);
-      FillRect(reinterpret_cast<HDC>(wParam), &client, g_windowBrush);
+      HDC dc = reinterpret_cast<HDC>(wParam);
+      bool releaseDc = false;
+      if (!dc) {
+        dc = GetDC(window);
+        releaseDc = dc != nullptr;
+      }
+      FillClientBackground(window, dc);
+      if (releaseDc) ReleaseDC(window, dc);
       return 1;
     }
+    case WM_PAINT:
+      return PaintWindowBackground(window);
     case WM_CREATE: {
       g_window = window;
       RegisterTrayIcon(window);
@@ -1913,13 +2168,29 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case WM_DEVICECHANGE:
       if (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE) RequestScan();
       return 0;
-    case WM_TRAYICON:
-      if (static_cast<UINT>(lParam & 0xFFFF) == WM_LBUTTONDBLCLK) {
-        ShowWindow(window, SW_RESTORE);
-        SetForegroundWindow(window);
+    case WM_TRAYICON: {
+      const UINT mouseMessage = static_cast<UINT>(lParam & 0xFFFF);
+      if (mouseMessage == WM_LBUTTONDBLCLK) {
+        RestoreMainWindow(window);
+      } else if (mouseMessage == WM_RBUTTONUP ||
+                 mouseMessage == WM_CONTEXTMENU) {
+        ShowTrayMenu(window);
       }
       return 0;
+    }
     case WM_CLOSE:
+      // Closing the window is a minimize-to-tray action, not application
+      // shutdown. Keep the worker, USB notification registration, tray icon,
+      // and automatic clipboard synchronization alive while hidden.
+      ShowWindow(window, SW_HIDE);
+      return 0;
+    case WM_EXIT_APPLICATION:
+      // Used by the per-user installer for a deliberate upgrade shutdown.
+      RequestApplicationExit(window);
+      return 0;
+    case WM_DESTROY:
+      // WM_DESTROY is reserved for a real shutdown (for example the tray Exit
+      // command), never for the WM_CLOSE hide-to-tray path above.
       g_closing = true;
       {
         std::lock_guard<std::mutex> lock(g_state.mutex);
@@ -1927,13 +2198,13 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
         g_state.running = false;
       }
       g_state.condition.notify_all();
-      if (g_deviceNotification) UnregisterDeviceNotification(g_deviceNotification);
+      if (g_trayMenuOwner) {
+        HWND owner = g_trayMenuOwner;
+        g_trayMenuOwner = nullptr;
+        DestroyWindow(owner);
+      }
       RemoveTrayIcon();
-      g_window = nullptr;
-      DestroyWindow(window);
-      return 0;
-    case WM_DESTROY:
-      RemoveTrayIcon();
+      if (g_window == window) g_window = nullptr;
       if (g_notificationWindow) {
         DestroyWindow(g_notificationWindow);
         g_notificationWindow = nullptr;
@@ -1942,6 +2213,27 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       return 0;
   }
   return DefWindowProcW(window, message, wParam, lParam);
+}
+
+LRESULT CALLBACK TrayMenuOwnerProc(HWND window, UINT message,
+                                   WPARAM wParam, LPARAM lParam) {
+  if (message == WM_CLOSE) {
+    ShowWindow(window, SW_HIDE);
+    return 0;
+  }
+  if (message == WM_DESTROY && g_trayMenuOwner == window) {
+    g_trayMenuOwner = nullptr;
+  }
+  return DefWindowProcW(window, message, wParam, lParam);
+}
+
+ATOM RegisterTrayMenuOwnerClass(HINSTANCE instance) {
+  WNDCLASSEXW windowClass = {};
+  windowClass.cbSize = sizeof(windowClass);
+  windowClass.lpfnWndProc = TrayMenuOwnerProc;
+  windowClass.hInstance = instance;
+  windowClass.lpszClassName = kTrayMenuOwnerClass;
+  return RegisterClassExW(&windowClass);
 }
 
 ATOM RegisterAppWindowClass(HINSTANCE instance) {
@@ -1968,6 +2260,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
   InitCommonControlsEx(&controls);
   InitializeTheme(instance);
   RegisterNotificationWindowClass(instance);
+  RegisterTrayMenuOwnerClass(instance);
   RegisterAppWindowClass(instance);
   HWND window = CreateWindowExW(WS_EX_APPWINDOW, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW,
                                 CW_USEDEFAULT, CW_USEDEFAULT, 800, 560, nullptr, nullptr,

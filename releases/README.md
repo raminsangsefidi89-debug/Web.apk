@@ -11,7 +11,7 @@
 | [ماشین‌ساز ۳D / Godot](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.0) | `godot-2.0.0` | `CarBuilder3D-2.0.0.apk` | 🗄 آرشیو |
 | [ماشین‌ساز ۳D / وب](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/game-1.4.0) | `game-1.4.0` تا `game-1.0.0` | هفت APK از نسخه‌های ۱٫۰٫۰ تا ۱٫۴٫۰ | 🗄 آرشیو |
 | [Arena Web](../پروژه/arena-web/README.md) | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| [ADB Clipboard Sync](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v1.4.0) | `adb-clip-sync-v1.4.0` | installer، ZIP، EXE مستقل، `SHA256SUMS.txt` و `RELEASE-NOTES.md` | ✅ پایدار |
+| [ADB Clipboard Sync](../پروژه/adb-clip-sync/README.md) | `adb-clip-sync-v1.5.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل، `SHA256SUMS.txt` و `RELEASE-NOTES.md` | ⏳ در انتظار آزمون Windows و انتشار |
 
 لینک اصلی: <https://github.com/raminsangsefidi89-debug/Web.apk/releases>
 
@@ -19,8 +19,8 @@
 
 - برای ریلیز جدید، عنوان، تگ، فایل‌ها و `SHA256SUMS.txt` را مطابق [AGENTS.md](../AGENTS.md) بررسی کنید.
 - ریلیزهای قدیمی که checksum ندارند، Assetهایشان تغییر نمی‌کند و به‌عنوان آرشیو ثبت می‌شوند.
-- فایل‌های نصبی نهایی در GitHub Releases هستند و در Git commit نمی‌شوند؛ checksum و راهنما در مخزن می‌ماند.
-- برای ADB، سه فایل `ADB-Clipboard-Sync.exe`، `ADB Clipboard Sync Installer.exe` و `ADB-Clipboard-Sync-Windows-x64.zip` با همین `SHA256SUMS.txt` منتشر می‌شوند.
+- برای ریلیزهای منتشرشده، فایل‌های نصبی نهایی در GitHub Releases هستند و در Git commit نمی‌شوند؛ artifactهای محلی و checksum و راهنما در مخزن می‌مانند.
+- برای ADB، سه فایل `ADB-Clipboard-Sync.exe`، `ADB Clipboard Sync Installer.exe` و `ADB-Clipboard-Sync-Windows-x64.zip` با همین `SHA256SUMS.txt` پس از validation و انتشار تگ `adb-clip-sync-v1.5.0` منتشر می‌شوند؛ تاکنون فقط build محلی وجود دارد.
 - برای Arena Web، تگ `arena-web-v*` مخصوص این پروژه است و با تگ‌های `v*` Modem Glass تداخل ندارد.
 
 ## بررسی checksum

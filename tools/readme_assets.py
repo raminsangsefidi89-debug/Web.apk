@@ -79,8 +79,12 @@ def text_multi(x, y, lines, size=15, fill=INK2, weight=500, lh=None, anchor="end
     return "".join(out)
 
 
-def glass(x, y, w, h, r=26, accent=None, op=1.0, shadow=True):
-    """یک سطح شیشه‌ای: تینت، rim، براقی بالا و هالهٔ رنگی اختیاری."""
+def glass(x, y, w, h, r=26, accent=None, op=1.0, shadow=True, clean=False):
+    """یک سطح شیشه‌ای: تینت، rim، براقی بالا و هالهٔ رنگی اختیاری.
+
+    ``clean`` برای نوتیف استفاده می‌شود: sheen بدون path معیوب و بدون
+    stroke داخلی که می‌توانست مانند خط میانی یا scrollbar دیده شود.
+    """
     g = ['<g opacity="%s">' % op]
     if shadow:
         g.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="url(#glassFill)" '
@@ -90,13 +94,19 @@ def glass(x, y, w, h, r=26, accent=None, op=1.0, shadow=True):
         g.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="url(#glassFill)" '
                  'stroke="url(#glassRim)" stroke-width="1.2"/>' % (x, y, w, h, r))
     # براقی بالای کارت
-    g.append('<path d="M %s,%s a %s,%s 0 0 1 %s,0 h %s a %s,%s 0 0 1 %s,%s v %s h %s z" '
-             'fill="url(#glassSheen)" opacity="0.55"/>'
-             % (x + r, y, r, r, r, w - 2 * r, r, r, r, r, min(h * 0.42, 90), w))
+    if clean:
+        g.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" '
+                 'fill="url(#glassSheen)" opacity="0.35"/>'
+                 % (x, y, w, min(h * 0.38, 90), r))
+    else:
+        g.append('<path d="M %s,%s a %s,%s 0 0 1 %s,0 h %s a %s,%s 0 0 1 %s,%s v %s h %s z" '
+                 'fill="url(#glassSheen)" opacity="0.55"/>'
+                 % (x + r, y, r, r, r, w - 2 * r, r, r, r, r, min(h * 0.42, 90), w))
     if accent:
         g.append(glow(x + w * 0.18, y + h * 0.12, w * 0.62, h * 0.62, accent, 0.26))
-        g.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="none" '
-                 'stroke="%s" stroke-opacity="0.22" stroke-width="1"/>' % (x, y, w, h, r, accent))
+        if not clean:
+            g.append('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="none" '
+                     'stroke="%s" stroke-opacity="0.22" stroke-width="1"/>' % (x, y, w, h, r, accent))
     g.append("</g>")
     return "".join(g)
 

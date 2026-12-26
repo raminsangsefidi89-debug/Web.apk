@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAKENSIS="${MAKENSIS:-makensis}"
-APP_VERSION="${APP_VERSION:-1.4.0}"
+APP_VERSION="${APP_VERSION:-1.5.0}"
 APP_EXE_INPUT="${APP_EXE:-$ROOT/dist/ADB-Clipboard-Sync.exe}"
 if [[ $# -gt 0 ]]; then
   OUTPUT="$1"

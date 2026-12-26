@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-34D399?style=flat-square" alt="Windows x64">
-  <img src="https://img.shields.io/badge/Version-1.4.0-37B6FF?style=flat-square" alt="Version 1.4.0">
+  <img src="https://img.shields.io/badge/Version-1.5.0-37B6FF?style=flat-square" alt="Version 1.5.0">
   <img src="https://img.shields.io/badge/Emerald%20Neon-Liquid%20Glass-7C6BFF?style=flat-square" alt="Emerald Neon">
   <img src="https://img.shields.io/badge/license-CC%20BY--ND%204.0-FFB347?style=flat-square" alt="CC BY-ND 4.0">
 </p>
@@ -15,20 +15,22 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB%20Clipboard%20Sync%20Installer.exe"><img src="../../docs/btn-adb-installer.svg" width="300" alt="دانلود installer"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB-Clipboard-Sync-Windows-x64.zip"><img src="../../docs/btn-adb-portable.svg" width="300" alt="دانلود ZIP قابل حمل"></a>
+  <b>Windows x64:</b> installer، ZIP و EXE به‌صورت محلی ساخته می‌شوند؛ انتشار GitHub بعد از آزمون واقعی Windows انجام می‌شود.<br>
+  بستن پنجره به tray minimize می‌شود و دستگاه‌یابی و هم‌گام‌سازی در پس‌زمینه ادامه دارد. برای خروج، راست‌کلیک روی آیکون tray و <b>Exit</b> را انتخاب کنید.
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v1.4.0"><img src="../../docs/btn-adb-releases.svg" width="300" alt="ریلیز ADB"></a>
+  <a href="releases/README.md"><b>📦 وضعیت artifactها و checksum ←</b></a>
   <a href="../../README.md"><b>🏠 ویترین پروژه‌ها ←</b></a>
 </p>
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## دانلود و نصب
+## نصب و استفاده از build محلی
 
-**Installer واحد:** `ADB Clipboard Sync Installer.exe` هم برای نصب تازه و هم برای آپگرید یک نصب per-user استفاده می‌شود. نیازی به Administrator نیست؛ میان‌بر Start Menu/Desktop و entry مربوط به Uninstall ساخته می‌شود. installer نمونهٔ در حال اجرا را می‌بندد و `settings.ini` را در آپگرید حفظ می‌کند.
+artifactهای نهایی در پوشهٔ `releases/` و پس از اجرای اسکریپت‌های build ساخته می‌شوند. این فایل‌های نصبی در Git commit نمی‌شوند و تگ `adb-clip-sync-v1.5.0` هنوز در GitHub Releases منتشر نشده است؛ وضعیت و checksumهای همان build در [releases/README.md](releases/README.md) ثبت می‌شود.
+
+**Installer واحد:** `ADB Clipboard Sync Installer.exe` هم برای نصب تازه و هم برای آپگرید یک نصب per-user استفاده می‌شود. نیازی به Administrator نیست؛ میان‌بر Start Menu/Desktop و entry مربوط به Uninstall ساخته می‌شود. installer برای توقف deliberate instance در حال اجرا از پیام خروج اختصاصی استفاده می‌کند و `settings.ini` را در آپگرید حفظ می‌کند.
 
 **نسخهٔ قابل حمل:** `ADB-Clipboard-Sync-Windows-x64.zip` را استخراج و `ADB-Clipboard-Sync.exe` را اجرا کنید. فایل‌های ADB همراه برنامه به `%LOCALAPPDATA%\ADBClipSync\tools` استخراج می‌شوند و نصب جداگانهٔ Android SDK لازم نیست.
 
@@ -68,7 +70,7 @@
 
 <img src="docs/notification.svg" alt="پیش‌نمای نوتیف Emerald Liquid Glass" width="100%">
 
-نوتیف گرافیکی نام برنامه، منبع کلیپ، متن کپی‌شده و وضعیت sync را نشان می‌دهد. در صورت نبود capture/GDI+/layered rendering، fallback گرد تیره استفاده می‌شود.
+نوتیف گرافیکی نام برنامه، منبع کلیپ، متن کپی‌شده و وضعیت sync را نشان می‌دهد. اندازهٔ پنجره بر اساس عرض و ارتفاع واقعی متن و فونت محاسبه می‌شود؛ متن بسیار طولانی با ellipsis داخل محدودهٔ مجاز قرار می‌گیرد. ظهور و ناپدیدشدن با fade نرم ۱۸۰ میلی‌ثانیه‌ای انجام می‌شود و پس از نمایش، شش ثانیه ثابت می‌ماند. فونت Segoe UI Variable (با fallback به Segoe UI/Tahoma) و پایهٔ تیرهٔ قطعی استفاده می‌شود؛ حاشیهٔ داخلی اضافه که ممکن بود مانند line میانی به نظر برسد حذف شده است. در صورت نبود capture/GDI+/layered rendering، fallback گرد تیره با همان انیمیشن opacity استفاده می‌شود.
 
 ### مسیر sync و حفاظت از کلیپ‌بورد
 
@@ -90,7 +92,8 @@ Android → Windows و Windows → Android؛ فقط متن‌های غیرخال
 | Emerald Neon | پالت سبز-نئون، mint text، border و gradient روی تمام کنترل‌ها |
 | Liquid Glass | DWM rounded corners/Acrylic برای پنجره‌ها و layered bitmap برای نوتیف |
 | About | نام سازنده، نسخه و لینک ریپو به‌صورت گرافیکی |
-| آیکون | آیکون گرد Emerald برای taskbar/tray و فایل ICO چند اندازه |
+| آیکون | آیکون گرد Emerald برای taskbar/tray و فایل ICO چند اندازه با پس‌زمینهٔ شفاف |
+| tray و پس‌زمینه | بستن پنجره آن را مخفی می‌کند؛ دستگاه‌یابی خودکار و sync دوطرفه ادامه دارد. راست‌کلیک tray → Exit خروج deliberate است |
 | helper اندروید | `clip.jar` و launcher روی `/data/local/tmp` در دستگاه جدید |
 
 <img src="../../docs/divider.svg" alt="" width="100%">
@@ -120,7 +123,7 @@ ZIG=/path/to/zig ./build-windows.sh
 MAKENSIS=/path/to/makensis NSISDIR=/path/to/nsis ./build-installer.sh
 ```
 
-`APP_VERSION` پیش‌فرض `1.4.0` است و می‌توان آن را صریح override کرد. فقط آزمون host:
+`APP_VERSION` پیش‌فرض `1.5.0` است و می‌توان آن را صریح override کرد. فقط آزمون host:
 
 ```sh
 g++ -std=c++17 -Wall -Wextra -pedantic tests/parcel_reader_test.cpp -o /tmp/parcel_reader_test
@@ -131,13 +134,13 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/parcel_reader_test.cpp -o /tmp/parc
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## ریلیزها
+## وضعیت build و ریلیز
 
 | نسخه | installer | ZIP قابل حمل | EXE مستقل | checksum |
 |---|---|---|---|---|
-| `adb-clip-sync-v1.4.0` | [دانلود](https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB%20Clipboard%20Sync%20Installer.exe) | [دانلود](https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB-Clipboard-Sync-Windows-x64.zip) | [دانلود](https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/ADB-Clipboard-Sync.exe) | [SHA256SUMS.txt](https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/SHA256SUMS.txt) · [یادداشت نسخه](https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/adb-clip-sync-v1.4.0/RELEASE-NOTES.md) |
+| `adb-clip-sync-v1.5.0` (محلی) | `ADB Clipboard Sync Installer.exe` | `ADB-Clipboard-Sync-Windows-x64.zip` | `ADB-Clipboard-Sync.exe` | [SHA256SUMS.txt](releases/SHA256SUMS.txt) · [یادداشت نسخه](releases/RELEASE-NOTES.md) |
 
-فایل‌های نصبی نهایی در GitHub Releases منتشر می‌شوند؛ نسخهٔ محلی `releases/` شامل راهنما و checksum است. نسخه‌های قدیمی Setup/Upgrade جداگانه نیستند؛ همان installer واحد هر دو را پوشش می‌دهد.
+این artifactها برای build محلی در `releases/` ساخته می‌شوند و در Git commit نمی‌شوند. تگ `adb-clip-sync-v1.5.0` هنوز در GitHub Releases منتشر نشده است؛ پس از validation روی Windows desktop و دستگاه Android واقعی، انتشار انجام می‌شود. نسخه‌های قدیمی Setup/Upgrade جداگانه نیستند؛ همان installer واحد هر دو را پوشش می‌دهد.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 

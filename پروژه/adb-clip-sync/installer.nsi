@@ -7,7 +7,7 @@ Unicode true
   !define APP_NAME "ADB Clipboard Sync"
 !endif
 !ifndef APP_VERSION
-  !define APP_VERSION "1.4.0"
+  !define APP_VERSION "1.5.0"
 !endif
 !ifndef APP_EXE
   !define APP_EXE "dist\ADB-Clipboard-Sync.exe"
@@ -18,6 +18,10 @@ Unicode true
 !ifndef SETUP_OUTPUT
   !define SETUP_OUTPUT "releases\ADB Clipboard Sync Installer.exe"
 !endif
+
+; WM_APP + 5 in the Win32 application. Unlike WM_CLOSE, this deliberately
+; exits a hidden tray instance so an upgrade cannot time out waiting for it.
+!define WM_APP_EXIT 32773
 
 Name "${APP_NAME}"
 OutFile "${SETUP_OUTPUT}"
@@ -47,11 +51,12 @@ VIAddVersionKey "LegalCopyright" "Ramin sangsefidi - https://github.com/raminsan
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install" SEC_MAIN
-  ; Close an existing per-user instance before replacing its executable.
-  ; This is also what makes this one package safe to use as an upgrade.
+  ; Exit an existing per-user instance before replacing its executable.
+  ; WM_CLOSE now means hide-to-tray, so upgrades must use the explicit exit
+  ; message instead of waiting for a window that intentionally stays hidden.
   FindWindow $0 "ADBClipSyncWindow" "${APP_NAME}"
   StrCmp $0 0 install_no_window
-  SendMessage $0 16 0 0
+  SendMessage $0 ${WM_APP_EXIT} 0 0
   StrCpy $1 0
 install_wait_for_close:
   IntOp $1 $1 + 1
