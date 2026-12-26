@@ -21,7 +21,7 @@ import com.ramin.modemglass.screens.AboutScreen
 import com.ramin.modemglass.screens.DevicesScreen
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.screens.HomeScreen
-import com.ramin.modemglass.screens.ModemPicker
+import com.ramin.modemglass.screens.WifiPickerSheet
 import com.ramin.modemglass.screens.RouterScreen
 import com.ramin.modemglass.screens.ToolsScreen
 import com.ramin.modemglass.ui.AuroraView
@@ -29,6 +29,7 @@ import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
 import com.ramin.modemglass.ui.alpha
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.typeMedium
 
@@ -87,14 +88,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         requestNotificationPermission()
+        com.ramin.modemglass.data.DeviceWatch.runNow(this)
         select(index = screenFromIntent(intent))
         askForModemOnce()
     }
 
-    /** One-time model choice; never asked again once saved. */
+    /** One-time modem choice from the Wi-Fi list; never asked again once saved. */
     private fun askForModemOnce() {
-        if (Prefs.modemModel.isNotEmpty()) return
-        ModemPicker.show(this, cancelable = false) {
+        if (Prefs.modemSsid.isNotEmpty()) return
+        WifiPickerSheet.show(this, cancelable = false) {
             screens.forEach { s -> (s as? HomeScreen)?.onShow() }
         }
     }
@@ -127,6 +129,7 @@ class MainActivity : AppCompatActivity() {
             val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             navBar.addView(item, lp)
             navViews.add(item)
+            item.tapFx(scale = 0.93f)
             val index = i
             item.setOnClickListener { select(index) }
         }

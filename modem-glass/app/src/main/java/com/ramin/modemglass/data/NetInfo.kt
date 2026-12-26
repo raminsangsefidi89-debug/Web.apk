@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.Inet4Address
 import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.concurrent.TimeUnit
 
@@ -59,7 +60,16 @@ object NetInfo {
         val dhcpServer: String? = null,
         val leaseHours: Int? = null,
         val ipv6: String? = null,
-        val publicIp: String? = null
+        val publicIp: String? = null,
+        val security: String? = null,
+        val neighbors: Int? = null,
+        val gatewayMac: String? = null,
+        val deviceMac: String? = null,
+        val hostname: String? = null,
+        val mtu: Int? = null,
+        val prefix: String? = null,
+        val gatewayPingMs: Long? = null,
+        val dnsMs: Long? = null
     ) {
         val signalText: String?
             get() = when {
@@ -74,6 +84,10 @@ object NetInfo {
         val channelText: String? get() = channel?.let { "$it" }
         val widthText: String? get() = widthMhz?.let { "$it MHz" }
         val leaseText: String? get() = leaseHours?.let { if (it >= 1) "$it hours" else "$it h" }
+        val neighborsText: String? get() = neighbors?.let { if (it <= 1) "1 network in range" else "$it networks in range" }
+        val mtuText: String? get() = mtu?.let { "$it bytes" }
+        val gatewayPingText: String? get() = gatewayPingMs?.let { "$it ms" }
+        val dnsText: String? get() = dnsMs?.let { "$it ms" }
     }
 
     private var cachedPublicIp: String? = null
@@ -267,6 +281,78 @@ object NetInfo {
         var publicIp: String? = null
         if (withPublicIp) publicIp = publicIp()
 
+        // ── signal quality, security, neighbours
+        var security: String? = null
+        var neighbors: Int? = null
+        try {
+            val wm = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            @Suppress("DEPRECATION")
+            val results = wm?.scanResults.orEmpty()
+            neighbors = results.size.takeIf { it > 0 }
+            if (bssid != null) {
+                val mine = results.firstOrNull { it.BSSID.equals(bssid, true) }
+                val caps = mine?.capabilities ?: ""
+                security = when {
+                    caps.contains("WPA3") && caps.contains("SAE") -> "WPA3-SAE"
+                    caps.contains("WPA2") && caps.contains("WPA") -> "WPA/WPA2-PSK"
+                    caps.contains("WPA2") -> "WPA2-PSK"
+                    caps.contains("WPA") -> "WPA-PSK"
+                    caps.contains("WEP") -> "WEP"
+                    caps.contains("ESS") -> "Open"
+                    else -> null
+                }
+            }
+        } catch (_: Throwable) {
+        }
+
+        val arpNow = NetScan.arpTable()
+        val gatewayIp = gateway
+        val gatewayMac: String? = if (gatewayIp == null) null else arpNow[gatewayIp]
+        val deviceMac = NetScan.selfMac().takeIf { it.isKnown() }
+        val hostname = try {
+            InetAddress.getLocalHost().canonicalHostName.takeIf { it.isNotBlank() && it != "localhost" }
+        } catch (_: Throwable) {
+            null
+        }
+        var mtu: Int? = null
+        try {
+            for (nif in NetworkInterface.getNetworkInterfaces()) {
+                if (!nif.isUp || nif.isLoopback) continue
+                val hasV4 = nif.inetAddresses.toList().any { it is Inet4Address && !it.isLoopbackAddress }
+                if (hasV4) {
+                    mtu = nif.mtu
+                    break
+                }
+            }
+        } catch (_: Throwable) {
+        }
+        val prefix = ip?.let { ipAddr ->
+            val parts = ipAddr.split(".")
+            if (parts.size == 4) parts[0] + "." + parts[1] + "." + parts[2] + ".0/24" else null
+        }
+
+        // ── latency to the gateway and to DNS
+        var gatewayPing: Long? = null
+        if (gateway != null) {
+            gatewayPing = try {
+                val start = System.nanoTime()
+                val socket = java.net.Socket()
+                socket.connect(java.net.InetSocketAddress(gateway, 80), 500)
+                socket.close()
+                (System.nanoTime() - start) / 1_000_000
+            } catch (_: Throwable) {
+                null
+            }
+        }
+        var dnsLatency: Long? = null
+        try {
+            val start = System.nanoTime()
+            InetAddress.getByName("one.one.one.one")
+            dnsLatency = (System.nanoTime() - start) / 1_000_000
+        } catch (_: Throwable) {
+            dnsLatency = null
+        }
+
         val freqNow = freq
         val percent = rssi?.let { ((it + 100) * 2).coerceIn(0, 100) }
 
@@ -292,7 +378,16 @@ object NetInfo {
             dhcpServer = dhcpServer?.takeIf { it.isKnown() && it != "0.0.0.0" },
             leaseHours = leaseHours,
             ipv6 = ipv6,
-            publicIp = publicIp
+            publicIp = publicIp,
+            security = security,
+            neighbors = neighbors,
+            gatewayMac = gatewayMac,
+            deviceMac = deviceMac,
+            hostname = hostname,
+            mtu = mtu,
+            prefix = prefix,
+            gatewayPingMs = gatewayPing,
+            dnsMs = dnsLatency
         )
     }
 

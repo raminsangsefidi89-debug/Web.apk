@@ -34,6 +34,7 @@ import com.ramin.modemglass.ui.glassCard
 import com.ramin.modemglass.ui.hairline
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.pageHeader
 import com.ramin.modemglass.ui.progressLine
 import com.ramin.modemglass.ui.row
@@ -145,7 +146,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         listHost.removeAllViews()
         if (list.isEmpty()) {
             val empty = glassCard(radiusDp = 20f, padDp = 18f)
-            empty.addView(label("No device found yet. Run a scan or open the panel.", 12f, Palette.INK2))
+            empty.addView(label("Nothing answered on this Wi-Fi yet. Tap “Scan the network now”.", 12f, Palette.INK2))
             listHost.addView(empty)
             return
         }
@@ -167,12 +168,13 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
             val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
             addView(label(name, 13.5f, Palette.INK, medium = true))
             addView(vspace(4))
-            addView(label("${d.ip} · ${d.mac.uppercase()}", 10.5f, Palette.INK2))
+            val line = if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}"
+            addView(label(line, 10.5f, Palette.INK2))
         }
         card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val badge = dot(if (d.online) Palette.GREEN else Palette.INK3, 8f)
         card.addView(badge)
-        card.isClickable = true
+        card.tapFx()
         card.setOnClickOnce { showSheet(d) }
         return card
     }
@@ -204,7 +206,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
         box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
         box.addView(vspace(6))
-        box.addView(label("${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
+        box.addView(label(if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
         box.addView(vspace(3))
         val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
         if (vendor.isNotBlank()) {
@@ -269,13 +271,18 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
 
     private fun scanNetwork() {
         launchJob {
+            toast("Scanning every address on this Wi-Fi…")
             Repo.deepScan()
             renderList(Repo.devices.value)
         }
     }
 
     private fun refresh() {
-        launchJob { Repo.quickRefresh(true) }
+        launchJob {
+            subtitle.text = "Reading the modem table, then scanning this Wi-Fi…"
+            Repo.ensureDevices(force = true)
+            renderList(Repo.devices.value)
+        }
     }
 }
 

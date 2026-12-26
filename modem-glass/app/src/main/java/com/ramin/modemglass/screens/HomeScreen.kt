@@ -34,6 +34,7 @@ import com.ramin.modemglass.ui.hairline
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.keyValueRow
 import com.ramin.modemglass.ui.label
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.row
 import com.ramin.modemglass.ui.sectionHeader
 import com.ramin.modemglass.ui.typeBold
@@ -80,7 +81,7 @@ class HomeScreen(
     private fun build() {
         val head = row {
             val col = column {
-                addView(label("Modem Glass", 27f, Palette.INK).apply { typeface = typeBold() })
+                addView(label("DL2640", 27f, Palette.INK).apply { typeface = typeBold() })
                 addView(vspace(5))
                 modemSubtitle = label(modemLine(), 12.5f, Palette.INK2)
                 addView(modemSubtitle)
@@ -204,7 +205,7 @@ class HomeScreen(
     }
 
     private fun modemLine(): String {
-        val model = Prefs.modemModel.ifEmpty { "D-Link DSL-2640U" }
+        val model = Prefs.modemSsid.ifEmpty { Prefs.modemModel }.ifEmpty { "D-Link DSL-2640U" }
         return "$model · ADSL2+"
     }
 
@@ -273,7 +274,7 @@ class HomeScreen(
                 card.addView(vspace(9))
             }
         }
-        card.isClickable = true
+        card.tapFx()
         card.setOnClickOnce { context.startActivity(Intent(context, ConnectionActivity::class.java)) }
         connHost.addView(card)
     }
@@ -317,7 +318,7 @@ class HomeScreen(
         card.addView(iconCircle(icon, 34f, accent, accent))
         card.addView(vspace(9))
         card.addView(label(title, 12f, Palette.INK, medium = true))
-        card.isClickable = true
+        card.tapFx()
         card.setOnClickOnce { onClick() }
         card.animateIn(delay = 120)
         return card
@@ -363,7 +364,7 @@ class HomeScreen(
             addView(column {
                 addView(label("Ramin Sangsefidi", 16f, Palette.INK).apply { typeface = typeBold() })
                 addView(vspace(5))
-                addView(label("Designer & developer of Modem Glass", 11.5f, Palette.INK2))
+                addView(label("Designer & developer of DL2640", 11.5f, Palette.INK2))
                 addView(vspace(8))
                 addView(row {
                     val chip = label("Android · Kotlin · 3D", 10f, Palette.ACCENT, medium = true)
@@ -433,7 +434,8 @@ class HomeScreen(
 
     private fun refresh(deep: Boolean) {
         launchJob {
-            Repo.quickRefresh(deep)
+            toast("Checking the modem and this Wi-Fi…")
+            Repo.ensureDevices(force = deep)
         }
     }
 }

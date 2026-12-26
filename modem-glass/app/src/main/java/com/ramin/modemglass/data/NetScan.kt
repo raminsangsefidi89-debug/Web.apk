@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.Inet4Address
@@ -14,12 +16,13 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 
-/** اسکن شبکه محلی بدون نیاز به روت یا دسترسی مودم */
+/** Local network discovery without root and without the modem's help. */
 object NetScan {
 
     data class Net(val ip: String, val base: String, val gateway: String, val self: String)
 
-    private val PROBE_PORTS = intArrayOf(80, 443, 22, 8080, 53, 8008, 5000, 62078, 445, 9100)
+    /** Ports people actually leave open on phones, TVs, printers and routers. */
+    private val PROBE_PORTS = intArrayOf(80, 443, 8080, 22, 445, 62078, 9100, 53, 8008, 5000)
 
     fun currentNet(context: Context?): Net? {
         try {
@@ -36,6 +39,7 @@ object NetScan {
                         try {
                             val wm = context?.applicationContext
                                 ?.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                            @Suppress("DEPRECATION")
                             val dhcp = wm?.dhcpInfo
                             val g = dhcp?.gateway ?: 0
                             if (g != 0) {
@@ -52,27 +56,47 @@ object NetScan {
         return null
     }
 
-    /** جدول ARP دستگاه؛ IP به MAC */
+    /** IP → MAC from the kernel table; empty on most modern Android builds. */
     fun arpTable(): Map<String, String> {
         val out = HashMap<String, String>()
-        try {
-            val f = File("/proc/net/arp")
-            if (f.exists() && f.canRead()) {
+        for (path in listOf("/proc/net/arp", "/sys/class/net/wlan0/arp_cache")) {
+            try {
+                val f = File(path)
+                if (!f.exists() || !f.canRead()) continue
                 f.readLines().drop(1).forEach { line ->
                     val c = line.trim().split(Regex("\\s+"))
                     if (c.size >= 4) {
                         val ip = c[0]
                         val mac = c[3]
-                        if (mac != "00:00:00:00:00:00" && ip.contains(".")) out[ip] = mac.uppercase()
+                        if (mac.matches(Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}")) &&
+                            mac != "00:00:00:00:00:00" && ip.contains(".")
+                        ) {
+                            out[ip] = mac.uppercase()
+                        }
                     }
                 }
+            } catch (_: Throwable) {
             }
-        } catch (_: Throwable) {
         }
         return out
     }
 
-    private fun reachable(ip: String, timeout: Int): Boolean {
+    /** MAC of the phone itself, so it can be shown and never duplicated. */
+    fun selfMac(): String = try {
+        val ifaces = NetworkInterface.getNetworkInterfaces()
+        var mac = ""
+        for (nif in ifaces) {
+            if (!nif.isUp || nif.isLoopback) continue
+            val bytes = nif.hardwareAddress ?: continue
+            mac = bytes.joinToString(":") { "%02X".format(it) }
+            break
+        }
+        mac
+    } catch (_: Throwable) {
+        ""
+    }
+
+    private fun probe(ip: String, timeout: Int): Boolean {
         for (p in PROBE_PORTS) {
             try {
                 Socket().use { s ->
@@ -85,27 +109,29 @@ object NetScan {
         return false
     }
 
+    /**
+     * Fast sweep of the /24 around this phone: one coroutine per address, 48 at a
+     * time, short timeouts — the whole subnet is done in a couple of seconds and
+     * nobody waits on a frozen screen.
+     */
     suspend fun sweep(
         net: Net,
-        timeout: Int = 260,
+        timeout: Int = 110,
+        concurrency: Int = 48,
         onProgress: (Float) -> Unit = {}
     ): List<Device> = withContext(Dispatchers.IO) {
-        val alive = ArrayList<String>()
-        val total = 254
+        val gate = Semaphore(concurrency)
+        val alive = java.util.Collections.synchronizedList(ArrayList<String>())
         var done = 0
+        val total = 254
         coroutineScope {
-            val chunks = (1..254).map { it }.chunked(16)
-            val jobs = chunks.map { chunk ->
+            val jobs = (1..254).map { i ->
                 async {
-                    chunk.forEach { i ->
+                    gate.withPermit {
                         val ip = "${net.base}.$i"
-                        if (ip != net.self && reachable(ip, timeout)) {
-                            synchronized(alive) { alive.add(ip) }
-                        }
-                        synchronized(this@coroutineScope) {
-                            done++
-                            if (done % 8 == 0) onProgress(done.toFloat() / total.toFloat())
-                        }
+                        if (ip != net.self && probe(ip, timeout)) alive.add(ip)
+                        val d = synchronized(this@coroutineScope) { done++; done }
+                        if (d % 10 == 0) onProgress(d.toFloat() / total.toFloat())
                     }
                 }
             }
@@ -129,25 +155,17 @@ object NetScan {
                 )
             )
         }
-        // دستگاه‌هایی که فقط در ARP هستند
         for ((ip, mac) in arp) {
-            if (seen.contains(ip)) continue
-            if (!ip.startsWith(net.base + ".")) continue
+            if (!ip.startsWith(net.base + ".") || seen.contains(ip)) continue
             if (mac == "FF:FF:FF:FF:FF:FF") continue
             list.add(
-                Device(
-                    ip = ip,
-                    mac = mac,
-                    name = resolveName(ip),
-                    vendor = Oui.vendorFor(mac),
-                    online = true,
-                    source = "arp"
-                )
+                Device(ip, mac, resolveName(ip), Oui.vendorFor(mac), true, "arp")
             )
         }
-        if (list.isEmpty()) {
-            // آخرین تلاش: خود مودم
-            list.add(Device(net.gateway, arp[net.gateway] ?: "", "Modem", "D-Link", true, "arp"))
+        // the modem is always worth showing, even when it hides its ports
+        if (list.none { it.ip == net.gateway }) {
+            val mac = arp[net.gateway] ?: ""
+            list.add(Device(net.gateway, mac, "Modem", Oui.vendorFor(mac).ifEmpty { "Gateway" }, true, "gateway"))
         }
         list.sortedBy { it.ip.split(".").last().toIntOrNull() ?: 0 }
     }

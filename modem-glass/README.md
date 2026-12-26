@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-<img src="docs/hero.svg" alt="مودم من — Modem Glass" width="100%">
+<img src="docs/hero.svg" alt="DL2640 — DL2640" width="100%">
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-2.0-7C6BFF?style=flat-square" alt="Kotlin">
@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../docs/divider.svg" alt="" width="100%">
@@ -79,6 +79,12 @@
 | ۲۸ | جزئیات واقعی اتصال | وای‌فای/VPN، سرعت لینک، سیگنال، فرکانس، کانال، DHCP و IP عمومی — از خود گوشی |
 | ۲۹ | انتخاب یک‌بارهٔ مدل | پیش‌فرض D-Link DSL-2640U، ذخیرهٔ دائمی و تغییر از تنظیمات |
 | ۳۰ | بدون داده = بدون ردیف | هر مقدار نامعلوم به‌کل حذف می‌شود؛ خط تیره هیچ‌جا دیده نمی‌شود |
+| ۳۱ | انتخاب مودم از لیست وای‌فای | اسکن شبکه‌های اطراف، دکمهٔ تازه‌سازی و انتخاب — قابل تغییر در تنظیمات |
+| ۳۲ | تاریخچهٔ خواندن MAC | هر MAC خوانده‌شده با دکمهٔ کپی جداگانه؛ بهترین گزینه طلایی می‌شود |
+| ۳۳ | رمز وای‌فای + QR واقعی | خواندن کلید ذخیره‌شده (با روت) یا ورود دستی، سپس QR واقعی و قابل اسکن |
+| ۳۴ | تلاش ۲۰ بارهٔ پنل | تا بیست بار لود دوباره تا صفحه بیاید، بدون قفل‌شدن برنامه |
+| ۳۵ | اسکن سریع دستگاه‌ها | جاروی /۲۴ با ۴۸ اتصال هم‌زمان؛ لیست همیشه پر می‌شود |
+| ۳۶ | ژرفای شبکه | امنیت وای‌فای، شبکه‌های اطراف، MAC درگاه و گوشی، MTU، تأخیر درگاه و DNS |
 
 <img src="../docs/divider.svg" alt="" width="100%">
 
@@ -90,7 +96,7 @@
 پوستهٔ **سوپرالپسویید** (جعبهٔ گرد با نرمال‌های پارامتریک)، نوار جلوی تیره، شش چراغ LED،
 دریچه‌های تهویه، پورت‌های پشت، چهار پایه و دو آنتن.
 
-- نتیجه: **۳٬۰۲۰ رأس / ۵٬۰۵۲ مثلث** در ~۱۴۲ کیلوبایت (`assets/modem_mesh.bin`)
+- نتیجه: **۳٬۰۲۰ رأس / ۵٬۰۵۲ مثلث** (مش دست‌نخورده) در ~۱۴۲ کیلوبایت (`assets/modem_mesh.bin`)
 - جهت مثلث‌ها با نرمال‌ها هم‌راست می‌شود (بدون وصله‌های داخلی) و رندر فقط سطوح رو به دوربین را می‌کشد
 - رندر در کلاس `Modem3DView`: `Canvas.drawVertices` + مرتب‌سازی نقاش (bucket sort) +
   نورپردازی سه‌نوری، rim light، سایهٔ تماس و درخشش شعاعی چراغ‌ها؛ فوکال از جعبهٔ چرخیده حساب می‌شود
@@ -151,7 +157,7 @@ modem-glass/
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.2.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
+**نصب:** فایل `ModemGlass-1.3.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
 
 ```bash
@@ -208,7 +214,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 شرح کامل: [LICENSE](../LICENSE) — قوانین مخزن: [AGENTS.md](../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.2.0">📦 ریلیز نسخهٔ ۱.۲.۰</a> ·
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.3.0">📦 ریلیز نسخهٔ ۱.۳.۰</a> ·
 <a href="../README.md">🏠 صفحهٔ پروژه‌ها</a>
 </p>
 

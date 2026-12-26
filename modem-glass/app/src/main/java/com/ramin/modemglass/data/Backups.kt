@@ -102,7 +102,7 @@ object Backups {
     /** تنظیمات کامل فعلی به‌صورت JSON */
     fun settingsJson(c: Context, reason: String = "manual"): String {
         val root = JSONObject()
-        root.put("app", "Modem Glass")
+        root.put("app", "DL2640")
         root.put("schema", 2)
         root.put("reason", reason)
         root.put("exportedAt", System.currentTimeMillis())
@@ -210,7 +210,7 @@ object Backups {
         if (e.file.name.endsWith(".json") && text.trimStart().startsWith("{")) {
             val n = applyJson(c, text)
             if (n > 0) "Restored $n settings from ${e.name}."
-            else "File is JSON but has no Modem Glass settings."
+            else "File is JSON but has no DL2640 settings."
         } else {
             "Stored file verified (${e.prettySize}). Only settings backups can be restored."
         }

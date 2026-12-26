@@ -24,9 +24,9 @@
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 📱 پروژه ۱ — مودم من (Modem Glass)
+## 📱 پروژه ۱ — DL2640 (DL2640)
 
-<img src="docs/card-modem-glass.svg" alt="مودم من" width="100%">
+<img src="docs/card-modem-glass.svg" alt="DL2640" width="100%">
 
 <table>
 <tr><td width="33%">
@@ -46,16 +46,16 @@
 
 </td><td>
 
-**دانلود نسخهٔ ۱.۲.۰**
+**دانلود نسخهٔ ۱.۳.۰**
 
 <p>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
 </p>
 
 <p>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/SHA256SUMS.txt"><img src="docs/btn-all.svg" width="230" alt="همهٔ نسخه‌ها"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/SHA256SUMS.txt"><img src="docs/btn-all.svg" width="230" alt="همهٔ نسخه‌ها"></a>
   <a href="modem-glass/README.md"><b>📖 راهنمای کامل پروژه ←</b></a>
 </p>
 
@@ -100,8 +100,8 @@
 
 | پروژه | نسخه | فایل | حجم | وضعیت |
 |---|---|---|---|---|
-| مودم من | `v1.0.0` | `ModemGlass-1.0.0-universal.apk` | ۱ مگابایت | ✅ پایدار |
-| مودم من | `modemglass-latest` | آخرین بیلد خودکار | ۱ مگابایت | 🔄 در حال توسعه |
+| DL2640 | `v1.0.0` | `ModemGlass-1.0.0-universal.apk` | ۱ مگابایت | ✅ پایدار |
+| DL2640 | `modemglass-latest` | آخرین بیلد خودکار | ۱ مگابایت | 🔄 در حال توسعه |
 | ماشین‌ساز ۳D | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
 | ماشین‌ساز ۳D | `godot-2.0.0` و نسخه‌های `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
 
@@ -119,7 +119,7 @@ Web.apk/
 ├── AGENTS.md            ← قوانین افزودن پروژه، تصاویر و ریلیز
 ├── LICENSE              ← مجوز: فقط استفاده، بدون تغییر
 ├── docs/                ← تصاویر مشترک این صفحه (SVG)
-├── modem-glass/         ← پروژهٔ مودم من
+├── modem-glass/         ← پروژهٔ DL2640
 │   ├── app/ gradle/ tools/
 │   ├── docs/            ← تصاویر و پیش‌نمای این پروژه
 │   └── README.md        ← راهنمای کامل پروژه

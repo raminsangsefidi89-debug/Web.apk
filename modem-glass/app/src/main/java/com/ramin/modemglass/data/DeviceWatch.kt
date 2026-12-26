@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -27,7 +28,7 @@ object DeviceWatch {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            val request = PeriodicWorkRequestBuilder<DeviceWatchWorker>(30, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<DeviceWatchWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -35,6 +36,21 @@ object DeviceWatch {
                 ExistingPeriodicWorkPolicy.KEEP,
                 request
             )
+        } catch (_: Throwable) {
+        }
+    }
+
+    /** One immediate check when the app opens, so the alert list is never stale. */
+    fun runNow(context: Context) {
+        try {
+            if (!Prefs.notifications) return
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<DeviceWatchWorker>()
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context).enqueue(request)
         } catch (_: Throwable) {
         }
     }
@@ -86,6 +102,16 @@ class DeviceWatchWorker(private val ctx: Context, params: WorkerParameters) : Co
             }
             for ((ip, mac) in NetScan.arpTable()) {
                 found.add(Device(ip, mac, "", Oui.vendorFor(mac), true, "arp"))
+            }
+            if (found.isEmpty()) {
+                // the panel is not answering: a quick local sweep still tells us who is here
+                val net = NetScan.currentNet(ctx)
+                if (net != null) {
+                    try {
+                        found.addAll(NetScan.sweep(net, timeout = 90, concurrency = 48))
+                    } catch (_: Throwable) {
+                    }
+                }
             }
             val known = Prefs.knownMacs.toMutableSet()
             val fresh = found.filter { it.mac.isNotEmpty() && it.mac != RouterApi.routerMac && !known.contains(it.mac) }

@@ -48,6 +48,12 @@ class Modem3DView(context: Context) : View(context) {
     private var spinVelocity = 0f
     private var lastFrameTime = 0L
 
+    // ── frame budget: on slower phones the expensive extras step aside so the
+    //    model itself always keeps turning smoothly
+    private var frameMs = 16f
+    private var fastFrames = 0
+    private var glowEnabled = true
+
     private val leds = booleanArrayOf(true, true, true, false, false, false, false, true, true)
     private val ledPos = floatArrayOf(
         -0.25675f, -0.00115f, 0.43305f,
@@ -217,6 +223,12 @@ class Modem3DView(context: Context) : View(context) {
 
     override fun onTouchEvent(event: MotionEvent): Boolean = feed(event)
 
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        // no frames while the app is in the background
+        if (visibility == VISIBLE) postInvalidateOnAnimation() else lastFrameTime = 0L
+    }
+
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -224,7 +236,16 @@ class Modem3DView(context: Context) : View(context) {
 
     private fun advance() {
         val now = System.currentTimeMillis()
-        val dt = if (lastFrameTime == 0L) 16f else (now - lastFrameTime).toFloat().coerceIn(4f, 48f)
+        val raw = if (lastFrameTime == 0L) 16f else (now - lastFrameTime).toFloat().coerceIn(4f, 48f)
+        frameMs = frameMs * 0.9f + raw * 0.1f
+        if (frameMs > 24f) {
+            fastFrames++
+            if (fastFrames > 45 && glowEnabled) glowEnabled = false
+        } else if (frameMs < 18f) {
+            fastFrames = 0
+            if (!glowEnabled) glowEnabled = true
+        }
+        val dt = raw
         lastFrameTime = now
         if (autoRotate) yaw += 0.00026f * dt
         if (!dragging && abs(spinVelocity) > 0.0004f) {
@@ -357,7 +378,7 @@ class Modem3DView(context: Context) : View(context) {
             shade[i] = Color.rgb((r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt())
         }
 
-        drawContactShadow(canvas, w, h, cyaw, syaw, cp, sp, focal, dist, m)
+        if (glowEnabled) drawContactShadow(canvas, w, h, cyaw, syaw, cp, sp, focal, dist, m)
 
         // ── cull back faces by rotated normal, then bucket-sort far → near
         val triCount = m.triCount
@@ -428,7 +449,7 @@ class Modem3DView(context: Context) : View(context) {
             )
         }
 
-        drawLeds(canvas, w, h, cyaw, syaw, cp, sp, focal, dist, m)
+        if (glowEnabled) drawLeds(canvas, w, h, cyaw, syaw, cp, sp, focal, dist, m)
     }
 
     private fun drawContactShadow(

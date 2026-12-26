@@ -29,6 +29,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.ramin.modemglass.R
+import com.ramin.modemglass.data.MacHistory
 import com.ramin.modemglass.data.MacOcr
 import com.ramin.modemglass.data.Oui
 import com.ramin.modemglass.data.Prefs
@@ -38,9 +39,12 @@ import com.ramin.modemglass.ui.column
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
+import com.ramin.modemglass.ui.hairline
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.row
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
@@ -60,6 +64,7 @@ class ScannerActivity : GlassActivity() {
     private lateinit var statusLine: TextView
     private lateinit var torchBtn: View
     private lateinit var cameraFrame: FrameLayout
+    private lateinit var historyHost: LinearLayout
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     private val executor = Executors.newSingleThreadExecutor()
@@ -96,10 +101,10 @@ class ScannerActivity : GlassActivity() {
         content.addView(statusLine)
         content.addView(vspace(12))
 
-        val result = glassCard(radiusDp = 24f, padDp = 16f, accent = Palette.ACCENT)
-        result.addView(label("Detected MAC", 10.5f, Palette.INK2))
+        val result = glassCard(radiusDp = 24f, padDp = 16f, accent = Palette.AMBER)
+        result.addView(label("Best match right now", 10.5f, Palette.INK2))
         result.addView(vspace(6))
-        macValue = label(Prefs.lastMac.ifEmpty { "—"}, 24f, Palette.ACCENT)
+        macValue = label(Prefs.lastMac.ifEmpty { "Waiting for a MAC…" }, 23f, Palette.AMBER)
         macValue.typeface = typeBold()
         result.addView(macValue)
         result.addView(vspace(4))
@@ -107,11 +112,14 @@ class ScannerActivity : GlassActivity() {
         result.addView(vendorValue)
         result.addView(vspace(12))
         result.addView(row {
-            addView(fullButton("Copy", R.drawable.ic_copy, accent = true) {
+            addView(fullButton("Copy best match", R.drawable.ic_copy, accent = true) {
                 val v = macValue.text.toString()
-                if (v.isNotEmpty() && v != "—") {
+                if (v.contains(":")) {
                     copy(v)
+                    Prefs.lastMac = v
                     Toast.makeText(this@ScannerActivity, "Copied $v", Toast.LENGTH_SHORT).show()
+                } else {
+                    toast("No MAC read yet — point the camera closer")
                 }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
@@ -119,6 +127,19 @@ class ScannerActivity : GlassActivity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         content.addView(result)
+        content.addView(vspace(14))
+
+        content.addView(row {
+            addView(label("History of this session", 10.5f, Palette.INK2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(fullButton("Clear", R.drawable.ic_close, accent = false) {
+                MacHistory.clear()
+                renderHistory()
+                toast("History cleared")
+            }, LinearLayout.LayoutParams(context.dp(96f), ViewGroup.LayoutParams.WRAP_CONTENT))
+        })
+        content.addView(vspace(8))
+        historyHost = column { }
+        content.addView(historyHost)
         content.addView(vspace(14))
 
         content.addView(label("What the camera reads right now", 10.5f, Palette.INK2))
@@ -132,6 +153,7 @@ class ScannerActivity : GlassActivity() {
             10.5f, Palette.INK3
         ))
 
+        renderHistory()
         ensurePermission()
     }
 
@@ -198,30 +220,86 @@ class ScannerActivity : GlassActivity() {
 
     private fun onText(raw: String) {
         val hits = MacOcr.scan(raw)
+        val digits = MacOcr.fromDigits(MacOcr.onlyDigitsAndColons(raw))
         runOnUiThread {
             liveText.text = raw.take(180).replace("\n", " · ")
-            val best = hits.firstOrNull { it.confident }
-            if (best == null) {
-                stableHits = 0
-                lastCandidate = null
-                return@runOnUiThread
+            var newEntry = false
+            for (h in hits) {
+                if (MacHistory.record(h.mac, h.vendor, h.confident)) newEntry = true
             }
-            if (best.mac == lastCandidate) {
-                stableHits++
+            // values recovered from the digits-and-colons pass are equally real
+            for (mac in digits) {
+                if (MacHistory.record(mac, Oui.vendorFor(mac), true)) newEntry = true
+            }
+            if (newEntry) vibrate()
+            val best = MacHistory.best()
+            if (best != null) {
+                macValue.text = best.mac
+                macValue.setTextColor(Palette.AMBER)
+                vendorValue.text = best.vendor.ifEmpty { "Vendor not in the offline table" } + " · seen ${best.seen}×"
+                statusLine.text = "${MacHistory.entries().size} addresses in this session — tap Copy on the one you trust"
             } else {
-                lastCandidate = best.mac
-                stableHits = 1
+                macValue.text = "Looking for a MAC…"
+                macValue.setTextColor(Palette.INK3)
+                vendorValue.text = "Digits and “:” are read together, so broken lines still resolve."
+                statusLine.text = "Scanning… point the camera at a MAC address"
             }
-            macValue.text = best.mac
-            vendorValue.text = best.vendor.ifEmpty { "Vendor unknown" }
-            statusLine.text = "Reading… ${best.mac}"
-            if (stableHits >= 2 && copiedFor != best.mac) {
-                copiedFor = best.mac
-                Prefs.lastMac = best.mac
-                copy(best.mac)
-                vibrate()
-                statusLine.text = "Copied ${best.mac} to the clipboard"
+            renderHistory()
+        }
+    }
+
+    /** History rows: gold for the best match, a copy button on every single one. */
+    private fun renderHistory() {
+        if (!::historyHost.isInitialized) return
+        historyHost.removeAllViews()
+        val entries = MacHistory.entries()
+        if (entries.isEmpty()) {
+            val empty = glassCard(radiusDp = 18f, padDp = 14f)
+            empty.addView(label("Nothing read yet. Every MAC the camera sees appears here.", 11f, Palette.INK2))
+            historyHost.addView(empty)
+            return
+        }
+        entries.forEachIndexed { index, entry ->
+            val isBest = index == 0
+            val accent = if (isBest) Palette.AMBER else Palette.ACCENT_2
+            val card = glassCard(radiusDp = 18f, padDp = 12f, accent = accent, vertical = false)
+            val col = column {
+                val rowTop = row { }
+                rowTop.addView(label(entry.mac, 13.5f, if (isBest) Palette.AMBER else Palette.INK).apply {
+                    typeface = typeBold()
+                })
+                if (isBest) {
+                    rowTop.addView(hspace(8))
+                    val tag = label("BEST", 8.5f, Palette.CANVAS, medium = true)
+                    tag.setBackgroundColor(Palette.AMBER)
+                    tag.setPadding(context.dp(6f), context.dp(2f), context.dp(6f), context.dp(2f))
+                    rowTop.addView(tag)
+                }
+                addView(rowTop)
+                addView(vspace(3))
+                val tail = buildString {
+                    append(entry.vendor.ifEmpty { "Unknown vendor" })
+                    append(" · ")
+                    append(entry.time)
+                    append(" · ×")
+                    append(entry.seen)
+                }
+                addView(label(tail, 9.5f, Palette.INK2))
             }
+            card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(hspace(8))
+            val copyBtn = label("Copy", 11f, Palette.INK, medium = true)
+            copyBtn.setPadding(context.dp(12f), context.dp(8f), context.dp(12f), context.dp(8f))
+            copyBtn.background = GlassDrawable(context, 12f, accent)
+            copyBtn.tapFx(scale = 0.92f)
+            copyBtn.setOnClickListener {
+                copy(entry.mac)
+                Prefs.lastMac = entry.mac
+                toast("Copied ${entry.mac}")
+            }
+            card.addView(copyBtn)
+            historyHost.addView(card)
+            historyHost.addView(vspace(7))
         }
     }
 
