@@ -46,6 +46,11 @@ object Prefs {
         get() = s().getBoolean("notifications", true)
         set(v) = s().edit().putBoolean("notifications", v).apply()
 
+    /** مدل مودم انتخاب‌شده در اولین اجرا؛ خالی = هنوز انتخاب نشده */
+    var modemModel: String
+        get() = s().getString("modem_model", "") ?: ""
+        set(v) = s().edit().putString("modem_model", v.trim()).apply()
+
     var wifiSsid: String
         get() = s().getString("ssid", "") ?: ""
         set(v) = s().edit().putString("ssid", v).apply()
