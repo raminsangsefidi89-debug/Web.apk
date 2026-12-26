@@ -10,10 +10,14 @@ BUILD="$ROOT/build/native"
 mkdir -p "$BUILD" "$(dirname "$OUT")"
 cd "$ROOT"
 
-# The parser tests are host-side and do not require Windows or an Android device.
-"$CXX" -std=c++17 -Wall -Wextra -pedantic \
-  tests/parcel_reader_test.cpp -o "$BUILD/parcel_reader_test"
-"$BUILD/parcel_reader_test"
+# Protocol and synchronization tests are host-side and do not require Windows
+# or an Android device.  Runtime USB/image tests still require real hardware.
+for test_source in tests/parcel_reader_test.cpp tests/clipboard_models_test.cpp; do
+  test_name="$(basename "$test_source" .cpp)"
+  "$CXX" -std=c++17 -Wall -Wextra -pedantic \
+    "$test_source" -o "$BUILD/$test_name"
+  "$BUILD/$test_name"
+done
 
 "$ZIG" rc resources.rc "$BUILD/resources.obj"
 "$ZIG" c++ -std=c++17 -target x86_64-windows-gnu -municode \

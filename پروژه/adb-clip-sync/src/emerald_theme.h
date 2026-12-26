@@ -9,19 +9,21 @@
 #endif
 #include <windows.h>
 
-// Emerald Neon (style 7): one accent, dark glass surfaces and mint text.
+// Clay Mint: the light, rounded palette used by the supplied UI reference.
+// The historical namespace name is kept so existing rendering code remains
+// source-compatible while the actual colors are now clay/mint rather than neon.
 namespace adb_clip_emerald {
 
-inline const COLORREF kWindowColor = RGB(4, 15, 11);
-inline const COLORREF kPanelColor = RGB(8, 30, 22);
-inline const COLORREF kButtonColor = RGB(12, 48, 35);
-inline const COLORREF kEditColor = RGB(5, 24, 17);
-inline const COLORREF kTextColor = RGB(220, 255, 236);
-inline const COLORREF kMutedTextColor = RGB(135, 180, 158);
-inline const COLORREF kAccentColor = RGB(52, 211, 153);
-inline const COLORREF kAccentStrong = RGB(16, 185, 129);
-inline const COLORREF kAccentDark = RGB(6, 78, 59);
-inline const COLORREF kBorderColor = RGB(45, 212, 191);
+inline const COLORREF kWindowColor = RGB(247, 250, 246);
+inline const COLORREF kPanelColor = RGB(255, 255, 255);
+inline const COLORREF kButtonColor = RGB(232, 244, 231);
+inline const COLORREF kEditColor = RGB(255, 255, 255);
+inline const COLORREF kTextColor = RGB(35, 55, 43);
+inline const COLORREF kMutedTextColor = RGB(105, 125, 113);
+inline const COLORREF kAccentColor = RGB(122, 196, 132);
+inline const COLORREF kAccentStrong = RGB(91, 174, 104);
+inline const COLORREF kAccentDark = RGB(218, 239, 216);
+inline const COLORREF kBorderColor = RGB(198, 222, 195);
 
 // SetWindowCompositionAttribute expects ABGR rather than COLORREF's BGR.
 inline DWORD Abgr(BYTE alpha, COLORREF color) {

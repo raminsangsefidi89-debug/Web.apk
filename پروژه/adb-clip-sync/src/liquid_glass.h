@@ -247,12 +247,13 @@ inline bool CaptureScreen(int x, int y, int width, int height,
   return true;
 }
 
-inline bool CaptureHasDarkBackdrop(const ScreenCapture& capture) {
+inline bool CaptureHasLightBackdrop(const ScreenCapture& capture) {
   if (!capture.pixels || capture.width <= 0 || capture.height <= 0) return false;
   unsigned long long total = 0;
   int samples = 0;
-  // BGRA pixels are sampled sparsely; a white desktop or a broken white
-  // window must not become a light notification backdrop.
+  // Clay Mint uses dark text on a light panel.  Only capture a bright desktop;
+  // a dark desktop gets the deterministic light gradient fallback instead of
+  // making the notification text unreadable.
   for (int y = 0; y < capture.height; y += 4) {
     for (int x = 0; x < capture.width; x += 4) {
       const BYTE* pixel = capture.pixels + (y * capture.width + x) * 4;
@@ -262,7 +263,7 @@ inline bool CaptureHasDarkBackdrop(const ScreenCapture& capture) {
       ++samples;
     }
   }
-  return samples > 0 && total / static_cast<unsigned int>(samples) < 160;
+  return samples > 0 && total / static_cast<unsigned int>(samples) >= 160;
 }
 
 // Keep the rendered DIB alive while a notification fades. Re-capturing the
@@ -552,7 +553,7 @@ inline bool Render(HWND window, HICON icon, const NotificationLayout& layout,
   const bool captured = useBackdrop &&
       CaptureScreen(windowRect.left, windowRect.top, bitmapWidth, bitmapHeight,
                     &capture) &&
-      CaptureHasDarkBackdrop(capture);
+      CaptureHasLightBackdrop(capture);
   if (captured) {
     Refract(capture.pixels, bitmapWidth, bitmapHeight, kMargin, kMargin,
             contentWidth, contentHeight);
@@ -585,10 +586,10 @@ inline bool Render(HWND window, HICON icon, const NotificationLayout& layout,
   gp::GraphicsPath glassPath;
   AddRoundedRect(&glassPath, kMargin, kMargin, contentWidth, contentHeight, 28);
   graphics.SetClip(&glassPath);
-  // Establish an opaque dark base before adding the translucent backdrop.
+  // Establish an opaque Clay base before adding the translucent backdrop.
   // Some GDI+ DIB/layered-window combinations discard or misinterpret the
   // alpha channel; without this base a clipboard notification can appear as
-  // a white rectangle instead of an Emerald panel.
+  // a white rectangle instead of a mint panel.
   gp::SolidBrush baseBrush(
       EmeraldColor(adb_clip_emerald::kWindowColor));
   graphics.FillPath(&baseBrush, &glassPath);
@@ -624,7 +625,7 @@ inline bool Render(HWND window, HICON icon, const NotificationLayout& layout,
   graphics.SetClip(&glassPath);
   gp::LinearGradientBrush reflectionBrush(
       gp::Rect(kMargin, kMargin, contentWidth, contentHeight * 0.34f),
-      gp::Color(34, 220, 255, 220), gp::Color(0, 220, 255, 220),
+      gp::Color(70, 255, 255, 255), gp::Color(0, 255, 255, 255),
       gp::LinearGradientModeVertical);
   graphics.FillRectangle(
       &reflectionBrush,

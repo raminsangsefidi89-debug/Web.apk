@@ -76,7 +76,7 @@ inline bool ApplyDwmChrome(HWND window) {
     MARGINS margins = {-1, -1, -1, -1};
     DwmExtendFrameIntoClientArea(window, &margins);
   }
-  BOOL dark = TRUE;
+  BOOL dark = FALSE;  // Clay Mint uses a light caption and client area.
   DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark,
                         sizeof(dark));
   DWORD corner = DWMWCP_ROUND;
@@ -94,7 +94,7 @@ inline bool ApplyDwmChrome(HWND window) {
 inline bool ApplyGlass(HWND window) {
   if (!window) return false;
   ApplyDwmChrome(window);
-  // Acrylic gives the Emerald tint on Windows 10. On Windows 11, use the
+  // Acrylic gives the Clay Mint tint on Windows 10. On Windows 11, use the
   // system transient backdrop when the composition API is unavailable.
   bool glass = ApplyAcrylic(window);
   if (!glass) {

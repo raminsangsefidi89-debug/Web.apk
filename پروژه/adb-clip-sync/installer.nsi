@@ -7,7 +7,7 @@ Unicode true
   !define APP_NAME "ADB Clipboard Sync"
 !endif
 !ifndef APP_VERSION
-  !define APP_VERSION "1.5.0"
+  !define APP_VERSION "1.6.0"
 !endif
 !ifndef APP_EXE
   !define APP_EXE "dist\ADB-Clipboard-Sync.exe"
@@ -32,7 +32,7 @@ SetCompressor /SOLID lzma
 SetOverwrite on
 ShowInstDetails show
 ShowUninstDetails show
-BrandingText "Ramin sangsefidi  |  Emerald Neon"
+BrandingText "Ramin sangsefidi  |  Clay Mint"
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "FileDescription" "${APP_NAME} Windows installer and upgrade"
