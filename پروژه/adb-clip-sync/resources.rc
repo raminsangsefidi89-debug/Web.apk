@@ -1,0 +1,45 @@
+#include <windows.h>
+
+100 ICON "assets/app-icon.ico"
+
+// Embedded runtime files. The executable extracts these to the per-user
+// ADBClipSync directory on first launch.
+1 RCDATA "tools/windows-x64/adb.exe"
+2 RCDATA "tools/windows-x64/AdbWinApi.dll"
+3 RCDATA "tools/windows-x64/AdbWinUsbApi.dll"
+4 RCDATA "tools/windows-x64/libwinpthread-1.dll"
+5 RCDATA "tools/windows-x64/NOTICE.txt"
+6 RCDATA "tools/windows-x64/clip.jar"
+7 RCDATA "tools/windows-x64/clip"
+8 RCDATA "tools/windows-x64/CLIP-LICENSE.txt"
+
+200 DIALOGEX 0, 0, 420, 190
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "ADB Clipboard Sync - Settings"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "ADB executable (optional):", 206, 10, 10, 180, 10
+    EDITTEXT        201, 10, 24, 310, 14, ES_AUTOHSCROLL
+    CONTROL         "Browse...", 205, "Button", WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 328, 24, 82, 14
+    LTEXT           "Poll interval (milliseconds):", 207, 10, 48, 180, 10
+    EDITTEXT        202, 10, 62, 100, 14, ES_NUMBER
+    AUTOCHECKBOX    "Start automatically with Windows", 203, 10, 88, 240, 10
+    AUTOCHECKBOX    "Install the Android helper on new devices", 204, 10, 106, 280, 10
+    CONTROL         "OK", IDOK, "Button", WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 250, 158, 72, 16
+    CONTROL         "Cancel", IDCANCEL, "Button", WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 328, 158, 72, 16
+END
+
+201 DIALOGEX 0, 0, 440, 250
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About ADB Clipboard Sync"
+FONT 9, "Segoe UI"
+BEGIN
+    CONTROL         "", 300, "Static", WS_VISIBLE | SS_ICON, 20, 20, 32, 32
+    LTEXT           "ADB Clipboard Sync", 301, 64, 20, 340, 18
+    LTEXT           "Version", 302, 64, 42, 340, 14
+    LTEXT           "Created by", 303, 20, 82, 380, 14
+    LTEXT           "Ramin sangsefidi", 304, 20, 102, 380, 20
+    LTEXT           "Repository", 305, 20, 136, 380, 14
+    CONTROL         "https://github.com/raminsangsefidi89-debug/Web.apk", 306, "Button", WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 20, 158, 400, 24
+    CONTROL         "Close", IDOK, "Button", WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, 328, 214, 92, 20
+END

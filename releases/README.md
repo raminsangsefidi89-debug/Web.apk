@@ -1,0 +1,34 @@
+# راهنمای ریلیزها
+
+این صفحه فهرست یکدست نسخه‌های مخزن است. تگ‌های قدیمی حفظ شده‌اند تا لینک‌های دانلود موجود نشکنند. وضعیت هر ردیف بر اساس Assetهای واقعی GitHub Releases است؛ ریلیز منتشرنشده به‌عنوان پایدار معرفی نمی‌شود.
+
+| پروژه | نسخه / تگ | فایل‌های اصلی | وضعیت |
+|---|---|---|---|
+| [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.1.0) | `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.0.0) | `v1.0.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| [مودم من / Modem Glass](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/modemglass-latest) | `modemglass-latest` | بیلدهای خودکار + `SHA256SUMS.txt` | 🔄 آزمایشی |
+| [ماشین‌ساز ۳D / Godot](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.1) | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ✅ پایدار |
+| [ماشین‌ساز ۳D / Godot](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.0) | `godot-2.0.0` | `CarBuilder3D-2.0.0.apk` | 🗄 آرشیو |
+| [ماشین‌ساز ۳D / وب](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/game-1.4.0) | `game-1.4.0` تا `game-1.0.0` | هفت APK از نسخه‌های ۱٫۰٫۰ تا ۱٫۴٫۰ | 🗄 آرشیو |
+| [Arena Web](../پروژه/arena-web/README.md) | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
+| [ADB Clipboard Sync](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v1.4.0) | `adb-clip-sync-v1.4.0` | installer، ZIP، EXE مستقل، `SHA256SUMS.txt` و `RELEASE-NOTES.md` | ✅ پایدار |
+
+لینک اصلی: <https://github.com/raminsangsefidi89-debug/Web.apk/releases>
+
+## قوانین انتشار
+
+- برای ریلیز جدید، عنوان، تگ، فایل‌ها و `SHA256SUMS.txt` را مطابق [AGENTS.md](../AGENTS.md) بررسی کنید.
+- ریلیزهای قدیمی که checksum ندارند، Assetهایشان تغییر نمی‌کند و به‌عنوان آرشیو ثبت می‌شوند.
+- فایل‌های نصبی نهایی در GitHub Releases هستند و در Git commit نمی‌شوند؛ checksum و راهنما در مخزن می‌ماند.
+- برای ADB، سه فایل `ADB-Clipboard-Sync.exe`، `ADB Clipboard Sync Installer.exe` و `ADB-Clipboard-Sync-Windows-x64.zip` با همین `SHA256SUMS.txt` منتشر می‌شوند.
+- برای Arena Web، تگ `arena-web-v*` مخصوص این پروژه است و با تگ‌های `v*` Modem Glass تداخل ندارد.
+
+## بررسی checksum
+
+پس از دانلود فایل‌ها و `SHA256SUMS.txt` در یک پوشه:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
+
+این بررسی صحت فایل را نشان می‌دهد، نه validation اجرای Windows یا Android؛ این دو نیازمند محیط واقعی هستند.

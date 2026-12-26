@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700"><defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#080C13"/><stop offset="0.55" stop-color="#05070A"/>
+    <stop offset="1" stop-color="#04060A"/>
+  </linearGradient>
+  <linearGradient id="glassFill" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.135"/>
+    <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.055"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.022"/>
+  </linearGradient>
+  <linearGradient id="chipFill" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+  </linearGradient>
+  <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/>
+    <stop offset="0.42" stop-color="#ffffff" stop-opacity="0.14"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+  </linearGradient>
+  <linearGradient id="glassSheen" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="orbGloss" cx="0.35" cy="0.28" r="0.75">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="accentGlow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#37B6FF" stop-opacity="0.55"/>
+    <stop offset="0.55" stop-color="#7C6BFF" stop-opacity="0.18"/>
+    <stop offset="1" stop-color="#7C6BFF" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="cardShadow" x="-25%" y="-25%" width="150%" height="160%">
+    <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.55"/>
+  </filter>
+  <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="26"/>
+  </filter>
+  <filter id="blur60" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="60"/>
+  </filter>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="14" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <clipPath id="mc"><rect x="0" y="0" width="2000" height="2000"/></clipPath>
+</defs><radialGradient id="g0" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#34D399" stop-opacity="0.34"/><stop offset="0.48" stop-color="#34D399" stop-opacity="0.136"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient><radialGradient id="g1" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7C6BFF" stop-opacity="0.22"/><stop offset="0.48" stop-color="#7C6BFF" stop-opacity="0.088"/><stop offset="1" stop-color="#7C6BFF" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7C6BFF" stop-opacity="0.22"/><stop offset="0.48" stop-color="#7C6BFF" stop-opacity="0.088"/><stop offset="1" stop-color="#7C6BFF" stop-opacity="0"/></radialGradient><radialGradient id="g3" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#34D399" stop-opacity="0.26"/><stop offset="0.48" stop-color="#34D399" stop-opacity="0.104"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient><radialGradient id="g4" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#37B6FF" stop-opacity="0.26"/><stop offset="0.48" stop-color="#37B6FF" stop-opacity="0.104"/><stop offset="1" stop-color="#37B6FF" stop-opacity="0"/></radialGradient><radialGradient id="g5" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#34D399" stop-opacity="0.26"/><stop offset="0.48" stop-color="#34D399" stop-opacity="0.104"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient><rect width="1120" height="700" fill="url(#bgGrad)"/><ellipse cx="873.6" cy="98.00000000000001" rx="470.4" ry="434.0" fill="url(#g0)"/><ellipse cx="224.0" cy="588.0" rx="470.4" ry="434.0" fill="url(#g1)"/><ellipse cx="560.0" cy="742.0" rx="616.0" ry="238.00000000000003" fill="url(#g2)"/><g opacity="1.0"><rect x="190" y="70" width="740" height="560" rx="28" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="1.2" filter="url(#cardShadow)"/><path d="M 218,70 a 28,28 0 0 1 28,0 h 684 a 28,28 0 0 1 28,28 v 90 h 740 z" fill="url(#glassSheen)" opacity="0.55"/><ellipse cx="323.2" cy="137.2" rx="458.8" ry="347.2" fill="url(#g3)"/><rect x="190" y="70" width="740" height="560" rx="28" fill="none" stroke="#34D399" stroke-opacity="0.22" stroke-width="1"/></g><rect x="190" y="70" width="740" height="58" rx="28" fill="#0B211C" fill-opacity="0.92"/><rect x="190" y="98" width="740" height="30" fill="#0B211C"/><g transform="translate(214,80) scale(0.59375)"><rect x="12" y="8" width="40" height="48" rx="8" fill="#0B2822" stroke="#9AF2C8" stroke-width="2"/><rect x="23" y="3" width="18" height="10" rx="4" fill="#9AF2C8" fill-opacity="0.35" stroke="#9AF2C8" stroke-width="2"/><path d="M22 29h20M22 39h14M22 49h18" stroke="#9AF2C8" stroke-width="3" stroke-linecap="round"/><path d="M7 25c-5 8-4 18 3 24M57 39c5-8 4-18-3-24" fill="none" stroke="#9AF2C8" stroke-width="2.5" stroke-linecap="round"/><path d="m5 20 2 6 6-2M59 44l-2-6-6 2" fill="none" stroke="#9AF2C8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><text x="848" y="106" font-family="DejaVu Sans,sans-serif" font-size="19" font-weight="700" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="ltr">About ADB Clipboard Sync</text><circle cx="218" cy="99" r="6" fill="#34D399"/><circle cx="240" cy="99" r="6" fill="#F5C76A"/><circle cx="262" cy="99" r="6" fill="#FF7B72"/><g transform="translate(238,154) scale(1.28125)"><rect x="12" y="8" width="40" height="48" rx="8" fill="#0B2822" stroke="#9AF2C8" stroke-width="2"/><rect x="23" y="3" width="18" height="10" rx="4" fill="#9AF2C8" fill-opacity="0.35" stroke="#9AF2C8" stroke-width="2"/><path d="M22 29h20M22 39h14M22 49h18" stroke="#9AF2C8" stroke-width="3" stroke-linecap="round"/><path d="M7 25c-5 8-4 18 3 24M57 39c5-8 4-18-3-24" fill="none" stroke="#9AF2C8" stroke-width="2.5" stroke-linecap="round"/><path d="m5 20 2 6 6-2M59 44l-2-6-6 2" fill="none" stroke="#9AF2C8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><text x="880" y="184" font-family="DejaVu Sans,sans-serif" font-size="25" font-weight="800" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="ltr">ADB Clipboard Sync</text><text x="880" y="216" font-family="DejaVu Sans,sans-serif" font-size="13" font-weight="500" fill="#9EA9B8" fill-opacity="1.0" text-anchor="end" direction="ltr">Version 1.4.0  |  Emerald Neon  |  Liquid Glass</text><text x="880" y="282" font-family="DejaVu Sans,sans-serif" font-size="13" font-weight="500" fill="#6C7888" fill-opacity="1.0" text-anchor="end" direction="ltr">Created by</text><text x="880" y="318" font-family="DejaVu Sans,sans-serif" font-size="23" font-weight="800" fill="#9AF2C8" fill-opacity="1.0" text-anchor="end" direction="ltr">Ramin sangsefidi</text><text x="880" y="374" font-family="DejaVu Sans,sans-serif" font-size="13" font-weight="500" fill="#6C7888" fill-opacity="1.0" text-anchor="end" direction="ltr">Repository</text><g opacity="1.0"><rect x="238" y="400" width="642" height="58" rx="16" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="1.2"/><path d="M 254,400 a 16,16 0 0 1 16,0 h 610 a 16,16 0 0 1 16,16 v 24.36 h 642 z" fill="url(#glassSheen)" opacity="0.55"/><ellipse cx="353.56" cy="406.96" rx="398.04" ry="35.96" fill="url(#g4)"/><rect x="238" y="400" width="642" height="58" rx="16" fill="none" stroke="#37B6FF" stroke-opacity="0.22" stroke-width="1"/></g><text x="856" y="436" font-family="DejaVu Sans,sans-serif" font-size="12" font-weight="600" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="ltr">https://github.com/raminsangsefidi89-debug/Web.apk</text><g opacity="1.0"><rect x="766" y="544" width="112" height="46" rx="16" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="1.2"/><path d="M 782,544 a 16,16 0 0 1 16,0 h 80 a 16,16 0 0 1 16,16 v 19.32 h 112 z" fill="url(#glassSheen)" opacity="0.55"/><ellipse cx="786.16" cy="549.52" rx="69.44" ry="28.52" fill="url(#g5)"/><rect x="766" y="544" width="112" height="46" rx="16" fill="none" stroke="#34D399" stroke-opacity="0.22" stroke-width="1"/></g><text x="822" y="573" font-family="DejaVu Sans,sans-serif" font-size="13" font-weight="700" fill="#F2F6FB" fill-opacity="1.0" text-anchor="middle" direction="ltr">Close</text></svg>

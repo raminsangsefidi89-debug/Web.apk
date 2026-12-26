@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500"><defs>
+  <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#080C13"/><stop offset="0.55" stop-color="#05070A"/>
+    <stop offset="1" stop-color="#04060A"/>
+  </linearGradient>
+  <linearGradient id="glassFill" x1="0" y1="0" x2="0.35" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.135"/>
+    <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.055"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.022"/>
+  </linearGradient>
+  <linearGradient id="chipFill" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+  </linearGradient>
+  <linearGradient id="glassRim" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/>
+    <stop offset="0.42" stop-color="#ffffff" stop-opacity="0.14"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0.05"/>
+  </linearGradient>
+  <linearGradient id="glassSheen" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="orbGloss" cx="0.35" cy="0.28" r="0.75">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.06"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="accentGlow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#37B6FF" stop-opacity="0.55"/>
+    <stop offset="0.55" stop-color="#7C6BFF" stop-opacity="0.18"/>
+    <stop offset="1" stop-color="#7C6BFF" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="cardShadow" x="-25%" y="-25%" width="150%" height="160%">
+    <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000000" flood-opacity="0.55"/>
+  </filter>
+  <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="26"/>
+  </filter>
+  <filter id="blur60" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="60"/>
+  </filter>
+  <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+    <feGaussianBlur stdDeviation="14" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <clipPath id="mc"><rect x="0" y="0" width="2000" height="2000"/></clipPath>
+</defs><radialGradient id="g0" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#34D399" stop-opacity="0.3"/><stop offset="0.48" stop-color="#34D399" stop-opacity="0.12"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient><radialGradient id="g1" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#37B6FF" stop-opacity="0.26"/><stop offset="0.48" stop-color="#37B6FF" stop-opacity="0.104"/><stop offset="1" stop-color="#37B6FF" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7C6BFF" stop-opacity="0.22"/><stop offset="0.48" stop-color="#7C6BFF" stop-opacity="0.088"/><stop offset="1" stop-color="#7C6BFF" stop-opacity="0"/></radialGradient><radialGradient id="g3" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#34D399" stop-opacity="0.26"/><stop offset="0.48" stop-color="#34D399" stop-opacity="0.104"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient><radialGradient id="g4" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#37B6FF" stop-opacity="0.26"/><stop offset="0.48" stop-color="#37B6FF" stop-opacity="0.104"/><stop offset="1" stop-color="#37B6FF" stop-opacity="0"/></radialGradient><radialGradient id="g5" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#7C6BFF" stop-opacity="0.26"/><stop offset="0.48" stop-color="#7C6BFF" stop-opacity="0.104"/><stop offset="1" stop-color="#7C6BFF" stop-opacity="0"/></radialGradient><rect width="1120" height="500" fill="url(#bgGrad)"/><ellipse cx="896.0" cy="60.0" rx="470.4" ry="310.0" fill="url(#g0)"/><ellipse cx="201.6" cy="430.0" rx="470.4" ry="310.0" fill="url(#g1)"/><ellipse cx="560.0" cy="530.0" rx="616.0" ry="170.0" fill="url(#g2)"/><text x="1060" y="62" font-family="DejaVu Sans,sans-serif" font-size="28" font-weight="800" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="rtl">مسیر هم‌گام‌سازی کلیپ‌بورد</text><text x="1060" y="94" font-family="DejaVu Sans,sans-serif" font-size="14" font-weight="500" fill="#9EA9B8" fill-opacity="1.0" text-anchor="end" direction="rtl">فقط متنِ غیرخالی و تغییرکرده؛ جلوگیری از echo loop</text><g opacity="1.0"><rect x="80" y="140" width="280" height="220" rx="26" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="1.2" filter="url(#cardShadow)"/><path d="M 106,140 a 26,26 0 0 1 26,0 h 228 a 26,26 0 0 1 26,26 v 90 h 280 z" fill="url(#glassSheen)" opacity="0.55"/><ellipse cx="130.4" cy="166.4" rx="173.6" ry="136.4" fill="url(#g3)"/><rect x="80" y="140" width="280" height="220" rx="26" fill="none" stroke="#34D399" stroke-opacity="0.22" stroke-width="1"/></g><rect x="174" y="166" width="92" height="142" rx="11.04" fill="#071411" stroke="#34D399" stroke-opacity="0.65" stroke-width="2"/><rect x="181.36" y="177.36" width="77.28" height="119.28" rx="7.36" fill="#0D2922" stroke="#ffffff" stroke-opacity="0.12"/><circle cx="220.0" cy="205.76" r="16.56" fill="#34D399" fill-opacity="0.22"/><path d="M194.24 239.84 h51.52 M194.24 258.3 h36.800000000000004" stroke="#34D399" stroke-width="3" stroke-linecap="round"/><text x="320" y="346" font-family="DejaVu Sans,sans-serif" font-size="16" font-weight="700" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="ltr">Android devices</text><g opacity="1.0"><rect x="760" y="140" width="280" height="220" rx="26" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="1.2" filter="url(#cardShadow)"/><path d="M 786,140 a 26,26 0 0 1 26,0 h 228 a 26,26 0 0 1 26,26 v 90 h 280 z" fill="url(#glassSheen)" opacity="0.55"/><ellipse cx="810.4" cy="166.4" rx="173.6" ry="136.4" fill="url(#g4)"/><rect x="760" y="140" width="280" height="220" rx="26" fill="none" stroke="#37B6FF" stroke-opacity="0.22" stroke-width="1"/></g><rect x="844" y="184" width="112" height="82" rx="18" fill="#08131B" stroke="#37B6FF" stroke-opacity="0.7" stroke-width="2"/><rect x="850.72" y="189.74" width="98.56" height="59.04" rx="10" fill="#102A2A" stroke="#ffffff" stroke-opacity="0.12"/><path d="M900.0 266 v13.120000000000001 M879.84 279.12 h40.32" stroke="#37B6FF" stroke-width="5" stroke-linecap="round"/><text x="1040" y="346" font-family="DejaVu Sans,sans-serif" font-size="16" font-weight="700" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="ltr">Windows clipboard</text><g opacity="1.0"><rect x="440" y="150" width="240" height="88" rx="22" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="1.2"/><path d="M 462,150 a 22,22 0 0 1 22,0 h 196 a 22,22 0 0 1 22,22 v 36.96 h 240 z" fill="url(#glassSheen)" opacity="0.55"/><ellipse cx="483.2" cy="160.56" rx="148.8" ry="54.56" fill="url(#g5)"/><rect x="440" y="150" width="240" height="88" rx="22" fill="none" stroke="#7C6BFF" stroke-opacity="0.22" stroke-width="1"/></g><text x="660" y="184" font-family="DejaVu Sans,sans-serif" font-size="16" font-weight="700" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="ltr">ADB + clip.jar</text><text x="660" y="210" font-family="DejaVu Sans,sans-serif" font-size="12" font-weight="500" fill="#9EA9B8" fill-opacity="1.0" text-anchor="end" direction="ltr">read / write</text><path d="M360 184 H430 M680 184 H750" stroke="#34D399" stroke-width="4" stroke-linecap="round"/><path d="m420 174 14 10-14 10M740 174l-14 10 14 10" fill="none" stroke="#9AF2C8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M750 270 H680 M430 270 H360" stroke="#37B6FF" stroke-width="4" stroke-linecap="round"/><path d="m370 260-14 10 14 10M720 260l14 10-14 10" fill="none" stroke="#37B6FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g><rect x="962.96" y="404" width="77.04" height="32" rx="16.0" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.1"/><text x="1025" y="425.12" font-family="DejaVu Sans,sans-serif" font-size="12" font-weight="600" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="rtl">غیرخالی</text></g><g><rect x="856.76" y="404" width="97.2" height="32" rx="16.0" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.1"/><text x="938.96" y="425.12" font-family="DejaVu Sans,sans-serif" font-size="12" font-weight="600" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="rtl">تغییر جدید</text></g><g><rect x="757.28" y="404" width="90.48" height="32" rx="16.0" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.45" stroke-width="1.1"/><text x="832.76" y="425.12" font-family="DejaVu Sans,sans-serif" font-size="12" font-weight="600" fill="#F2F6FB" fill-opacity="1.0" text-anchor="end" direction="rtl">بدون حلقه</text></g></svg>

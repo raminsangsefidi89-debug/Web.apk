@@ -1,5 +1,6 @@
-# Gradle
+# Gradle / Godot
 .gradle/
+.godot/
 build/
 local.properties
 *.iml
@@ -9,6 +10,8 @@ local.properties
 # Keystore (هرگز کامیت نکنید — فقط در GitHub Secrets)
 *.keystore
 *.jks
+*.p12
+*.apk
 keystore.properties
 
 # Python
@@ -19,8 +22,15 @@ __pycache__/
 google_drive/
 *.zip
 
-# خروجی بیلد
+# خروجی بیلد Android
 /ModemGlass-*.apk
+پروژه/modem-glass/app/release.keystore
+
+# خروجی بیلد Windows و فایل‌های نصبی محلی
+# فایل‌های نصبی نهایی در GitHub Releases منتشر می‌شوند؛ checksum و راهنما در مخزن می‌ماند.
+پروژه/adb-clip-sync/build/
+پروژه/adb-clip-sync/dist/
+پروژه/adb-clip-sync/releases/*.exe
+پروژه/adb-clip-sync/releases/*.zip
 
 dist/
-modem-glass/app/release.keystore

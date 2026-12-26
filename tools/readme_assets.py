@@ -5,7 +5,7 @@
     python3 tools/readme_assets.py            # همهٔ تصاویر را از نو می‌سازد
     python3 tools/readme_assets.py --png DIR  # علاوه بر SVG، پیش‌نمای PNG هم بسازد
 
-قوانین تصاویر در AGENTS.md آمده است: هر تصویر پروژه داخل «<project>/docs/» و
+قوانین تصاویر در AGENTS.md آمده است: ADB در ماژول tools/adb_readme_assets.py تولید می‌شود و هر تصویر پروژه داخل «<project>/docs/» و
 تصاویر مشترک ریدمی اصلی داخل «docs/» ذخیره می‌شود.
 """
 import base64
@@ -14,9 +14,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
-PDOCS = os.path.join(ROOT, "modem-glass", "docs")
+PDOCS = os.path.join(ROOT, "پروژه", "modem-glass", "docs")
+ADOCS = os.path.join(ROOT, "پروژه", "adb-clip-sync", "docs")
 
-FONT = "Vazirmatn,'Segoe UI',Tahoma,sans-serif"
+# DejaVu Sans is available in the build sandbox and supports Persian; the
+# generic fallback keeps the SVG usable in GitHub's browser renderer.
+FONT = "DejaVu Sans,sans-serif"
 
 INK = "#F2F6FB"
 INK2 = "#9EA9B8"
@@ -34,7 +37,7 @@ def b64(path):
 
 
 MODEM = b64(os.path.join(PDOCS, "3d-view.jpg"))
-FACE = b64(os.path.join(ROOT, "modem-glass", "app", "src", "main", "res",
+FACE = b64(os.path.join(ROOT, "پروژه", "modem-glass", "app", "src", "main", "res",
                         "drawable-nodpi", "creator_face.jpg"))
 
 # ---------------------------------------------------------------- primitives
@@ -254,7 +257,7 @@ def save(path, content):
     print("wrote", os.path.relpath(path, ROOT), len(content) // 1024, "KB")
 
 
-def image(href, x, y, w, h, rx=0, slice=True):
+def image(href, x, y, w, h, rx=0, slice=True, mime="image/jpeg"):
     clip = ""
     if rx:
         cid = "cl%d" % abs(hash((x, y, w, h, rx)))
@@ -264,8 +267,8 @@ def image(href, x, y, w, h, rx=0, slice=True):
     else:
         use = ""
     par = ' preserveAspectRatio="xMidYMid slice"' if slice else ""
-    return (clip + '<g%s><image x="%s" y="%s" width="%s" height="%s"%s href="data:image/jpeg;base64,%s"/></g>'
-            % (use, x, y, w, h, par, href))
+    return (clip + '<g%s><image x="%s" y="%s" width="%s" height="%s"%s href="data:%s;base64,%s"/></g>'
+            % (use, x, y, w, h, par, mime, href))
 
 
 # ---------------------------------------------------------------- hub assets
@@ -274,10 +277,10 @@ def hub_hero():
     w, h = 1200, 440
     b = [aurora(w, h)]
     # بلوک متنی
-    pill = chip_s(1160, 46, "۲ پروژهٔ اندرویدی", ACC, 38, 14)
+    pill = chip_s(1160, 46, "۴ پروژهٔ نرم‌افزاری", GREEN, 38, 14)
     b.append(pill)
     b.append(text(1160, 168, "پروژه‌های رامین", 52, INK, 800))
-    b.append(text(1160, 214, "اپلیکیشن‌ها و بازی‌های اندرویدی — یک‌جا، با یک کلیک دانلود", 19, INK2, 500))
+    b.append(text(1160, 214, "اندروید و ویندوز — یک‌جا، با یک کلیک دانلود", 19, INK2, 500))
     b.append(chip_row(1160, 250, ["Liquid Glass", "اندروید", "دانلود مستقیم", "بدون تبلیغ"],
                       ACC, 10, 34, 13))
     b.append(text(1160, 336, "هر پروژه در پوشهٔ خودش، با ریدمی کامل، تصاویر و ریلیز مرتب",
@@ -289,7 +292,7 @@ def hub_hero():
     b.append(glass(120, 130, 300, 160, 28, ACC))
     b.append(icon_badge(170, 180, 26, "router", ACC, 26))
     b.append(text(390, 190, "مودم من", 22, INK, 700))
-    b.append(text(390, 216, "Modem Glass — v1.0.0", 13, INK2, 500, rtl=False))
+    b.append(text(390, 216, "Modem Glass — v1.1.0", 13, INK2, 500, rtl=False))
     for i, x in enumerate((196, 228, 260, 300, 332)):
         on = i != 3
         b.append('<circle cx="%s" cy="258" r="8" fill="%s" opacity="%s"/>'
@@ -305,6 +308,12 @@ def hub_hero():
     b.append(text(500, 298, "ماشین‌ساز ۳D", 22, INK, 700))
     b.append(text(500, 324, "Car Builder — Godot 4", 13, INK2, 500, rtl=False))
     b.append(chip_s(500, 344, "v2.0.1", GREEN, 26, 12))
+    b.append("</g>")
+
+    b.append('<g transform="rotate(-3 300 420)">')
+    b.append(glass(120, 372, 360, 58, 22, GREEN))
+    b.append(icon_badge(166, 401, 18, "devices", GREEN, 18))
+    b.append(text(390, 408, "ADB Clipboard Sync — Windows", 15, INK, 700, rtl=False))
     b.append("</g>")
     save(os.path.join(DOCS, "hero.svg"), doc(w, h, "".join(b)))
 
@@ -372,7 +381,7 @@ def car_art(x, y, w, h):
     return "".join(b)
 
 
-def project_card(path, title, latin, lines, chips, image_svg, accent=ACC):
+def project_card(path, title, latin, lines, chips, image_svg, accent=ACC, action="دانلود نسخه"):
     w, h = 1120, 380
     b = [aurora(w, h, ((0.85, 0.12, accent, 0.26), (0.25, 0.85, ACC2, 0.20))),
          glass(40, 26, w - 80, h - 52, 30, accent),
@@ -383,7 +392,7 @@ def project_card(path, title, latin, lines, chips, image_svg, accent=ACC):
          chip_row(w - 84, 254, chips, accent, 9, 32, 12.5)]
     b.append(glass(w - 84 - 216, h - 84, 216, 48, 24, accent, shadow=False))
     b.append(icon(w - 84 - 40, h - 74, 22, "download", accent, 1.8))
-    b.append(text(w - 84 - 54, h - 54, "دانلود نسخه", 14, INK, 700))
+    b.append(text(w - 84 - 54, h - 54, action, 14, INK, 700))
     save(path, doc(w, h, "".join(b),
                    '<linearGradient id="carBody" x1="0" y1="0" x2="1" y2="1">'
                    '<stop offset="0" stop-color="#8FF3C4" stop-opacity="0.9"/>'
@@ -400,7 +409,7 @@ def project_hero():
     b.append(image(MODEM, 40, 110, 540, 400, 26))
     b.append(glass(40, 110, 540, 400, 26, ACC, 0.28, shadow=False))
 
-    b.append(chip_s(1160, 54, "نسخه ۱٫۰٫۰", GREEN, 38, 14))
+    b.append(chip_s(1160, 54, "نسخه ۱٫۱٫۰", GREEN, 38, 14))
     b.append(text(1160, 178, "مودم من", 60, INK, 800))
     b.append(text(1160, 214, "Modem Glass", 22, INK3, 500, rtl=False))
     b.append(text_multi(1160, 262, [
@@ -645,7 +654,7 @@ def scr_about():
         y = 646 + i * 26
         b.append(icon(370, y - 11, 14, "check", GREEN, 2.2))
         b.append(text(354, y, f, 10.5, INK2, 500))
-    b.append(text(256, 778, "نسخه ۱٫۰٫۰ — Modem Glass", 9.5, INK3, 500, "middle", rtl=False))
+    b.append(text(256, 778, "نسخه ۱٫۱٫۰ — Modem Glass", 9.5, INK3, 500, "middle", rtl=False))
     nav_bar(b, 4)
     save(os.path.join(PDOCS, "screen-about.svg"), doc(PH_W, PH_H, "".join(b)))
 
@@ -743,7 +752,7 @@ def main():
     hub_hero()
     divider()
     button(os.path.join(DOCS, "btn-universal.svg"), "دانلود آخرین نسخه",
-           "همهٔ گوشی‌ها", "۱ مگابایت", ACC, "download", "v1.0.0 · universal")
+           "همهٔ گوشی‌ها", "۱ مگابایت", ACC, "download", "v1.1.0 · universal")
     button(os.path.join(DOCS, "btn-arm64.svg"), "نسخهٔ ۶۴ بیتی",
            "اکثر گوشی‌های امروزی", "", ACC2, "download", "arm64-v8a")
     button(os.path.join(DOCS, "btn-arm32.svg"), "نسخهٔ ۳۲ بیتی",
@@ -755,7 +764,7 @@ def main():
 
     project_card(os.path.join(DOCS, "card-modem-glass.svg"),
                  "مودم من — Modem Glass",
-                 "Android · Kotlin · v1.0.0",
+                 "Android · Kotlin · v1.1.0",
                  ["مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N",
                   "طراحی Liquid Glass با چراغ‌های کهربایی زنده",
                   "ورود خودکار به پنل، فهرست دستگاه‌ها و قطع دستگاه"],
@@ -780,6 +789,12 @@ def main():
     architecture()
     login_flow()
 
+    # Focused modules keep each project's artwork reproducible from one entry point.
+    import project_readme_assets
+    project_readme_assets.generate()
+    import adb_readme_assets
+    adb_readme_assets.generate()
+
     if "--png" in sys.argv:
         out = sys.argv[sys.argv.index("--png") + 1]
         render_png(out)
@@ -793,15 +808,22 @@ def render_png(outdir):
         return
     os.makedirs(outdir, exist_ok=True)
     fonts = os.path.expanduser("~/.fonts")
-    for base in (DOCS, PDOCS):
+    bases = [DOCS, PDOCS, ADOCS,
+             os.path.join(ROOT, "پروژه", "arena-web", "docs"),
+             os.path.join(ROOT, "پروژه", "car-builder", "docs")]
+    for base in bases:
+        if not os.path.isdir(base):
+            continue
         for name in sorted(os.listdir(base)):
             if not name.endswith(".svg"):
                 continue
             p = os.path.join(base, name)
             png = resvg_py.svg_to_bytes(svg_path=p, font_dirs=[fonts], dpi=110)
-            with open(os.path.join(outdir, name.replace(".svg", ".png")), "wb") as fh:
+            # Keep same-named project heroes from overwriting one another.
+            rel = os.path.relpath(p, ROOT).replace(os.sep, "__")
+            with open(os.path.join(outdir, rel.replace(".svg", ".png")), "wb") as fh:
                 fh.write(bytes(png))
-            print("png", name)
+            print("png", rel)
 
 
 if __name__ == "__main__":
