@@ -8,9 +8,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  PROJECT_DIR: modem-glass
+
 jobs:
-  build:
-    name: Build Modem Glass APK (5 outputs)
+  modem-glass:
+    name: مودم من — ساخت ۵ فایل APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -25,10 +28,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle (cache فعال)
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+
+      - name: خواندن شماره نسخه از Gradle
+        id: v
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' "$PROJECT_DIR/app/build.gradle.kts" | head -1)
+          C=$(grep -oP 'versionCode = \K[0-9]+' "$PROJECT_DIR/app/build.gradle.kts" | head -1)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$C" >> "$GITHUB_OUTPUT"
+          echo "نسخه: $V ($C)"
 
       - name: Decode keystore (اگر Secrets تنظیم شده باشد)
         env:
@@ -39,8 +51,8 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "Keystore found in secrets — decoding..."
-            echo "$KEYSTORE_BASE64" | base64 --decode > app/release.keystore
-            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/app/release.keystore" >> $GITHUB_ENV
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$PROJECT_DIR/app/release.keystore"
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/$PROJECT_DIR/app/release.keystore" >> $GITHUB_ENV
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> $GITHUB_ENV
             echo "KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
             echo "KEY_PASSWORD=$KEY_PASSWORD" >> $GITHUB_ENV
@@ -48,11 +60,14 @@ jobs:
             echo "No keystore secrets — using debug keystore fallback (build will still succeed)."
             mkdir -p ~/.android
             if [ ! -f ~/.android/debug.keystore ]; then
-              keytool -genkeypair -v -keystore ~/.android/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+              keytool -genkeypair -v -keystore ~/.android/debug.keystore -alias androiddebugkey \
+                -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+                -dname "CN=Android Debug,O=Android,C=US"
             fi
           fi
 
       - name: Build five release APKs
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -o pipefail
           gradle assembleRelease --stacktrace 2>&1 | tee build.log || {
@@ -65,8 +80,29 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.run_id }}
-          path: build.log
+          path: ${{ env.PROJECT_DIR }}/build.log
           if-no-files-found: ignore
+
+      - name: بسته‌بندی فایل‌ها با نام مرتب
+        id: dist
+        run: |
+          set -e
+          V="${{ steps.v.outputs.version }}"
+          OUT="$PROJECT_DIR/app/build/outputs/apk/release"
+          mkdir -p dist
+          cp "$OUT/app-universal-release.apk"      "dist/ModemGlass-$V-universal.apk"
+          cp "$OUT/app-arm64-v8a-release.apk"      "dist/ModemGlass-$V-arm64-v8a.apk"
+          cp "$OUT/app-armeabi-v7a-release.apk"    "dist/ModemGlass-$V-armeabi-v7a.apk"
+          cp "$OUT/app-x86_64-release.apk"         "dist/ModemGlass-$V-x86_64.apk"
+          cp "$OUT/app-x86-release.apk"            "dist/ModemGlass-$V-x86.apk"
+          ( cd dist && sha256sum ./*.apk > SHA256SUMS.txt )
+          printf 'نسخه: %s (code %s)\nبیلد: %s\nشاخه: %s\nکامیت: %s\n' \
+            "$V" "${{ steps.v.outputs.code }}" "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA" > dist/BUILD.txt
+          ls -lh dist
+          echo "count=$(ls dist/*.apk | wc -l)" >> "$GITHUB_OUTPUT"
+
+      - name: بررسی تعداد خروجی‌ها
+        run: test "${{ steps.dist.outputs.count }}" -eq 5 || { echo "Expected 5 APKs"; exit 1; }
 
       - name: Export APK to apk-export branch (انتقال فایل خروجی)
         if: success()
@@ -74,53 +110,59 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          OUT="$GITHUB_WORKSPACE/app/build/outputs/apk/release"
           mkdir -p /tmp/export && cd /tmp/export
-          cp "$OUT/app-universal-release.apk" ModemGlass-universal.apk
-          cp "$OUT/app-arm64-v8a-release.apk" ModemGlass-arm64.apk
-          cp "$OUT/app-armeabi-v7a-release.apk" ModemGlass-arm32.apk
-          sha256sum ./*.apk > SHA256SUMS.txt
-          printf 'build=%s\nref=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA" > BUILD.txt
+          cp "$GITHUB_WORKSPACE"/dist/* .
           git init -q -b apk-export
           git add -A
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "APK build $GITHUB_RUN_ID from $GITHUB_REF_NAME"
+              commit -q -m "APK build $GITHUB_RUN_ID from $GITHUB_REF_NAME (v${{ steps.v.outputs.version }})"
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/apk-export
-
-      - name: List APKs
-        run: |
-          ls -lh app/build/outputs/apk/release/
-          count=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)
-          test "$count" -eq 5 || { echo "Expected 5 APKs; found $count"; exit 1; }
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ModemGlass-APK-${{ github.run_id }}
-          path: app/build/outputs/apk/release/*.apk
+          path: dist/*
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish Release (تگ‌ها)
+      - name: انتشار ریلیز نسخه‌دار (تگ v*)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
-          generate_release_notes: true
+          name: مودم من — نسخه ${{ steps.v.outputs.version }}
+          body: |
+            ## مودم من (Modem Glass) — نسخه ${{ steps.v.outputs.version }}
+            اپلیکیشن اندروید مدیریت و نمایش سه‌بعدی مودم **D-Link DSL-2640U/N** با طراحی شیشه‌ای.
+
+            | فایل | مناسب برای |
+            |---|---|
+            | `ModemGlass-${{ steps.v.outputs.version }}-universal.apk` | همه‌ی گوشی‌ها (پیشنهادی) |
+            | `*-arm64-v8a.apk` | گوشی‌های ۶۴ بیتی امروزی |
+            | `*-armeabi-v7a.apk` | گوشی‌های ۳۲ بیتی قدیمی |
+            | `*-x86_64.apk` / `*-x86.apk` | شبیه‌ساز و تبلت‌های اینتل |
+
+            `SHA256SUMS.txt` برای بررسی سالم بودن فایل پیوست شده است.
+            راهنمای کامل: [`modem-glass/README.md`](https://github.com/${{ github.repository }}/blob/main/modem-glass/README.md)
+          files: dist/*
+          draft: false
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish rolling release (شاخه arena/*)
-        if: startsWith(github.ref, 'refs/heads/arena/')
+      - name: انتشار ریلیز «آخرین بیلد» (شاخه‌ها)
+        if: startsWith(github.ref, 'refs/heads/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: modemglass-latest
-          name: مودم من — آخرین بیلد
+          name: مودم من — آخرین بیلد (v${{ steps.v.outputs.version }})
           body: |
-            آخرین APK ساخته‌شده از شاخه‌ی ${{ github.ref_name }}
-            کامیت: ${{ github.sha }}
-          files: app/build/outputs/apk/release/*.apk
+            آخرین بیلد خودکار از شاخه‌ی `${{ github.ref_name }}`
+            نسخه: **${{ steps.v.outputs.version }}** — کامیت: `${{ github.sha }}`
+
+            این ریلیز خودکار است و با هر تغییر بازنویسی می‌شود؛ برای نسخه‌ی پایدار، ریلیزهای با تگ `v*` را ببینید.
+          files: dist/*
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
