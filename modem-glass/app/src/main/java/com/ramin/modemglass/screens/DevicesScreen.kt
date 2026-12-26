@@ -13,7 +13,11 @@ import android.widget.TextView
 import android.widget.Toast
 import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Device
-import com.ramin.modemglass.data.DeviceKind
+import com.ramin.modemglass.data.DeviceStore
+import com.ramin.modemglass.data.WatchService
+import com.ramin.modemglass.data.Device
+import com.ramin.modemglass.data.DeviceStore
+import com.ramin.modemglass.data.WatchServiceKind
 import com.ramin.modemglass.data.NetScan
 import com.ramin.modemglass.data.NetTools
 import com.ramin.modemglass.data.Oui
@@ -31,6 +35,7 @@ import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.dot
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.hairline
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
@@ -51,6 +56,8 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
     private lateinit var countLabel: TextView
     private lateinit var subtitle: TextView
     private lateinit var progress: View
+    private lateinit var watchLine: TextView
+    private lateinit var feedHost: LinearLayout
     private var selfIp: String = ""
 
     private var collecting = false
@@ -66,6 +73,9 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         collecting = true
         launchJob { Repo.devices.collect { renderList(it) } }
         launchJob { Repo.scanProgress.collect { progress.visibility = if (it > 0f && it < 1f) View.VISIBLE else View.GONE } }
+        launchJob { DeviceStore.events.collect { renderFeed(it) } }
+        launchJob { DeviceStore.lastCheckAt.collect { refreshWatchLine(it) } }
+        launchJob { DeviceStore.records.collect { refreshWatchLine(DeviceStore.lastCheckAt.value) } }
     }
 
     override fun onShow() {
@@ -98,6 +108,10 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         content.addView(summary)
         content.addView(vspace(10))
 
+        watchLine = label("", 10.5f, Palette.INK3)
+        content.addView(watchLine)
+        content.addView(vspace(10))
+
         progress = progressLine(0f, Palette.GREEN)
         progress.visibility = View.GONE
         content.addView(progress)
@@ -113,9 +127,72 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         content.addView(listHost)
         content.addView(vspace(18))
 
+        content.addView(sectionHeader("Recent activity"))
+        content.addView(vspace(9))
+        feedHost = column { }
+        content.addView(feedHost)
+        content.addView(vspace(18))
+
         content.addView(sectionHeader("This phone"))
         content.addView(vspace(9))
         content.addView(thisPhoneCard())
+    }
+
+    private fun refreshWatchLine(lastCheck: Long) {
+        if (!::watchLine.isInitialized) return
+        val online = DeviceStore.onlineCount()
+        val whenText = if (lastCheck > 0)
+            android.text.format.DateFormat.format("HH:mm:ss", lastCheck).toString() else "—"
+        watchLine.text = when {
+            WatchService.running ->
+                "Watching in the background · $online online · last check $whenText"
+            Prefs.watchAlways ->
+                "Starting the background watcher…"
+            else ->
+                "Background watching is off (Settings → Always watch in the background)"
+        }
+        watchLine.setTextColor(if (WatchService.running) Palette.GREEN else Palette.INK3)
+        countLabel.text = "$online devices online"
+    }
+
+    private fun renderFeed(list: List<DeviceStore.Event>) {
+        if (!::feedHost.isInitialized) return
+        feedHost.removeAllViews()
+        if (list.isEmpty()) {
+            val empty = glassCard(radiusDp = 18f, padDp = 14f)
+            empty.addView(label("No joins or leaves recorded yet.", 11f, Palette.INK2))
+            feedHost.addView(empty)
+            return
+        }
+        for (e in list.take(8)) {
+            val color = when (e.kind) {
+                DeviceStore.Event.Kind.JOINED -> Palette.GREEN
+                DeviceStore.Event.Kind.NEW -> Palette.AMBER
+                DeviceStore.Event.Kind.LEFT -> Palette.RED
+            }
+            val card = glassCard(radiusDp = 16f, padDp = 12f, accent = color, vertical = false)
+            card.addView(dot(color, 8f))
+            card.addView(hspace(10))
+            card.addView(column {
+                val head = label(e.label.ifEmpty { e.ip }, 12f, Palette.INK)
+                head.typeface = typeMedium()
+                addView(head)
+                addView(vspace(3))
+                val what = when (e.kind) {
+                    DeviceStore.Event.Kind.JOINED -> "joined"
+                    DeviceStore.Event.Kind.NEW -> "first time seen"
+                    else -> "left"
+                }
+                addView(label("$what · ${e.ip} · " +
+                    android.text.format.DateFormat.format("HH:mm:ss", e.at), 9.5f, Palette.INK2))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.tapFx()
+            card.setOnClickListener {
+                copy(e.ip)
+            }
+            feedHost.addView(card)
+            feedHost.addView(vspace(7))
+        }
     }
 
     private fun thisPhoneCard(): LinearLayout {

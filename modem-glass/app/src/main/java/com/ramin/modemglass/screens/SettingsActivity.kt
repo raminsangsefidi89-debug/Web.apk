@@ -35,6 +35,7 @@ class SettingsActivity : GlassActivity() {
 
     private lateinit var status: TextView
     private lateinit var modelLabel: TextView
+    private lateinit var watchStatus: TextView
     private lateinit var urlInput: EditText
     private lateinit var userInput: EditText
     private lateinit var passInput: EditText
@@ -123,6 +124,31 @@ class SettingsActivity : GlassActivity() {
         look.addView(vspace(10))
         look.addView(toggleRow("Device notifications", "Alerts when a new device joins the network", Prefs.notifications) { notifySwitch = it })
         look.addView(vspace(12))
+        watchStatus = label("", 10.5f, Palette.INK3)
+        look.addView(watchStatus)
+        look.addView(vspace(10))
+        look.addView(toggleRow(
+            "Always watch in the background",
+            "Keeps scanning your network every minute behind a silent notification, even when the app is closed",
+            Prefs.watchAlways
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.watchAlways = on
+                DeviceWatch.applyPreference(this)
+                refreshWatchStatus()
+                setStatus(if (on) "Background watching is on" else "Background watching is off")
+            }
+        })
+        look.addView(vspace(10))
+        look.addView(fullButton("Send a test notification", R.drawable.ic_bell, accent = false) {
+            DeviceWatch.notify(
+                this,
+                "DL2640 is watching",
+                "If you can read this, alerts work on this phone."
+            )
+            setStatus("Test notification sent")
+        })
+        look.addView(vspace(12))
         look.addView(fullButton("Save preferences", R.drawable.ic_check) {
             Prefs.darkPanel = darkSwitch.isOn()
             Prefs.notifications = notifySwitch.isOn()
@@ -171,6 +197,23 @@ class SettingsActivity : GlassActivity() {
             setStatus("Credentials reset to the factory default.")
         })
         content.addView(vspace(30))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshWatchStatus()
+    }
+
+    private fun refreshWatchStatus() {
+        if (!::watchStatus.isInitialized) return
+        val running = com.ramin.modemglass.data.WatchService.running
+        watchStatus.text = if (running)
+            "Background watcher: running · ${com.ramin.modemglass.data.DeviceStore.onlineCount()} devices online"
+        else if (Prefs.watchAlways)
+            "Background watcher: starting…"
+        else
+            "Background watcher: stopped (the 15-minute check still runs)"
+        watchStatus.setTextColor(if (running) Palette.GREEN else Palette.INK3)
     }
 
     private fun setStatus(text: String, color: Int = Palette.GREEN) {

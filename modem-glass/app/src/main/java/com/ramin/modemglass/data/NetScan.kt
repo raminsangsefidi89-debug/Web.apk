@@ -96,6 +96,20 @@ object NetScan {
         ""
     }
 
+    /** Single quick liveness check (three common ports, short timeouts). */
+    fun alive(ip: String, timeout: Int = 120): Boolean {
+        for (p in intArrayOf(80, 443, 53)) {
+            try {
+                Socket().use { s ->
+                    s.connect(InetSocketAddress(ip, p), timeout)
+                    return true
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        return false
+    }
+
     private fun probe(ip: String, timeout: Int): Boolean {
         for (p in PROBE_PORTS) {
             try {

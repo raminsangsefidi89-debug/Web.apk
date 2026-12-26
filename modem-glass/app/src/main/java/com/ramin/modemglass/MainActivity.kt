@@ -88,6 +88,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         requestNotificationPermission()
+        com.ramin.modemglass.data.DeviceWatch.ensureChannels(this)
+        com.ramin.modemglass.data.DeviceWatch.applyPreference(this)
         com.ramin.modemglass.data.DeviceWatch.runNow(this)
         select(index = screenFromIntent(intent))
         askForModemOnce()
@@ -222,6 +224,19 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         screens[selected]?.onShow()
+        // the foreground service is allowed to start here, and keeps the LAN list live
+        com.ramin.modemglass.data.DeviceWatch.applyPreference(this)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 42) {
+            com.ramin.modemglass.data.DeviceWatch.applyPreference(this)
+        }
     }
 
     override fun onDestroy() {
