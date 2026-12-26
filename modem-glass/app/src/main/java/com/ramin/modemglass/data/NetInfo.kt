@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.Inet4Address
 import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.concurrent.TimeUnit
 
@@ -304,7 +305,9 @@ object NetInfo {
         } catch (_: Throwable) {
         }
 
-        val gatewayMac = gateway?.let { NetScan.arpTable()[it] }
+        val arpNow = NetScan.arpTable()
+        val gatewayIp = gateway
+        val gatewayMac: String? = if (gatewayIp == null) null else arpNow[gatewayIp]
         val deviceMac = NetScan.selfMac().takeIf { it.isKnown() }
         val hostname = try {
             InetAddress.getLocalHost().canonicalHostName.takeIf { it.isNotBlank() && it != "localhost" }

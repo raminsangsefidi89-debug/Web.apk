@@ -1,5 +1,6 @@
 package com.ramin.modemglass.screens
 
+import android.content.Context
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -106,6 +107,15 @@ abstract class GlassActivity : AppCompatActivity() {
         }
 
         build()
+    }
+
+    protected val context: Context get() = this
+
+    protected fun toast(msg: String) {
+        try {
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+        } catch (_: Throwable) {
+        }
     }
 
     protected fun dp(v: Float): Int = dpPx(v)
