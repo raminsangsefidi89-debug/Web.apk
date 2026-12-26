@@ -68,6 +68,26 @@ jobs:
           path: build.log
           if-no-files-found: ignore
 
+      - name: Export APK to apk-export branch (انتقال فایل خروجی)
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          OUT="$GITHUB_WORKSPACE/app/build/outputs/apk/release"
+          mkdir -p /tmp/export && cd /tmp/export
+          cp "$OUT/app-universal-release.apk" ModemGlass-universal.apk
+          cp "$OUT/app-arm64-v8a-release.apk" ModemGlass-arm64.apk
+          cp "$OUT/app-armeabi-v7a-release.apk" ModemGlass-arm32.apk
+          sha256sum ./*.apk > SHA256SUMS.txt
+          printf 'build=%s\nref=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA" > BUILD.txt
+          git init -q -b apk-export
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "APK build $GITHUB_RUN_ID from $GITHUB_REF_NAME"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/apk-export
+
       - name: List APKs
         run: |
           ls -lh app/build/outputs/apk/release/
