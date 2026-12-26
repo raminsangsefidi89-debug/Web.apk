@@ -2,7 +2,9 @@ package com.ramin.modemglass.data
 
 import android.content.Context
 import com.ramin.modemglass.App
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 /** وضعیت مشترک برنامه بین صفحه‌ها */
 object Repo {
@@ -20,7 +22,7 @@ object Repo {
     }
 
     /** خواندن سریع وضعیت + دستگاه‌ها از پنل مودم */
-    suspend fun quickRefresh(deep: Boolean = false): Boolean {
+    suspend fun quickRefresh(deep: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         refreshing.value = true
         try {
             RouterApi.configure(Prefs.routerUrl)
@@ -35,19 +37,16 @@ object Repo {
                 val list = RouterApi.devices()
                 if (list.isNotEmpty()) merge(list)
             }
-            if (status.value.model.isNotEmpty() && RouterApi.routerMac.isEmpty()) {
-                // مدل مودم را نگه می‌داریم تا در رابط کاربری نمایش داده شود
-            }
             lastRefresh.value = System.currentTimeMillis()
             message.value = when {
                 !st.reachable -> "مودم در دسترس نیست — اتصال وای‌فای را بررسی کنید"
                 !st.loggedIn -> "ورود خودکار انجام نشد؛ در تنظیمات رمز را بررسی کنید"
                 else -> ""
             }
-            return st.reachable
+            st.reachable
         } catch (t: Throwable) {
             message.value = "خطا: " + (t.message ?: "نامشخص")
-            return false
+            false
         } finally {
             refreshing.value = false
         }
