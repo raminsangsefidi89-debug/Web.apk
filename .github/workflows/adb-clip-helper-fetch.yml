@@ -5,16 +5,23 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout session branch
+        uses: actions/checkout@v4
+        with:
+          ref: arena/f0222a77-web-apk
       - name: Download official helper
         run: |
           set -e
+          mkdir -p adb-clip-sync/tools/windows-x64
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/polygraphene/adb-clip/releases/download/v0.0.3/clip.jar \
-            -o /tmp/clip.jar
-          python3 - <<'PY'
-          import base64
-          data = open('/tmp/clip.jar', 'rb').read()
-          print('CLIP_JAR_BASE64_BEGIN')
-          print(base64.b64encode(data).decode('ascii'))
-          print('CLIP_JAR_BASE64_END')
-          PY
+            -o adb-clip-sync/tools/windows-x64/clip.jar
+          python3 -c 'import zipfile; z=zipfile.ZipFile("adb-clip-sync/tools/windows-x64/clip.jar"); assert "Clip.class" in z.namelist()'
+      - name: Commit helper to session branch
+        run: |
+          set -e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add adb-clip-sync/tools/windows-x64/clip.jar
+          git commit -m 'Add official ADB clipboard helper'
+          git push origin HEAD:arena/f0222a77-web-apk
