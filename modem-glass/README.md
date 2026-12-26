@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Kotlin-2.0-7C6BFF?style=flat-square" alt="Kotlin">
   <img src="https://img.shields.io/badge/Android-8%2B%20(minSdk%2026)-34D399?style=flat-square" alt="minSdk 26">
   <img src="https://img.shields.io/badge/APK-1%20MB-37B6FF?style=flat-square" alt="APK">
-  <img src="https://img.shields.io/badge/3D%20mesh-4%2C380%20vertices-FFB347?style=flat-square" alt="mesh">
+  <img src="https://img.shields.io/badge/3D%20mesh-3%2C020%20vertices-FFB347?style=flat-square" alt="mesh">
 </p>
 
 <p align="center">
@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../docs/divider.svg" alt="" width="100%">
@@ -26,17 +26,20 @@
 
 <table align="center">
 <tr>
-<td><img src="docs/screen-home.svg" width="180" alt="خانه"><br><sub align="center">خانه — نمای سه‌بعدی</sub></td>
-<td><img src="docs/screen-devices.svg" width="180" alt="دستگاه‌ها"><br><sub>دستگاه‌های متصل</sub></td>
-<td><img src="docs/screen-tools.svg" width="180" alt="ابزارها"><br><sub>ابزارهای شبکه</sub></td>
-<td><img src="docs/screen-router.svg" width="180" alt="پنل مودم"><br><sub>پنل مودم</sub></td>
-<td><img src="docs/screen-about.svg" width="180" alt="درباره"><br><sub>درباره و سازنده</sub></td>
+<td><img src="docs/screen-home.svg" width="180" alt="home"><br><sub>Home — live 3D model</sub></td>
+<td><img src="docs/screen-connection.svg" width="180" alt="connection"><br><sub>Connection — Wi-Fi · DHCP</sub></td>
+<td><img src="docs/screen-devices.svg" width="180" alt="devices"><br><sub>Connected devices</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screen-tools.svg" width="180" alt="tools"><br><sub>Network tools</sub></td>
+<td><img src="docs/screen-router.svg" width="180" alt="panel"><br><sub>Modem panel</sub></td>
+<td><img src="docs/screen-about.svg" width="180" alt="about"><br><sub>About the creator</sub></td>
 </tr>
 </table>
 
 > این تصاویر پیش‌نمای طراحی‌اند که از همان چیدمان کد برنامه (فاصله‌ها، کارت‌ها، رنگ‌ها و متن‌ها) رسم شده‌اند؛
 > چون بیلد خودکار روی سرور انجام می‌شود، اسکرین‌شات دستگاه واقعی لازم نیست.
-> تصویر مودم سه‌بعدی، رندر واقعی مش برنامه با همان موتور نورپردازی است.
+> تصویر مودم سه‌بعدی، رندر واقعی همان مش و همان موتور نورپردازی برنامه است (tools/render_model.py).
 
 <img src="../docs/divider.svg" alt="" width="100%">
 
@@ -73,25 +76,28 @@
 | ۲۵ | بکاپ واقعی | انتخاب فایل تا ۲۰ مگابایت، هش SHA-256، بازگردانی تنظیمات |
 | ۲۶ | حالت تیرهٔ پنل | معکوس‌سازی رنگ و هیو روی صفحهٔ وب مودم |
 | ۲۷ | امضای ثابت | APK امضاشده؛ داده‌ها بعد از آپدیت می‌مانند |
+| ۲۸ | جزئیات واقعی اتصال | وای‌فای/VPN، سرعت لینک، سیگنال، فرکانس، کانال، DHCP و IP عمومی — از خود گوشی |
+| ۲۹ | انتخاب یک‌بارهٔ مدل | پیش‌فرض D-Link DSL-2640U، ذخیرهٔ دائمی و تغییر از تنظیمات |
+| ۳۰ | بدون داده = بدون ردیف | هر مقدار نامعلوم به‌کل حذف می‌شود؛ خط تیره هیچ‌جا دیده نمی‌شود |
 
 <img src="../docs/divider.svg" alt="" width="100%">
 
 ## 🧊 مدل سه‌بعدی
 
-<img src="docs/3d-preview.png" alt="چهار نمای رندر مدل" width="100%">
+<img src="docs/3d-preview.png" alt="رندر مدل سه‌بعدی مودم" width="100%">
 
-مدل GLB (۷۶.۹ هزار مثلث، ۴۹ متریال، تکسچر PBR) با اسکریپت
-[`tools/convert_model.py`](tools/convert_model.py) به یک مش سبک تبدیل شده است:
+مدل با اسکریپت [`tools/make_mesh.py`](tools/make_mesh.py) از صفر ساخته می‌شود:
+پوستهٔ **سوپرالپسویید** (جعبهٔ گرد با نرمال‌های پارامتریک)، نوار جلوی تیره، شش چراغ LED،
+دریچه‌های تهویه، پورت‌های پشت، چهار پایه و دو آنتن.
 
-- ساده‌سازی با **خوشه‌بندی رأس** و بودجهٔ جدا برای هر قطعه (بدنه، پورت‌ها، آنتن، سیم مسی)
-- پختن رنگ متریال روی رأس‌ها با نمونه‌برداری از تکسچر (`uv` → پیکسل)
-- نتیجه: **۴٬۳۸۰ رأس / ۶٬۲۷۸ مثلث** در ~۱۹۰ کیلوبایت (`assets/modem_mesh.bin`)
+- نتیجه: **۳٬۰۲۰ رأس / ۵٬۰۵۲ مثلث** در ~۱۴۲ کیلوبایت (`assets/modem_mesh.bin`)
+- جهت مثلث‌ها با نرمال‌ها هم‌راست می‌شود (بدون وصله‌های داخلی) و رندر فقط سطوح رو به دوربین را می‌کشد
 - رندر در کلاس `Modem3DView`: `Canvas.drawVertices` + مرتب‌سازی نقاش (bucket sort) +
-  نورپردازی سه‌نوری، rim light و درخشش شعاعی چراغ‌ها
-
-<img src="docs/3d-view.jpg" alt="نمای جلو با چراغ‌های کهربایی" width="100%">
-
-<img src="../docs/divider.svg" alt="" width="100%">
+  نورپردازی سه‌نوری، rim light، سایهٔ تماس و درخشش شعاعی چراغ‌ها؛ فوکال از جعبهٔ چرخیده حساب می‌شود
+  تا مدل همیشه بزرگ و کامل داخل کارت جا شود
+- کشیدن انگشت **در هر جای کارت** مدل را می‌چرخاند (گیرندهٔ لمس شفاف روی کل کارت)
+- تصاویر `docs/3d-view.jpg` و `docs/3d-preview.png` با [`tools/render_model.py`](tools/render_model.py)
+  از همان مش و همان ریاضیات نورپردازی ساخته می‌شوند
 
 ## 🏗 معماری
 
@@ -145,7 +151,7 @@ modem-glass/
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.1.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
+**نصب:** فایل `ModemGlass-1.2.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
 
 ```bash
@@ -202,7 +208,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 شرح کامل: [LICENSE](../LICENSE) — قوانین مخزن: [AGENTS.md](../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.1.0">📦 ریلیز نسخهٔ ۱.۱.۰</a> ·
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.2.0">📦 ریلیز نسخهٔ ۱.۲.۰</a> ·
 <a href="../README.md">🏠 صفحهٔ پروژه‌ها</a>
 </p>
 
