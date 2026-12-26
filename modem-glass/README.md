@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../docs/divider.svg" alt="" width="100%">
@@ -85,6 +85,7 @@
 | ۳۴ | تلاش ۲۰ بارهٔ پنل | تا بیست بار لود دوباره تا صفحه بیاید، بدون قفل‌شدن برنامه |
 | ۳۵ | اسکن سریع دستگاه‌ها | جاروی /۲۴ با ۴۸ اتصال هم‌زمان؛ لیست همیشه پر می‌شود |
 | ۳۶ | ژرفای شبکه | امنیت وای‌فای، شبکه‌های اطراف، MAC درگاه و گوشی، MTU، تأخیر درگاه و DNS |
+| ۳۷ | همیشه در پس‌زمینه | سرویس پیش‌زمینه با نوتیفیکیشن بی‌صدا هر ۶۰ ثانیه شبکه را می‌خواند، ورود/خروج دستگاه را خبر می‌دهد و پس از ری‌استارت برمی‌گردد |
 
 <img src="../docs/divider.svg" alt="" width="100%">
 
@@ -157,7 +158,9 @@ modem-glass/
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.3.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
+**نصب:** فایل `ModemGlass-1.4.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا `ModemGlass-1.4.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
+
+> اگر هنگام نصب پیام **App not installed / package appears to be invalid** دیدید: ۱) نسخهٔ قبلی را حذف کنید (امضای نسخه‌های قدیمی‌تر متفاوت بوده)، ۲) مطمئن شوید فایل کامل دانلود شده (۱۴ یا ۴۴ مگابایت)، ۳) در تنظیمات، نصب از منابع نامشخص را برای مرورگر/فایل‌منیجر فعال کنید.
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
 
 ```bash
@@ -214,7 +217,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 شرح کامل: [LICENSE](../LICENSE) — قوانین مخزن: [AGENTS.md](../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.3.0">📦 ریلیز نسخهٔ ۱.۳.۰</a> ·
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0">📦 ریلیز نسخهٔ ۱.۴.۰</a> ·
 <a href="../README.md">🏠 صفحهٔ پروژه‌ها</a>
 </p>
 
