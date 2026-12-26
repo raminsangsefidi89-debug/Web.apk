@@ -2,6 +2,9 @@
 .gradle/
 build/
 app/build/
+# Native Windows build outputs; release installers live in adb-clip-sync/releases/.
+adb-clip-sync/build/
+adb-clip-sync/dist/
 local.properties
 *.iml
 .idea/
