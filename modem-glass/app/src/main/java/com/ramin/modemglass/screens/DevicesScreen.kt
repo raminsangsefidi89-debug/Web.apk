@@ -1,181 +1,179 @@
 package com.ramin.modemglass.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import android.graphics.BitmapFactory
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import com.ramin.modemglass.R
-import com.ramin.modemglass.data.BlockResult
 import com.ramin.modemglass.data.Device
 import com.ramin.modemglass.data.DeviceKind
+import com.ramin.modemglass.data.NetScan
 import com.ramin.modemglass.data.NetTools
+import com.ramin.modemglass.data.Oui
+import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.Repo
-import com.ramin.modemglass.data.RouterApi
-import com.ramin.modemglass.ui.button
+import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
-import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.Sheets
-import com.ramin.modemglass.ui.chip
+import com.ramin.modemglass.ui.alpha
+import com.ramin.modemglass.ui.animateIn
+import com.ramin.modemglass.ui.column
 import com.ramin.modemglass.ui.dp
+import com.ramin.modemglass.ui.dot
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
 import com.ramin.modemglass.ui.hairline
-import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
-import com.ramin.modemglass.ui.keyValueRow
-import com.ramin.modemglass.ui.progressLine
 import com.ramin.modemglass.ui.label
+import com.ramin.modemglass.ui.pageHeader
+import com.ramin.modemglass.ui.progressLine
 import com.ramin.modemglass.ui.row
 import com.ramin.modemglass.ui.sectionHeader
+import com.ramin.modemglass.ui.textInput
+import com.ramin.modemglass.ui.typeBold
+import com.ramin.modemglass.ui.typeMedium
 import com.ramin.modemglass.ui.vspace
+import com.ramin.modemglass.ui.hspace
 
 class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Screen(context) {
 
-    private lateinit var listBox: LinearLayout
-    private lateinit var countChip: TextView
-    private lateinit var progress: ProgressLineView
-    private lateinit var hint: TextView
+    private lateinit var listHost: LinearLayout
+    private lateinit var countLabel: TextView
+    private lateinit var subtitle: TextView
+    private lateinit var progress: View
+    private var selfIp: String = ""
+
+    private var collecting = false
 
     init {
         build()
+        startCollectors()
+        refresh()
     }
 
-    private fun build() {
-        val header = row { }
-        val col = LinearLayout(context)
-        col.orientation = LinearLayout.VERTICAL
-        col.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        col.addView(label("دستگاه‌های شبکه", 22f, Palette.INK, true, Gravity.START))
-        col.addView(label("تشخیص از پنل مودم + اسکن محلی", 11f, Palette.INK2, false, Gravity.START))
-        header.addView(col)
-        val scanBtn = iconCircle(R.drawable.ic_scan, 40f, Palette.INK, Palette.ACCENT_2)
-        scanBtn.setOnClickListener { scan() }
-        header.addView(scanBtn)
-        header.addView(hspace(8))
-        val refreshBtn = iconCircle(R.drawable.ic_refresh, 40f, Palette.INK, Palette.ACCENT)
-        refreshBtn.setOnClickListener { refresh() }
-        header.addView(refreshBtn)
-        content.addView(header)
-        content.addView(vspace(10))
-
-        val chips = row { }
-        countChip = chip("۰ دستگاه", true, Palette.ACCENT)
-        chips.addView(countChip)
-        chips.addView(chip("مودم: D-Link", true, Palette.ACCENT_2))
-        content.addView(chips)
-        content.addView(vspace(8))
-        progress = progressLine()
-        progress.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, context.dp(4f)
-        )
-        content.addView(progress)
-        content.addView(vspace(6))
-        hint = label("", 11f, Palette.INK2, false, Gravity.START)
-        content.addView(hint)
-        content.addView(vspace(6))
-
-        listBox = LinearLayout(context)
-        listBox.orientation = LinearLayout.VERTICAL
-        listBox.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        )
-        content.addView(listBox)
+    private fun startCollectors() {
+        if (collecting) return
+        collecting = true
+        launchJob { Repo.devices.collect { renderList(it) } }
+        launchJob { Repo.scanProgress.collect { progress.visibility = if (it > 0f && it < 1f) View.VISIBLE else View.GONE } }
     }
 
     override fun onShow() {
+        startCollectors()
         refresh()
-        launchJob {
-            Repo.devices.collect { list ->
-                renderList(list)
-            }
-        }
-        launchJob {
-            Repo.scanProgress.collect { p ->
-                progress.setProgress(p)
-                hint.text = if (Repo.scanning.value) "در حال اسکن شبکه… ${(p * 100).toInt()}%" else hint.text
-            }
-        }
-        launchJob {
-            Repo.scanning.collect { s ->
-                hint.text = if (s) "در حال اسکن شبکه…" else if (hint.text.startsWith("در حال")) "" else hint.text
-            }
-        }
-        launchJob {
-            Repo.message.collect { m ->
-                if (m.isNotEmpty()) hint.text = m
-            }
-        }
     }
 
-    private fun refresh() {
-        launchJob {
-            Repo.quickRefresh(false)
-        }
+    private fun build() {
+        val refreshBtn = iconCircle(R.drawable.ic_refresh, 38f, Palette.INK, Palette.ACCENT)
+        refreshBtn.setOnClickOnce { refresh() }
+        content.addView(
+            pageHeader("Connected devices", "Live from the modem's DHCP table", action = refreshBtn)
+        )
+        content.addView(vspace(4))
+        subtitle = label("Scanning…", 11.5f, Palette.INK2)
+        content.addView(subtitle)
+        content.addView(vspace(12))
+
+        countLabel = label("0 devices online", 12.5f, Palette.INK, medium = true)
+        val summary = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.GREEN)
+        summary.addView(row {
+            addView(iconCircle(R.drawable.ic_devices, 36f, Palette.GREEN, Palette.GREEN))
+            addView(hspace(12))
+            addView(column {
+                addView(countLabel)
+                addView(vspace(4))
+                addView(label("Tap any device for details, rename and diagnostics", 11f, Palette.INK2))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        content.addView(summary)
+        content.addView(vspace(10))
+
+        progress = progressLine(0f, Palette.GREEN)
+        progress.visibility = View.GONE
+        content.addView(progress)
+        content.addView(vspace(10))
+
+        content.addView(fullButton("Scan the network now", R.drawable.ic_scan) { scanNetwork() })
+        content.addView(vspace(18))
+
+        content.addView(sectionHeader("Devices"))
+        content.addView(vspace(9))
+
+        listHost = column { }
+        content.addView(listHost)
+        content.addView(vspace(18))
+
+        content.addView(sectionHeader("This phone"))
+        content.addView(vspace(9))
+        content.addView(thisPhoneCard())
     }
 
-    private fun scan() {
-        launchJob {
-            hint.text = "در حال اسکن…"
-            val n = Repo.deepScan()
-            hint.text = if (n > 0) "$n دستگاه پیدا شد" else "دستگاهی پیدا نشد — وای‌فای را بررسی کنید"
-        }
+    private fun thisPhoneCard(): LinearLayout {
+        val card = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.ACCENT)
+        val net = NetScan.currentNet(context)
+        selfIp = net?.ip ?: "—"
+        card.addView(row {
+            addView(iconCircle(R.drawable.ic_person, 34f, Palette.ACCENT, Palette.ACCENT))
+            addView(hspace(12))
+            addView(column {
+                addView(label("Your address: $selfIp", 12.5f, Palette.INK, medium = true))
+                addView(vspace(4))
+                addView(label("Gateway ${net?.gateway ?: "192.168.1.1"}", 11f, Palette.INK2))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        return card
     }
 
     private fun renderList(list: List<Device>) {
-        listBox.removeAllViews()
-        countChip.text = "${list.size} دستگاه"
+        if (!::listHost.isInitialized) return
+        val online = list.count { it.online }
+        countLabel.text = "$online devices online · ${list.size} known"
+        val last = Prefs.lastScanAt
+        subtitle.text = if (last > 0)
+            "Last scan " + android.text.format.DateFormat.format("HH:mm", last) + " · ${list.size} entries"
+        else "No scan yet"
+
+        listHost.removeAllViews()
         if (list.isEmpty()) {
-            val empty = glassCard(24f, 18f, Palette.ACCENT)
-            empty.addView(label("هنوز دستگاهی شناسایی نشده", 14f, Palette.INK, true, Gravity.CENTER))
-            empty.addView(vspace(6))
-            empty.addView(
-                label("دکمه‌ی اسکن را بزنید یا از صفحه‌ی مودم خارج و دوباره وارد شوید", 11.5f, Palette.INK2, false, Gravity.CENTER)
-            )
-            empty.addView(vspace(10))
-            empty.addView(
-                fullButton("اسکن شبکه", R.drawable.ic_scan, true) { scan() }
-            )
-            listBox.addView(empty)
+            val empty = glassCard(radiusDp = 20f, padDp = 18f)
+            empty.addView(label("No device found yet. Run a scan or open the panel.", 12f, Palette.INK2))
+            listHost.addView(empty)
             return
         }
-        for (d in list) {
-            listBox.addView(deviceCard(d))
-            listBox.addView(vspace(8))
+        val sorted = list.sortedWith(compareByDescending<Device> { it.online }.thenBy { Repo.ipNum(it.ip) })
+        sorted.forEachIndexed { i, d ->
+            listHost.addView(deviceCard(d))
+            if (i < sorted.size - 1) listHost.addView(vspace(9))
         }
-        val note = label(
-            "برای دیدن جزئیات و قطع دسترسی، روی دستگاه بزنید",
-            10.5f, Palette.INK3, false, Gravity.CENTER
-        )
-        listBox.addView(vspace(4))
-        listBox.addView(note)
+        listHost.animateIn(delay = 30, offsetDp = 10f)
     }
 
     private fun deviceCard(d: Device): LinearLayout {
-        val card = glassCard(22f, 13f, accentFor(d), vertical = false)
+        val accent = accentFor(d)
+        val card = glassCard(radiusDp = 20f, padDp = 14f, accent = accent, vertical = false)
         card.gravity = Gravity.CENTER_VERTICAL
-        card.addView(iconCircle(iconFor(d), 42f, Palette.INK, accentFor(d)))
-        card.addView(hspace(11))
-        val col = LinearLayout(context)
-        col.orientation = LinearLayout.VERTICAL
-        col.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        val name = d.name.ifEmpty { d.vendor.ifEmpty { "دستگاه ناشناس" } }
-        col.addView(label(name, 13.5f, Palette.INK, true, Gravity.START))
-        col.addView(
-            label(
-                d.ip + (if (d.mac.isNotEmpty()) " • " + d.mac else ""),
-                10.5f, Palette.INK2, false, Gravity.START
-            )
-        )
-        card.addView(col)
-        card.addView(
-            chip(if (d.online) "آنلاین" else "آفلاین", d.online, if (d.online) Palette.GREEN else Palette.INK3)
-        )
-        card.setOnClickListener { showSheet(d) }
+        card.addView(iconCircle(iconFor(d), 40f, accent, accent))
+        card.addView(hspace(12))
+        val col = column {
+            val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
+            addView(label(name, 13.5f, Palette.INK, medium = true))
+            addView(vspace(4))
+            addView(label("${d.ip} · ${d.mac.uppercase()}", 10.5f, Palette.INK2))
+        }
+        card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val badge = dot(if (d.online) Palette.GREEN else Palette.INK3, 8f)
+        card.addView(badge)
+        card.isClickable = true
+        card.setOnClickOnce { showSheet(d) }
         return card
     }
 
@@ -184,142 +182,100 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         DeviceKind.PHONE -> Palette.ACCENT
         DeviceKind.LAPTOP -> Palette.ACCENT_2
         DeviceKind.TV -> Palette.GREEN
-        DeviceKind.IOT -> Palette.AMBER
-        else -> Palette.ACCENT
+        DeviceKind.IOT -> 0xFF63E6BE.toInt()
+        DeviceKind.PRINTER -> 0xFFB0A6FF.toInt()
+        DeviceKind.CONSOLE -> 0xFFFF8FA3.toInt()
+        else -> Palette.INK2
     }
 
     private fun iconFor(d: Device): Int = when (d.kind) {
         DeviceKind.ROUTER -> R.drawable.ic_router
-        DeviceKind.PHONE -> R.drawable.ic_wifi
+        DeviceKind.PHONE -> R.drawable.ic_person
         DeviceKind.LAPTOP -> R.drawable.ic_devices
-        DeviceKind.TV -> R.drawable.ic_devices
-        DeviceKind.IOT -> R.drawable.ic_chart
-        else -> R.drawable.ic_globe
+        DeviceKind.TV -> R.drawable.ic_globe
+        DeviceKind.IOT -> R.drawable.ic_wifi
+        DeviceKind.PRINTER -> R.drawable.ic_copy
+        DeviceKind.CONSOLE -> R.drawable.ic_speed
+        else -> R.drawable.ic_devices
     }
 
     private fun showSheet(d: Device) {
-        val box = LinearLayout(context)
-        box.orientation = LinearLayout.VERTICAL
-        box.addView(label(d.name.ifEmpty { "جزئیات دستگاه" }, 17f, Palette.INK, true, Gravity.START))
+        val box = column { }
+        val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
+        box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
+        box.addView(vspace(6))
+        box.addView(label("${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
+        box.addView(vspace(3))
+        box.addView(label(
+            (d.vendor.ifEmpty { Oui.vendorFor(d.mac) }).ifEmpty { "Vendor unknown" },
+            11f, Palette.INK2
+        ))
+        box.addView(vspace(12))
+
+        val nameInput = textInput("Custom name", Prefs.deviceNames[d.mac.uppercase()] ?: "")
+        box.addView(nameInput)
         box.addView(vspace(10))
-        box.addView(keyValueRow("IP", d.ip))
-        box.addView(hairline())
-        box.addView(keyValueRow("MAC", d.mac.ifEmpty { "نامشخص" }))
-        box.addView(hairline())
-        box.addView(keyValueRow("سازنده", d.vendor.ifEmpty { "نامشخص" }))
-        box.addView(hairline())
-        box.addView(keyValueRow("منبع", if (d.source == "router") "پنل مودم" else "اسکن محلی"))
-        box.addView(vspace(14))
 
-        var dlg: android.app.Dialog? = null
-
-        box.addView(
-            fullButton("قطع دسترسی این دستگاه", R.drawable.ic_block, true) {
-                dlg?.dismiss()
-                block(d)
-            }
-        )
-        box.addView(vspace(8))
-        box.addView(
-            fullButton("پینگ سریع", R.drawable.ic_ping, false) {
-                dlg?.dismiss()
-                launchJob {
-                    val r = io { NetTools.ping(d.ip, 3) }
-                    val info = LinearLayout(context)
-                    info.orientation = LinearLayout.VERTICAL
-                    info.addView(label("پینگ ${r.host}", 15f, Palette.INK, true, Gravity.START))
-                    info.addView(vspace(8))
-                    info.addView(
-                        label(
-                            "${r.received}/${r.sent} پاسخ • میانگین ${"%.1f".format(r.avgMs)} ms",
-                            12.5f, Palette.INK2, false, Gravity.START
-                        )
-                    )
-                    info.addView(vspace(8))
-                    info.addView(label(r.output.take(500), 10.5f, Palette.INK3, false, Gravity.START))
-                    Sheets.show(context, info)
-                }
-            }
-        )
-        box.addView(vspace(8))
-        box.addView(
-            fullButton("اسکن پورت‌های باز", R.drawable.ic_scan, false) {
-                dlg?.dismiss()
-                launchJob {
-                    toast("در حال اسکن پورت‌های ${d.ip}…")
-                    val r = io { NetTools.portScan(d.ip) }
-                    val txt = if (r.open.isEmpty())
-                        "هیچ پورتی از ${r.tried} پورت بررسی‌شده باز نبود"
-                    else "پورت‌های باز: " + r.open.joinToString(" • ")
-                    val info = LinearLayout(context)
-                    info.orientation = LinearLayout.VERTICAL
-                    info.addView(label("اسکن ${r.host}", 15f, Palette.INK, true, Gravity.START))
-                    info.addView(vspace(8))
-                    info.addView(label(txt, 12.5f, Palette.INK2, false, Gravity.START))
-                    Sheets.show(context, info)
-                }
-            }
-        )
-        box.addView(vspace(8))
-        val row2 = row { }
-        val btnIp = button("کپی IP", false, R.drawable.ic_copy) { copyToClipboard("IP", d.ip) }
-        btnIp.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        val btnMac = button("کپی MAC", false, R.drawable.ic_copy) { copyToClipboard("MAC", d.mac) }
-        btnMac.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        row2.addView(btnIp)
-        row2.addView(hspace(8))
-        row2.addView(btnMac)
-        box.addView(row2)
-        box.addView(vspace(8))
-        box.addView(
-            fullButton("باز کردن پنل مودم", R.drawable.ic_router, false) {
-                dlg?.dismiss()
+        val dialogRef = arrayOfNulls<android.app.Dialog>(1)
+        box.addView(row {
+            addView(fullButton("Save name", R.drawable.ic_check, accent = true) {
+                Prefs.renameDevice(d.mac.uppercase(), nameInput.text.toString().trim())
+                dialogRef[0]?.dismiss()
+                renderList(Repo.devices.value)
+                toast("Name saved")
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(hspace(9))
+            addView(fullButton("Copy MAC", R.drawable.ic_copy, accent = false) {
+                copy(d.mac.uppercase())
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        box.addView(vspace(9))
+        box.addView(row {
+            addView(fullButton("Ping", R.drawable.ic_ping, accent = false) {
+                dialogRef[0]?.dismiss()
+                pingDevice(d)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(hspace(9))
+            addView(fullButton("Open panel", R.drawable.ic_router, accent = true) {
+                dialogRef[0]?.dismiss()
                 onOpenRouter()
-            }
-        )
-        dlg = Sheets.show(context, box)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        box.addView(vspace(8))
+        box.addView(label("The modem's own web panel stays the safest place to change router-side rules.", 10.5f, Palette.INK2))
+
+        dialogRef[0] = Sheets.show(context, box)
     }
 
-    private fun block(d: Device) {
+    private fun copy(value: String) {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("MAC", value))
+        toast("Copied: $value")
+    }
+
+    private fun pingDevice(d: Device) {
         launchJob {
-            toast("در حال ارسال درخواست قطع دسترسی…")
-            val result = io { RouterApi.blockMac(d.mac) }
-            val text = when (result) {
-                BlockResult.SUCCESS ->
-                    "دستگاه در فهرست فیلتر MAC مودم ثبت شد و دسترسی‌اش قطع می‌شود."
-                BlockResult.NEEDS_WEB_UI ->
-                    "مودم ارسال مستقیم را نپذیرفت. در پنل وب، بخش MAC Filter را باز کنید و این آدرس را وارد کنید:\n${d.mac}"
-                BlockResult.FAILED -> "ارسال نشد. اتصال به مودم را بررسی کنید."
-            }
-            val box = LinearLayout(context)
-            box.orientation = LinearLayout.VERTICAL
-            box.addView(label("قطع دسترسی", 16f, Palette.INK, true, Gravity.START))
-            box.addView(vspace(8))
-            box.addView(label(text, 12.5f, Palette.INK2, false, Gravity.START))
-            box.addView(vspace(12))
-            var dlg: android.app.Dialog? = null
-            box.addView(
-                fullButton("کپی MAC", R.drawable.ic_copy, false) {
-                    copyToClipboard("MAC", d.mac)
-                }
-            )
-            box.addView(vspace(8))
-            box.addView(
-                fullButton("باز کردن پنل مودم", R.drawable.ic_router, true) {
-                    dlg?.dismiss()
-                    onOpenRouter()
-                }
-            )
-            dlg = Sheets.show(context, box)
+            toast("Pinging ${d.ip}…")
+            val r = NetTools.ping(d.ip, 3)
+            Sheets.show(context, column {
+                addView(label("Ping ${d.ip}", 16f, Palette.INK).apply { typeface = typeBold() })
+                addView(vspace(10))
+                addView(label("${r.received}/${r.sent} replies · avg ${"%.1f".format(r.avgMs)} ms", 12.5f, Palette.ACCENT))
+                addView(vspace(10))
+                addView(label(r.output.take(600), 10.5f, Palette.INK2))
+            })
         }
     }
 
-    private fun openUrl(url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Throwable) {
-            toast("مرورگری پیدا نشد")
+    private fun scanNetwork() {
+        launchJob {
+            Repo.deepScan()
+            renderList(Repo.devices.value)
         }
     }
 
+    private fun refresh() {
+        launchJob { Repo.quickRefresh(true) }
+    }
 }
+

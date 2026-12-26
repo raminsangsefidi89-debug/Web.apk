@@ -53,13 +53,13 @@ object SpeedTest {
                     if (secs > 0.15 && total > 0) {
                         return@withContext Pair(total * 8.0 / secs / 1_000_000.0, "")
                     }
-                    lastError = "پاسخ خالی از سرور تست"
+                    lastError = "Empty response from the test server"
                 }
             } catch (t: Throwable) {
-                lastError = t.message ?: "خطای شبکه"
+                lastError = t.message ?: "Network error"
             }
         }
-        Pair(0.0, lastError.ifEmpty { "اتصال به سرور تست ممکن نشد" })
+        Pair(0.0, lastError.ifEmpty { "Could not reach the test server" })
     }
 
     suspend fun upload(onProgress: (Double) -> Unit = {}): Pair<Double, String> = withContext(Dispatchers.IO) {
@@ -93,9 +93,9 @@ object SpeedTest {
                     return@withContext Pair(size * 8.0 / secs / 1_000_000.0, "")
                 }
             }
-            Pair(0.0, "زمان اندازه‌گیری خیلی کوتاه بود")
+            Pair(0.0, "Measurement window was too short")
         } catch (t: Throwable) {
-            Pair(0.0, t.message ?: "خطای آپلود")
+            Pair(0.0, t.message ?: "Upload error")
         }
     }
 }

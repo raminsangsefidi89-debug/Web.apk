@@ -39,12 +39,19 @@ object DeviceWatch {
         }
     }
 
+    fun cancel(context: Context) {
+        try {
+            WorkManager.getInstance(context).cancelUniqueWork("modem_glass_device_watch")
+        } catch (_: Throwable) {
+        }
+    }
+
     fun notify(context: Context, title: String, text: String) {
         try {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                val ch = NotificationChannel(CHANNEL_ID, "هشدار شبکه", NotificationManager.IMPORTANCE_DEFAULT)
-                ch.description = "اطلاع‌رسانی ورود دستگاه جدید به شبکه"
+                val ch = NotificationChannel(CHANNEL_ID, "Network alerts", NotificationManager.IMPORTANCE_DEFAULT)
+                ch.description = "Alerts when a new device joins your network"
                 nm.createNotificationChannel(ch)
             }
             val intent = Intent(context, MainActivity::class.java).apply {
@@ -84,11 +91,11 @@ class DeviceWatchWorker(private val ctx: Context, params: WorkerParameters) : Co
             val fresh = found.filter { it.mac.isNotEmpty() && it.mac != RouterApi.routerMac && !known.contains(it.mac) }
             if (fresh.isNotEmpty()) {
                 val first = fresh.first()
-                val name = first.name.ifEmpty { first.vendor.ifEmpty { "دستگاه ناشناس" } }
+                val name = first.name.ifEmpty { first.vendor.ifEmpty { "Unknown device" } }
                 DeviceWatch.notify(
                     ctx,
-                    "دستگاه جدید در شبکه",
-                    "$name با IP ${first.ip} به شبکه وصل شد" + if (fresh.size > 1) " (+${fresh.size - 1} دستگاه دیگر)" else ""
+                    "New device on the network",
+                    "$name joined with IP ${first.ip}" + if (fresh.size > 1) " (+${fresh.size - 1} more)" else ""
                 )
             }
             known.addAll(found.mapNotNull { it.mac.takeIf { m -> m.isNotEmpty() } })

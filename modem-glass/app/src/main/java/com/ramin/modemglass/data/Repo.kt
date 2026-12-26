@@ -39,13 +39,13 @@ object Repo {
             }
             lastRefresh.value = System.currentTimeMillis()
             message.value = when {
-                !st.reachable -> "مودم در دسترس نیست — اتصال وای‌فای را بررسی کنید"
-                !st.loggedIn -> "ورود خودکار انجام نشد؛ در تنظیمات رمز را بررسی کنید"
+                !st.reachable -> "Modem is unreachable — check your Wi-Fi connection"
+                !st.loggedIn -> "Auto login failed — check the password in Settings"
                 else -> ""
             }
             st.reachable
         } catch (t: Throwable) {
-            message.value = "خطا: " + (t.message ?: "نامشخص")
+            message.value = "Error: " + (t.message ?: "unknown")
             false
         } finally {
             refreshing.value = false
@@ -63,7 +63,7 @@ object Repo {
             Prefs.lastScanAt = System.currentTimeMillis()
             return found.size
         } catch (t: Throwable) {
-            message.value = "اسکن ناموفق: " + (t.message ?: "")
+            message.value = "Scan failed: " + (t.message ?: "")
             return 0
         } finally {
             scanning.value = false

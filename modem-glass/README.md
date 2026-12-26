@@ -15,14 +15,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/ModemGlass-1.0.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/ModemGlass-1.0.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.0.0/ModemGlass-1.0.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-universal.apk"><img src="../docs/btn-universal.svg" width="215" alt="دانلود"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-arm64-v8a.apk"><img src="../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.1.0/ModemGlass-1.1.0-armeabi-v7a.apk"><img src="../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../docs/divider.svg" alt="" width="100%">
 
-## 📸 صفحه‌های برنامه
+## 📸 صفحه‌های برنامه (رابط انگلیسی)
 
 <table align="center">
 <tr>
@@ -55,7 +55,7 @@
 | ۷ | فهرست دستگاه‌ها | خواندن جدول DHCP مودم |
 | ۸ | اسکن شبکهٔ محلی | TCP sweep + جدول ARP |
 | ۹ | تشخیص سازنده | OUI آفلاین از روی MAC |
-| ۱۰ | قطع دستگاه | ثبت MAC در فیلتر مودم + راهنمای دستی |
+| ۱۰ | اسکنر MAC با دوربین | OCR زندهٔ صفحه‌ها و کپی خودکار MAC در کلیپ‌بورد |
 | ۱۱ | پینگ | زمان پاسخ هر دستگاه |
 | ۱۲ | جستجوی DNS | رزولوشن نام دامنه |
 | ۱۳ | اسکن پورت | پورت‌های باز دستگاه |
@@ -67,8 +67,12 @@
 | ۱۹ | هشدار دستگاه جدید | WorkManager، پس‌زمینه هر ۳۰ دقیقه |
 | ۲۰ | کاشی تنظیمات سریع | باز کردن پنل از Quick Settings |
 | ۲۱ | میان‌بر لانچر | Shortcut صفحهٔ اصلی |
-| ۲۲ | ذخیرهٔ امن رمز | Android Keystore + AES-GCM |
-| ۲۳ | رابط فارسی | RTL کامل، گرادیان زنده، شیشهٔ واقع‌نما |
+| ۲۲ | ذخیرهٔ امن رمز | Android Keystore + AES-GCM، مانده روی گوشی |
+| ۲۳ | رابط انگلیسی + انیمیشن | فونت Inter، شیشهٔ واقع‌نما، ورود نرم کارت‌ها و صفحه‌ها |
+| ۲۴ | اکشن‌های خودکار پنل | کشف فرم‌های واقعی مودم و اجرای آن‌ها بدون مرورگر |
+| ۲۵ | بکاپ واقعی | انتخاب فایل تا ۲۰ مگابایت، هش SHA-256، بازگردانی تنظیمات |
+| ۲۶ | حالت تیرهٔ پنل | معکوس‌سازی رنگ و هیو روی صفحهٔ وب مودم |
+| ۲۷ | امضای ثابت | APK امضاشده؛ داده‌ها بعد از آپدیت می‌مانند |
 
 <img src="../docs/divider.svg" alt="" width="100%">
 
@@ -124,7 +128,8 @@ modem-glass/
 شناخته‌شدهٔ مودم خوانده و با الگوهای متنی تفسیر می‌شود؛ اگر صفحه‌ای پیدا نشد، فیلد «—» می‌ماند
 و بقیهٔ برنامه کار می‌کند.
 
-**قطع دستگاه:** برنامه MAC را در صفحهٔ فیلتر MAC مودم ثبت می‌کند؛ اگر فریم‌ور اجازه نداد،
+**اکشن‌های خودکار پنل:** برنامه بعد از ورود، صفحه‌ها و فرم‌های واقعی پنل را ایندکس می‌کند و
+همان درخواستی را می‌فرستد که دکمه‌های خود مودم می‌فرستند؛ اگر فریم‌ور اجازه نداد،
 همان MAC برای درج دستی نشان داده می‌شود.
 
 <img src="../docs/divider.svg" alt="" width="100%">
@@ -140,7 +145,7 @@ modem-glass/
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.0.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
+**نصب:** فایل `ModemGlass-1.1.0-universal.apk` را نصب کنید (اندروید ۸ و بالاتر).
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
 
 ```bash
@@ -165,7 +170,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 ## ⚠️ محدودیت‌های صادقانه
 
 - ساختار پنل مودم‌های قدیمی دی‌لینک بین فریم‌ورها متفاوت است؛ بعضی مقادیر ممکن است خوانده نشوند.
-- «قطع دستگاه» روی فریم‌ورهای بدون فیلتر MAC فقط به‌صورت راهنما انجام می‌شود.
+- «اکشن‌های خودکار پنل» به فرم‌های واقعی فریم‌ور وابسته است؛ اگر صفحه‌ای کشف نشود، همان صفحه در قاب شیشه‌ای باز می‌شود.
 - تست سرعت به اینترنت نیاز دارد و در برخی شبکه‌ها محدود است.
 - مودم روی HTTP ساده کار می‌کند و TLS ندارد.
 
@@ -197,7 +202,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 شرح کامل: [LICENSE](../LICENSE) — قوانین مخزن: [AGENTS.md](../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.0.0">📦 ریلیز نسخهٔ ۱.۰.۰</a> ·
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.1.0">📦 ریلیز نسخهٔ ۱.۱.۰</a> ·
 <a href="../README.md">🏠 صفحهٔ پروژه‌ها</a>
 </p>
 

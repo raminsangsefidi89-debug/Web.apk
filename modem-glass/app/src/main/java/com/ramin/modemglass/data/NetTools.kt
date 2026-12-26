@@ -25,11 +25,11 @@ object NetTools {
             }
             proc.waitFor()
         } catch (t: Throwable) {
-            sb.append("ping در دسترس نیست: ").append(t.message).append('\n')
+            sb.append("ping is not available: ").append(t.message).append('\n')
             // روش جایگزین: اتصال TCP
             try {
                 Socket().use { it.connect(InetSocketAddress(target, 80), 800) }
-                sb.append("اتصال TCP به پورت ۸۰ برقرار شد\n")
+                sb.append("TCP connection to port 80 succeeded\n")
             } catch (_: Throwable) {
             }
         }

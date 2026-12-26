@@ -50,3 +50,10 @@ fun View.iconCircle(res: Int, sizeDp: Float = 40f, tint: Int = Palette.INK, acce
     context.iconCircle(res, sizeDp, tint, accent)
 
 fun View.progressLine(progress: Float = 0f, color: Int = Palette.ACCENT): ProgressLineView = context.progressLine(progress, color)
+
+fun View.pageHeader(title: String, subtitle: String? = null, action: View? = null): LinearLayout =
+    context.pageHeader(title, subtitle, action)
+
+fun View.dp(v: Float): Int = context.dp(v)
+fun View.dpf(v: Float): Float = context.dpf(v)
+fun View.qr(text: String, size: Int): android.graphics.Bitmap? = context.qr(text, size)

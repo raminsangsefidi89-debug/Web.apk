@@ -55,4 +55,3 @@ data class RouterStatus(
 }
 
 /** نتیجه تلاش برای قطع/بلاک کردن دستگاه */
-enum class BlockResult { SUCCESS, NEEDS_WEB_UI, FAILED }

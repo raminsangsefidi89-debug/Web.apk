@@ -21,24 +21,29 @@ import android.widget.TextView
 import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.RouterApi
+import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
-import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.SwitchView
+import com.ramin.modemglass.ui.column
+import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
 import com.ramin.modemglass.ui.hairline
 import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
+import com.ramin.modemglass.ui.pageHeader
 import com.ramin.modemglass.ui.progressLine
 import com.ramin.modemglass.ui.row
 import com.ramin.modemglass.ui.sectionHeader
 import com.ramin.modemglass.ui.textInput
+import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
 
-/** پنل وب مودم داخل قاب شیشه‌ای با ورود خودکار */
+/** The modem web panel inside the glass frame, with auto-login and a dark color-shift. */
 class RouterScreen(context: Context) : Screen(context) {
 
     private lateinit var web: WebView
@@ -52,29 +57,27 @@ class RouterScreen(context: Context) : Screen(context) {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun build() {
-        val header = row { }
-        val col = LinearLayout(context)
-        col.orientation = LinearLayout.VERTICAL
-        col.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        col.addView(label("پنل مودم", 22f, Palette.INK, true, Gravity.START))
-        urlLabel = label(Prefs.routerUrl, 11f, Palette.INK2, false, Gravity.START)
-        col.addView(urlLabel)
-        header.addView(col)
-        val openBtn = iconCircle(R.drawable.ic_globe, 40f, Palette.INK, Palette.ACCENT_2)
-        openBtn.setOnClickListener {
+        val openBtn = iconCircle(R.drawable.ic_globe, 38f, Palette.INK, Palette.ACCENT_2)
+        openBtn.setOnClickOnce {
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Prefs.routerUrl)))
             } catch (_: Throwable) {
-                toast("مرورگری پیدا نشد")
+                toast("No browser available")
             }
         }
-        header.addView(openBtn)
-        header.addView(hspace(8))
-        val reloadBtn = iconCircle(R.drawable.ic_refresh, 40f, Palette.INK, Palette.ACCENT)
-        reloadBtn.setOnClickListener { web.reload() }
-        header.addView(reloadBtn)
-        content.addView(header)
-        content.addView(vspace(10))
+        val reloadBtn = iconCircle(R.drawable.ic_refresh, 38f, Palette.INK, Palette.ACCENT)
+        reloadBtn.setOnClickOnce { web.reload() }
+
+        val actions = row { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) }
+        actions.addView(openBtn)
+        actions.addView(hspace(8))
+        actions.addView(reloadBtn)
+
+        content.addView(pageHeader("Modem panel", Prefs.routerUrl, action = actions))
+        content.addView(vspace(8))
+        urlLabel = label("Loading the panel…", 10.5f, Palette.INK2)
+        content.addView(urlLabel)
+        content.addView(vspace(8))
 
         bar = progressLine(0f, Palette.ACCENT)
         bar.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(4f))
@@ -82,9 +85,10 @@ class RouterScreen(context: Context) : Screen(context) {
         content.addView(vspace(8))
 
         val shell = FrameLayout(context)
-        shell.background = com.ramin.modemglass.ui.GlassDrawable(context, 24f, Palette.ACCENT)
-        shell.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(520f))
+        shell.background = GlassDrawable(context, 24f, Palette.ACCENT)
+        shell.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(560f))
         shell.setPadding(context.dp(6f), context.dp(6f), context.dp(6f), context.dp(6f))
+
         web = WebView(context)
         web.setBackgroundColor(0xFF0B1018.toInt())
         web.settings.apply {
@@ -106,21 +110,19 @@ class RouterScreen(context: Context) : Screen(context) {
                 super.onPageFinished(view, url)
                 bar.setProgress(1f)
                 urlLabel.text = url ?: Prefs.routerUrl
-                if (view != null && Prefs.autoLogin && injectedCount < 6) {
+                if (view == null) return
+                if (Prefs.autoLogin && injectedCount < 6) {
                     injectedCount++
                     injectLogin(view)
                 }
+                applyTheme(view)
             }
 
             override fun onReceivedHttpAuthRequest(
                 view: WebView?, handler: HttpAuthHandler?, host: String?, realm: String?
             ) {
                 if (handler == null) return
-                if (Prefs.autoLogin) {
-                    handler.proceed(Prefs.username, Prefs.password)
-                } else {
-                    handler.cancel()
-                }
+                if (Prefs.autoLogin) handler.proceed(Prefs.username, Prefs.password) else handler.cancel()
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
@@ -138,12 +140,32 @@ class RouterScreen(context: Context) : Screen(context) {
         content.addView(shell)
         content.addView(vspace(14))
 
-        // ---------------- تنظیمات ورود
-        content.addView(sectionHeader("تنظیمات ورود خودکار"))
+        // ---- appearance + login
+        content.addView(sectionHeader("Panel appearance"))
+        content.addView(vspace(9))
+        val look = glassCard(24f, 14f, Palette.ACCENT_2)
+        val darkRow = row { }
+        darkRow.addView(column {
+            addView(label("Dark color shift", 13f, Palette.INK).apply { typeBold() })
+            addView(vspace(3))
+            addView(label("Inverts the panel's colors and hue so it becomes a full dark theme.", 10.5f, Palette.INK2))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val darkSwitch = SwitchView(context, Prefs.darkPanel)
+        darkSwitch.setOnToggle { on ->
+            Prefs.darkPanel = on
+            applyTheme(web)
+        }
+        darkRow.addView(darkSwitch)
+        look.addView(darkRow)
+        content.addView(look)
+        content.addView(vspace(14))
+
+        content.addView(sectionHeader("Auto-login credentials"))
+        content.addView(vspace(9))
         val creds = glassCard(24f, 14f, Palette.AMBER)
-        val urlInput = textInput("آدرس مودم", Prefs.routerUrl)
-        val userInput = textInput("نام کاربری", Prefs.username)
-        val passInput = textInput("رمز عبور", Prefs.password, password = true)
+        val urlInput = textInput("Modem address", Prefs.routerUrl)
+        val userInput = textInput("Username", Prefs.username)
+        val passInput = textInput("Password", Prefs.password, password = true)
         creds.addView(urlInput)
         creds.addView(vspace(8))
         creds.addView(userInput)
@@ -151,51 +173,49 @@ class RouterScreen(context: Context) : Screen(context) {
         creds.addView(passInput)
         creds.addView(vspace(10))
         val autoRow = row { }
-        autoRow.addView(label("ورود خودکار به پنل", 13f, Palette.INK, true, Gravity.START))
+        autoRow.addView(label("Sign in automatically", 13f, Palette.INK, medium = true))
         autoRow.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
         val sw = SwitchView(context, Prefs.autoLogin)
         autoRow.addView(sw)
         creds.addView(autoRow)
         creds.addView(vspace(6))
-        creds.addView(
-            label(
-                "پیش‌فرض کارخانه: admin / admin — اگر رمز را عوض کرده‌اید اینجا وارد کنید. رمز به‌صورت رمزنگاری‌شده در حافظه‌ی امن دستگاه ذخیره می‌شود.",
-                10.5f, Palette.INK3, false, Gravity.START
-            )
-        )
+        creds.addView(label(
+            "Factory default is admin / admin. If you changed it, type the real password here. " +
+                "It is stored encrypted in the Android Keystore and survives app updates.",
+            10.5f, Palette.INK3
+        ))
         creds.addView(vspace(10))
-        creds.addView(
-            fullButton("ذخیره و ورود دوباره", R.drawable.ic_lock, true) {
-                Prefs.routerUrl = urlInput.text.toString()
-                Prefs.username = userInput.text.toString().ifEmpty { "admin" }
-                Prefs.password = passInput.text.toString().ifEmpty { "admin" }
-                Prefs.autoLogin = sw.isOn()
-                RouterApi.configure(Prefs.routerUrl)
-                urlLabel.text = Prefs.routerUrl
-                injectedCount = 0
-                toast("ذخیره شد — در حال بارگذاری پنل")
-                web.loadUrl(Prefs.routerUrl)
-            }
-        )
+        creds.addView(fullButton("Save and reload the panel", R.drawable.ic_lock) {
+            Prefs.routerUrl = urlInput.text.toString()
+            Prefs.username = userInput.text.toString().ifEmpty { "admin" }
+            Prefs.password = passInput.text.toString().ifEmpty { "admin" }
+            Prefs.autoLogin = sw.isOn()
+            RouterApi.configure(Prefs.routerUrl)
+            urlLabel.text = Prefs.routerUrl
+            injectedCount = 0
+            toast("Saved — reloading the panel")
+            web.loadUrl(Prefs.routerUrl)
+        })
         content.addView(creds)
         content.addView(vspace(14))
 
-        content.addView(sectionHeader("دسترسی‌های سریع پنل"))
-        val shortcuts = glassCard(24f, 14f, Palette.ACCENT_2)
+        content.addView(sectionHeader("Panel shortcuts"))
+        content.addView(vspace(9))
+        val shortcuts = glassCard(24f, 14f, Palette.ACCENT)
         val pages = listOf(
-            "صفحه وضعیت" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=devstatus",
-            "لیست DHCP" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=stats&var:page=dhcpclients",
-            "تنظیمات وای‌فای" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=setup&var:page=wlan_config",
-            "فیلتر MAC" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=advanced&var:page=fwmacfilter"
+            "Status page" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=devstatus",
+            "DHCP clients" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=stats&var:page=dhcpclients",
+            "Wireless settings" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=setup&var:page=wlan_config",
+            "DSL line" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=adslstatus"
         )
         for ((title, path) in pages) {
             val r = row { }
             r.setPadding(0, context.dp(7f), 0, context.dp(7f))
-            r.addView(label(title, 12.5f, Palette.INK, true, Gravity.START))
+            r.addView(label(title, 12.5f, Palette.INK, medium = true))
             r.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-            val go = label("باز کردن", 11.5f, Palette.ACCENT, true, Gravity.END)
+            val go = label("Open", 11.5f, Palette.ACCENT, medium = true, gravity = Gravity.END or Gravity.CENTER_VERTICAL)
             go.setPadding(context.dp(8f), 0, 0, 0)
-            go.setOnClickListener {
+            go.setOnClickOnce {
                 injectedCount = 0
                 web.loadUrl(Prefs.routerUrl + path)
             }
@@ -204,6 +224,30 @@ class RouterScreen(context: Context) : Screen(context) {
             shortcuts.addView(hairline())
         }
         content.addView(shortcuts)
+    }
+
+    /** افکت معکوس‌سازی رنگ روی صفحه‌ی پنل */
+    private fun applyTheme(view: WebView) {
+        val css = """
+            (function(){
+              var id='mg-dark';
+              var old=document.getElementById(id);
+              if(old){ old.remove(); }
+              if(!${Prefs.darkPanel}){ return; }
+              var s=document.createElement('style');
+              s.id=id;
+              s.innerHTML='html{filter:invert(1) hue-rotate(180deg)!important;background:#0b0f16!important}'+
+                'body{background:#0b0f16!important;color:#e8eef7!important}'+
+                'img,video,canvas,svg,iframe,picture,embed,object{filter:invert(1) hue-rotate(180deg)!important}'+
+                'input,select,textarea,button{color-scheme:dark}'+
+                '::-webkit-scrollbar{width:0}';
+              (document.head||document.documentElement).appendChild(s);
+            })();
+        """.trimIndent()
+        try {
+            view.evaluateJavascript(css, null)
+        } catch (_: Throwable) {
+        }
     }
 
     override fun onShow() {
@@ -221,7 +265,7 @@ class RouterScreen(context: Context) : Screen(context) {
         }
     }
 
-    /** پر کردن خودکار فرم لاگین مودم و ارسال آن */
+    /** Fills and submits the modem login form inside the WebView. */
     private fun injectLogin(view: WebView) {
         val user = esc(Prefs.username)
         val pass = esc(Prefs.password)
