@@ -19,6 +19,7 @@ import com.ramin.modemglass.ui.column
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
+import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
 import com.ramin.modemglass.ui.row
@@ -133,7 +134,7 @@ class ActionsActivity : GlassActivity() {
         val card = glassCard(radiusDp = 18f, padDp = 13f, accent = accent, vertical = false)
         card.gravity = Gravity.CENTER_VERTICAL
         card.addView(iconCircle(R.drawable.ic_tools, 34f, accent, accent))
-        card.addView(hspacePx(12))
+        card.addView(hspace(12))
         card.addView(column {
             addView(label(a.label, 12.5f, Palette.INK, medium = true))
             addView(vspace(3))
@@ -187,7 +188,7 @@ class ActionsActivity : GlassActivity() {
                 ref[0]?.dismiss()
                 execute(a, values)
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(hspacePx(9))
+            addView(hspace(9))
             addView(fullButton("Cancel", R.drawable.ic_close, accent = false) { ref[0]?.dismiss() },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
@@ -253,16 +254,11 @@ class ActionsActivity : GlassActivity() {
                     status.setTextColor(if (ok) Palette.GREEN else Palette.RED)
                 }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(hspacePx(9))
+            addView(hspace(9))
             addView(fullButton("Cancel", R.drawable.ic_close, accent = false) { ref[0]?.dismiss() },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         ref[0] = Sheets.show(this, box)
     }
 
-    private fun hspacePx(v: Int): View {
-        val view = View(this)
-        view.layoutParams = LinearLayout.LayoutParams(dp(v.toFloat()), 1)
-        return view
-    }
 }

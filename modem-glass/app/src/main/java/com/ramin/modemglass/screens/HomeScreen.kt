@@ -19,6 +19,7 @@ import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Modem3DView
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.alpha
 import com.ramin.modemglass.ui.animateIn
 import com.ramin.modemglass.ui.column
@@ -35,6 +36,9 @@ import com.ramin.modemglass.ui.sectionHeader
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.typeMedium
 import com.ramin.modemglass.ui.vspace
+import com.ramin.modemglass.ui.hspace
+import com.ramin.modemglass.ui.chip
+import com.ramin.modemglass.ui.AvatarView
 
 class HomeScreen(
     context: Context,

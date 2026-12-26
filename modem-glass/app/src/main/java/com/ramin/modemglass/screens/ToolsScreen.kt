@@ -19,6 +19,7 @@ import com.ramin.modemglass.data.SpeedTest
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.Sheets
 import com.ramin.modemglass.ui.animateIn
 import com.ramin.modemglass.ui.column
@@ -37,6 +38,8 @@ import com.ramin.modemglass.ui.sectionHeader
 import com.ramin.modemglass.ui.textInput
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
+import com.ramin.modemglass.ui.hspace
+import com.ramin.modemglass.ui.icon
 
 class ToolsScreen(context: Context) : Screen(context) {
 
@@ -326,8 +329,3 @@ class ToolsScreen(context: Context) : Screen(context) {
     private fun LinearLayout.children(): List<View> = (0 until childCount).map { getChildAt(it) }
 }
 
-private fun LinearLayout.hspace(v: Int): View {
-    val view = View(context)
-    view.layoutParams = LinearLayout.LayoutParams(context.dp(v.toFloat()), 1)
-    return view
-}

@@ -104,6 +104,20 @@ fun Context.label(
     return t
 }
 
+/** فاصله‌ی افقی داخل ردیف‌ها (بدون نیاز به Context) */
+fun android.widget.LinearLayout.hspace(dpValue: Int): View {
+    val v = View(context)
+    v.layoutParams = android.widget.LinearLayout.LayoutParams(context.dp(dpValue.toFloat()), 1)
+    return v
+}
+
+/** فاصله‌ی عمودی داخل ستون‌ها */
+fun android.widget.LinearLayout.vgap(dpValue: Int): View {
+    val v = View(context)
+    v.layoutParams = android.widget.LinearLayout.LayoutParams(1, context.dp(dpValue.toFloat()))
+    return v
+}
+
 fun Context.vspace(dpValue: Int): View {
     val v = View(this)
     v.layoutParams = LinearLayout.LayoutParams(1, dp(dpValue.toFloat()))

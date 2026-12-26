@@ -22,6 +22,7 @@ import com.ramin.modemglass.data.Repo
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.Sheets
 import com.ramin.modemglass.ui.alpha
 import com.ramin.modemglass.ui.animateIn
@@ -41,6 +42,7 @@ import com.ramin.modemglass.ui.textInput
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.typeMedium
 import com.ramin.modemglass.ui.vspace
+import com.ramin.modemglass.ui.hspace
 
 class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Screen(context) {
 

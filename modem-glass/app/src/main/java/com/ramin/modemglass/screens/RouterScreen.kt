@@ -25,6 +25,7 @@ import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.SwitchView
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton

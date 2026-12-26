@@ -18,6 +18,7 @@ import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
 import com.ramin.modemglass.ui.hairline
+import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
 import com.ramin.modemglass.ui.row
@@ -217,9 +218,4 @@ class BackupActivity : GlassActivity() {
         ref[0] = Sheets.show(this, box)
     }
 
-    private fun LinearLayout.hspace(v: Int): View {
-        val view = View(context)
-        view.layoutParams = LinearLayout.LayoutParams(context.dp(v.toFloat()), 1)
-        return view
-    }
 }

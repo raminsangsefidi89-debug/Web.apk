@@ -53,3 +53,6 @@ fun View.progressLine(progress: Float = 0f, color: Int = Palette.ACCENT): Progre
 
 fun View.pageHeader(title: String, subtitle: String? = null, action: View? = null): LinearLayout =
     context.pageHeader(title, subtitle, action)
+
+fun View.dp(v: Float): Int = context.dp(v)
+fun View.dpf(v: Float): Float = context.dpf(v)
