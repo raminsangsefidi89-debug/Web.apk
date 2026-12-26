@@ -168,7 +168,8 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
             val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
             addView(label(name, 13.5f, Palette.INK, medium = true))
             addView(vspace(4))
-            addView(label("${d.ip} · ${d.mac.uppercase()}", 10.5f, Palette.INK2))
+            val line = if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}"
+            addView(label(line, 10.5f, Palette.INK2))
         }
         card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val badge = dot(if (d.online) Palette.GREEN else Palette.INK3, 8f)
@@ -205,7 +206,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
         box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
         box.addView(vspace(6))
-        box.addView(label("${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
+        box.addView(label(if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
         box.addView(vspace(3))
         val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
         if (vendor.isNotBlank()) {

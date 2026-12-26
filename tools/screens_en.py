@@ -19,11 +19,11 @@ PDOCS = os.path.join(PROJ, "docs")
 FACE = os.path.join(PROJ, "app/src/main/res/drawable-nodpi/creator_face.jpg")
 MODEM = os.path.join(PDOCS, "3d-view.jpg")
 
-INK = "#F2F6FB"
-INK2 = "#9EA9B8"
-INK3 = "#6C7888"
-ACC = "#37B6FF"
-ACC2 = "#7C6BFF"
+INK = "#F6F8FB"
+INK2 = "#A4ACB7"
+INK3 = "#6E747C"
+ACC = "#E9EEF5"
+ACC2 = "#97A1AE"
 AMBER = "#FFB347"
 GREEN = "#34D399"
 RED = "#FF5A5F"
