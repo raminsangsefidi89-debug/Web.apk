@@ -70,8 +70,10 @@ class Modem3DView(context: Context) : View(context) {
     private var bucketCursor = IntArray(0)
 
     private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        isAntiAlias = false
+        isAntiAlias = true
         isDither = true
+        color = Color.WHITE
+        alpha = 255
         style = Paint.Style.FILL
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
