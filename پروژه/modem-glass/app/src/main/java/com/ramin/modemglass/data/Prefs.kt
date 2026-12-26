@@ -62,6 +62,44 @@ object Prefs {
         get() = s().getLong("last_scan", 0L)
         set(v) = s().edit().putLong("last_scan", v).apply()
 
+    /** آخرین MAC اسکن‌شده با دوربین */
+    var lastMac: String
+        get() = s().getString("last_mac", "") ?: ""
+        set(v) = s().edit().putString("last_mac", v).apply()
+
+    /** ظاهر: dark (پیش‌فرض) یا light */
+    var theme: String
+        get() = s().getString("theme", "dark") ?: "dark"
+        set(v) = s().edit().putString("theme", v).apply()
+
+    /** حالت تیره روی پنل وب مودم (افکت معکوس رنگ) */
+    var darkPanel: Boolean
+        get() = s().getBoolean("dark_panel", true)
+        set(v) = s().edit().putBoolean("dark_panel", v).apply()
+
+    /** نام دلخواه دستگاه‌ها: MAC → name */
+    var deviceNames: Map<String, String>
+        get() = try {
+            val raw = s().getString("device_names", "{}") ?: "{}"
+            val obj = org.json.JSONObject(raw)
+            val map = LinkedHashMap<String, String>()
+            obj.keys().forEach { k -> map[k] = obj.optString(k) }
+            map
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+        set(v) {
+            val obj = org.json.JSONObject()
+            v.forEach { (k, value) -> obj.put(k, value) }
+            s().edit().putString("device_names", obj.toString()).apply()
+        }
+
+    fun renameDevice(mac: String, name: String) {
+        val map = LinkedHashMap(deviceNames)
+        if (name.isBlank()) map.remove(mac) else map[mac] = name
+        deviceNames = map
+    }
+
     const val DEFAULT_URL = "http://192.168.1.1"
 }
 

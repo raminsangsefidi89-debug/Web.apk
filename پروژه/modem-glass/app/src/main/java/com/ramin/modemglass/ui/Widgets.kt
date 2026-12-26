@@ -279,3 +279,19 @@ class ProgressLineView(context: Context, progress: Float, private val color: Int
         if (w > 0f) canvas.drawRoundRect(RectF(0f, 0f, w, h), r, r, p)
     }
 }
+
+/** عنوان صفحه + زیرعنوان + اکشن اختیاری */
+fun Context.pageHeader(title: String, subtitle: String? = null, action: View? = null): LinearLayout {
+    val head = row {
+        val col = column {
+            addView(label(title, 25f, Palette.INK, medium = false).apply { typeface = typeBold() })
+            if (subtitle != null) {
+                addView(vspace(4))
+                addView(label(subtitle, 12.5f, Palette.INK2))
+            }
+        }
+        addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (action != null) addView(action)
+    }
+    return head
+}

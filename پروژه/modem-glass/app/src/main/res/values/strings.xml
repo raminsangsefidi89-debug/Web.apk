@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">مودم من</string>
-    <string name="app_name_en">Modem Glass</string>
-    <string name="tile_label">پنل مودم</string>
-    <string name="shortcut_panel">پنل مودم</string>
-    <string name="shortcut_scan">اسکن شبکه</string>
-    <string name="shortcut_panel_long">باز کردن 192.168.1.1 در قاب شیشه‌ای</string>
-    <string name="shortcut_scan_long">پیدا کردن دستگاه‌های متصل</string>
+    <string name="app_name">Modem Glass</string>
+    <string name="tile_label">Modem Panel</string>
+    <string name="shortcut_panel">Modem Panel</string>
+    <string name="shortcut_scan">Scan Network</string>
+    <string name="shortcut_panel_long">Open 192.168.1.1 in the glass frame</string>
+    <string name="shortcut_scan_long">Find devices connected to the modem</string>
 </resources>

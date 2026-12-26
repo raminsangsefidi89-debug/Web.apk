@@ -50,6 +50,10 @@ abstract class Screen(context: Context) : FrameLayout(context) {
         scroller.addView(content)
     }
 
+    /** density helpers as members so nested lambdas can call them directly */
+    protected fun dp(v: Float): Int = context.dp(v)
+    protected fun dpf(v: Float): Float = context.dpf(v)
+
     protected fun launchJob(block: suspend CoroutineScope.() -> Unit) {
         jobs.add(uiScope.launch { block() })
     }
@@ -70,9 +74,9 @@ abstract class Screen(context: Context) : FrameLayout(context) {
         try {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText(label, value))
-            toast("کپی شد: $value")
+            toast("Copied: $value")
         } catch (_: Throwable) {
-            toast("کپی ممکن نشد")
+            toast("Could not copy")
         }
     }
 }
@@ -80,35 +84,59 @@ abstract class Screen(context: Context) : FrameLayout(context) {
 /** برگه‌ی پایین (bottom sheet) بدون نیاز به Material */
 object Sheets {
 
+    /**
+     * Glass bottom sheet. The window gets a solid dark scrim so nothing behind it
+     * (page, bottom bar, 3D view) stays visible or clickable through the sheet.
+     */
     fun show(context: Context, content: View): Dialog {
         val dialog = Dialog(context)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val root = FrameLayout(context)
-        root.setBackgroundColor(0x00000000)
+        root.setBackgroundColor(0xF205070A.toInt())
+
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GlassDrawable(context, 28f, Palette.ACCENT)
-            setPadding(context.dp(18f), context.dp(18f), context.dp(18f), context.dp(22f))
+            background = GlassDrawable(context, 26f, Palette.ACCENT)
+            setPadding(context.dp(18f), context.dp(16f), context.dp(18f), context.dp(20f))
         }
         card.addView(content)
+
         val lp = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
         lp.gravity = Gravity.BOTTOM
-        lp.setMargins(context.dp(10f), 0, context.dp(10f), context.dp(10f))
+        lp.setMargins(context.dp(10f), context.dp(40f), context.dp(10f), context.dp(104f))
         root.addView(card, lp)
+
+        val grabber = View(context).apply {
+            background = roundedBg(0x66FFFFFF, 2f)
+            layoutParams = FrameLayout.LayoutParams(context.dp(44f), context.dp(4f)).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                topMargin = context.dp(18f)
+            }
+        }
+        root.addView(grabber)
+
+        root.isClickable = true
         root.setOnClickListener { dialog.dismiss() }
         card.isClickable = true
+
         dialog.setContentView(root)
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0.55f)
-            attributes?.windowAnimations = android.R.style.Animation_Dialog
+            setDimAmount(0.25f)
+            attributes?.windowAnimations = 0
         }
         dialog.show()
+
+        // slide up entrance
+        card.translationY = context.dpf(80f)
+        card.alpha = 0f
+        card.animate().translationY(0f).alpha(1f).setDuration(240)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         return dialog
     }
 }

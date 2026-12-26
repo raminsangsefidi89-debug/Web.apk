@@ -147,7 +147,7 @@ object NetScan {
         }
         if (list.isEmpty()) {
             // آخرین تلاش: خود مودم
-            list.add(Device(net.gateway, arp[net.gateway] ?: "", "مودم", "D-Link", true, "arp"))
+            list.add(Device(net.gateway, arp[net.gateway] ?: "", "Modem", "D-Link", true, "arp"))
         }
         list.sortedBy { it.ip.split(".").last().toIntOrNull() ?: 0 }
     }

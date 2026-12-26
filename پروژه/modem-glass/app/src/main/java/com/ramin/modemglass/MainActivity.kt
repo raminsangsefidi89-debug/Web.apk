@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity() {
         R.drawable.ic_home, R.drawable.ic_devices, R.drawable.ic_tools,
         R.drawable.ic_router, R.drawable.ic_info
     )
-    private val navTitles = arrayOf("خانه", "دستگاه‌ها", "ابزارها", "مودم", "درباره")
+    private val navTitles = arrayOf("Home", "Devices", "Tools", "Panel", "About")
     private val navViews = ArrayList<LinearLayout>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
 
         val root = FrameLayout(this)
-        root.layoutDirection = LinearLayout.LAYOUT_DIRECTION_RTL
+        root.layoutDirection = LinearLayout.LAYOUT_DIRECTION_LTR
         root.setBackgroundColor(Palette.CANVAS)
         root.addView(
             AuroraView(this),
@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         container = FrameLayout(this)
-        container.layoutDirection = LinearLayout.LAYOUT_DIRECTION_RTL
+        container.layoutDirection = LinearLayout.LAYOUT_DIRECTION_LTR
         root.addView(
             container,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         navBar.gravity = Gravity.CENTER
         navBar.background = GlassDrawable(this, 28f, Palette.ACCENT)
         navBar.setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
-        navBar.layoutDirection = LinearLayout.LAYOUT_DIRECTION_RTL
+        navBar.layoutDirection = LinearLayout.LAYOUT_DIRECTION_LTR
         for (i in navIcons.indices) {
             val item = LinearLayout(this)
             item.orientation = LinearLayout.VERTICAL
@@ -167,7 +167,9 @@ class MainActivity : AppCompatActivity() {
         val s = screens[i] ?: return
         s.visibility = android.view.View.VISIBLE
         s.alpha = 0f
-        s.animate().alpha(1f).setDuration(220).start()
+        s.translationY = dp(14f).toFloat()
+        s.animate().alpha(1f).translationY(0f).setDuration(260)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         s.onShow()
         updateNav()
     }

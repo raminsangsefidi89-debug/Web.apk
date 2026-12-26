@@ -426,9 +426,9 @@ def project_hero():
         "مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N",
         "طراحی شیشه‌ای، چراغ‌های زنده، ورود خودکار به پنل",
     ], 17, INK2, 500, 30))
-    b.append(chip_row(1160, 330, ["Kotlin", "اندروید ۸+", "۲۳ قابلیت", "بدون تبلیغ"], ACC, 9, 34, 13))
+    b.append(chip_row(1160, 330, ["Kotlin", "اندروید ۸+", "۲۴ قابلیت", "بدون تبلیغ"], ACC, 9, 34, 13))
 
-    stats = [("۲۳", "قابلیت"), ("۱ مگابایت", "حجم APK"), ("۴٬۳۸۰", "رأس مدل سه‌بعدی")]
+    stats = [("۲۴", "قابلیت"), ("۱۴ مگابایت", "حجم APK"), ("۴٬۳۸۰", "رأس مدل سه‌بعدی")]
     x = 1160
     for i, (val, lab) in enumerate(stats):
         bx = x - 178
@@ -762,7 +762,7 @@ def main():
     hub_hero()
     divider()
     button(os.path.join(DOCS, "btn-universal.svg"), "دانلود آخرین نسخه",
-           "همهٔ گوشی‌ها", "۱ مگابایت", ACC, "download", "v1.1.0 · universal")
+           "همهٔ گوشی‌ها", "۱۴ مگابایت", ACC, "download", "v1.1.0 · universal")
     button(os.path.join(DOCS, "btn-arm64.svg"), "نسخهٔ ۶۴ بیتی",
            "اکثر گوشی‌های امروزی", "", ACC2, "download", "arm64-v8a")
     button(os.path.join(DOCS, "btn-arm32.svg"), "نسخهٔ ۳۲ بیتی",
@@ -775,10 +775,10 @@ def main():
     project_card(os.path.join(DOCS, "card-modem-glass.svg"),
                  "مودم من — Modem Glass",
                  "Android · Kotlin · v1.1.0",
-                 ["مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N",
-                  "طراحی Liquid Glass با چراغ‌های کهربایی زنده",
-                  "ورود خودکار به پنل، فهرست دستگاه‌ها و قطع دستگاه"],
-                 ["Kotlin", "۲۳ قابلیت", "۱ مگابایت", "اندروید ۸+"],
+                 ["نمای سه‌بعدی بزرگ با چرخش خودکار و چراغ زنده",
+                  "رابط انگلیسی، اسکنر MAC با دوربین و بکاپ واقعی",
+                  "ورود خودکار به پنل + اجرای اکشن‌های واقعی مودم"],
+                 ["Kotlin", "۲۴ قابلیت", "۱۴ مگابایت", "اندروید ۸+"],
                  image(MODEM, 68, 60, 400, 260, 24))
     project_card(os.path.join(DOCS, "card-car-sim.svg"),
                  "ماشین‌ساز ۳D",
@@ -804,6 +804,9 @@ def main():
     project_readme_assets.generate()
     import adb_readme_assets
     adb_readme_assets.generate()
+    # Modem Glass v1.1 uses the English LTR phone mockups in screens_en.py.
+    import screens_en
+    screens_en.main()
 
     if "--png" in sys.argv:
         out = sys.argv[sys.argv.index("--png") + 1]

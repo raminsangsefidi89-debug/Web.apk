@@ -290,13 +290,13 @@ object RouterApi {
         configure(Prefs.routerUrl)
         val h = harvest(deep)
         if (h.pagesOk == 0 || h.raw.isBlank()) {
-            return RouterStatus(reachable = false, loggedIn = false, message = "مودم در دسترس نیست")
+            return RouterStatus(reachable = false, loggedIn = false, message = "Modem is unreachable")
         }
         val loggedOut = looksLoggedOut(h.raw)
         val st = RouterStatus(
             reachable = true,
             loggedIn = !loggedOut,
-            message = if (loggedOut) "نیاز به ورود" else "متصل",
+            message = if (loggedOut) "Login required" else "Connected",
             model = Html.grab(h.text, "Model Name", "Product Page", "Device Model", "Model"),
             firmware = Html.grab(h.text, "Firmware Version", "Software Version", "Firmware"),
             wanIp = Html.grab(h.text, "WAN IP", "Public IP", "Internet IP", "IP Address (WAN)"),
@@ -347,49 +347,27 @@ object RouterApi {
     // --------------------------------------------------------------- actions
 
     /** تلاش برای بلاک کردن MAC در فیلتر MAC مودم */
-    suspend fun blockMac(mac: String): BlockResult {
-        val pages = listOf(
-            "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=advanced&var:page=fwmacfilter",
-            "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=advanced&var:page=adv_macfilter",
-            "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=firewall&var:page=fwmacfilter",
-            "/macfilter.html"
-        )
-        for (p in pages) {
-            val r = get(p, referer = true) ?: continue
-            if (r.first !in 200..399) continue
-            val form = Html.findForm(r.second, preferNames = listOf("mac")) ?: continue
-            val fields = HashMap<String, String>()
-            var touched = false
-            for (f in form.fields) {
-                val n = f.name.lowercase()
-                when {
-                    n.contains("mac") && (f.kind == Html.FieldKind.TEXT || f.kind == Html.FieldKind.HIDDEN) -> {
-                        fields[f.name] = mac
-                        touched = true
-                    }
-                    n.contains("name") || n.contains("comment") || n.contains("desc") -> {
-                        fields[f.name] = "ModemGlass"
-                    }
-                    n.contains("enable") || n.contains("active") || n.contains("apply") -> {
-                        fields[f.name] = "1"
-                    }
-                    else -> if (f.value.isNotEmpty()) fields[f.name] = f.value
-                }
-            }
-            if (!touched) continue
-            val action = if (form.action.startsWith("http")) form.action
-            else baseUrl + if (form.action.startsWith("/")) form.action else "/" + form.action
-            val body = FormBody.Builder().apply { fields.forEach { (k, v) -> add(k, v) } }.build()
-            val res = post(action, body) ?: continue
-            if (res.first in 200..399 && res.second.replace(":", "").contains(mac.replace(":", ""), true)) {
-                return BlockResult.SUCCESS
-            }
-            if (res.first in 200..399) return BlockResult.NEEDS_WEB_UI
-        }
-        return BlockResult.NEEDS_WEB_UI
-    }
-
     /** تلاش برای ری‌استارت مودم از طریق رابط وب */
+    /** اجرای یک فرم واقعی پنل (اکشن + فیلدها) بدون باز کردن مرورگر */
+    suspend fun submit(action: String, fields: Map<String, String>): Pair<Int, String>? =
+        withContext(Dispatchers.IO) {
+            val url = normalise(action)
+            val builder = FormBody.Builder()
+            fields.forEach { (k, v) -> builder.add(k, v) }
+            val b = Request.Builder()
+                .url(url)
+                .post(builder.build())
+                .header("User-Agent", UA)
+                .header("Accept-Language", "en-US,en;q=0.9")
+                .header("Referer", url)
+                .header("Origin", baseUrl)
+            withAuth(b)
+            exec(b.build())
+        }
+
+    suspend fun submitForm(path: String, body: RequestBody): Pair<Int, String>? =
+        post(path, body)
+
     suspend fun reboot(): Boolean {
         val bodies = listOf(
             "getpage=html/index.html&errorpage=html/main.html&var:menu=tools&var:page=reboot&obj-action=reboot",
