@@ -14,6 +14,8 @@
 
 #include "parcel_reader.h"
 #include "clipboard_service.h"
+#include "source_app.h"
+#include "text_transport.h"
 
 #include <algorithm>
 #include <atomic>
@@ -591,6 +593,103 @@ ClipboardReadResult ReadDeviceClipboard(const std::wstring& adb, const std::wstr
   return direct;
 }
 
+struct WindowsClipboardReadResult {
+  bool success = false;
+  bool hasText = false;
+  std::wstring text;
+};
+
+WindowsClipboardReadResult ReadWindowsClipboard() {
+  WindowsClipboardReadResult result;
+  if (!OpenClipboard(nullptr)) return result;
+  HANDLE handle = GetClipboardData(CF_UNICODETEXT);
+  if (handle) {
+    wchar_t* data = static_cast<wchar_t*>(GlobalLock(handle));
+    if (data) {
+      result.success = true;
+      result.hasText = true;
+      result.text = data;
+      GlobalUnlock(handle);
+    }
+  } else {
+    // The clipboard is open but contains no Unicode text (for example an
+    // image). This is a real clipboard state, but it is not syncable text.
+    result.success = true;
+  }
+  CloseClipboard();
+  return result;
+}
+
+bool WriteWithHelper(const std::wstring& adb, const std::wstring& serial,
+                     const std::wstring& text, std::wstring* error) {
+  if (text.empty()) {
+    *error = L"Empty text is not written to the Android clipboard.";
+    return false;
+  }
+  // Clip.java already supports writing through ClipboardManager.setPrimaryClip.
+  // Keep the direct ADB service fallback read-only; this is the helper path.
+  const std::wstring command = adb_clip_sync::MakeHelperWriteCommand(text);
+  const ProcessResult process = RunProcess(
+      adb, {L"-s", serial, L"shell", command}, 12000);
+  if (!process.started || process.timedOut || process.exitCode != 0 ||
+      !IsAdbStartupDiagnostic(process.error) || LooksLikeHelperError(process.output)) {
+    *error = L"The Android helper could not write the clipboard.";
+    if (!process.error.empty()) *error += L": " + Utf8ToWide(Trim(process.error));
+    else if (!process.output.empty()) *error += L": " + Utf8ToWide(Trim(process.output));
+    return false;
+  }
+  return true;
+}
+
+bool WriteDeviceClipboard(const std::wstring& adb, const std::wstring& serial,
+                          const std::wstring& text, bool installHelper,
+                          std::wstring* error) {
+  if (installHelper) {
+    std::wstring installError;
+    if (!InstallHelper(adb, serial, &installError)) {
+      *error = installError;
+      return false;
+    }
+  }
+  return WriteWithHelper(adb, serial, text, error);
+}
+
+std::wstring GetForegroundApp(const std::wstring& adb, const std::wstring& serial) {
+  const std::vector<std::vector<std::wstring>> commands = {
+      {L"dumpsys", L"activity", L"activities"},
+      {L"dumpsys", L"window", L"windows"},
+      {L"dumpsys", L"window"}};
+  for (const std::vector<std::wstring>& command : commands) {
+    std::vector<std::wstring> arguments = {L"-s", serial, L"shell"};
+    arguments.insert(arguments.end(), command.begin(), command.end());
+    const ProcessResult process = RunProcess(adb, arguments, 5000);
+    if (!process.started || process.timedOut || process.exitCode != 0) continue;
+    const std::string package = adb_clip_sync::ExtractForegroundPackage(process.output);
+    if (!package.empty()) return Utf8ToWide(package);
+  }
+  return L"Unknown app";
+}
+
+std::wstring GetWindowsForegroundAppName() {
+  const HWND foreground = GetForegroundWindow();
+  if (!foreground) return L"Windows";
+  DWORD processId = 0;
+  GetWindowThreadProcessId(foreground, &processId);
+  if (!processId) return L"Windows";
+  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
+  if (!process) return L"Windows";
+  wchar_t path[MAX_PATH] = {};
+  DWORD length = MAX_PATH;
+  const BOOL ok = QueryFullProcessImageNameW(process, 0, path, &length);
+  CloseHandle(process);
+  if (!ok || !length) return L"Windows";
+  const std::wstring fullPath(path, length);
+  const size_t slash = fullPath.find_last_of(L"\\/");
+  const std::wstring name = slash == std::wstring::npos
+      ? fullPath : fullPath.substr(slash + 1);
+  return name.empty() ? L"Windows" : name;
+}
+
 bool SetWindowsClipboard(const std::wstring& text) {
   // Prepare the new value before touching the existing clipboard. A failed
   // allocation or lock must not erase the user's current Windows clipboard.
@@ -712,6 +811,11 @@ bool SetAutoStart(bool enabled, std::wstring* error) {
   return ok;
 }
 
+struct CopyNotification {
+  std::wstring text;
+  std::wstring sourceApp;
+};
+
 struct SharedState {
   std::mutex mutex;
   std::condition_variable condition;
@@ -721,7 +825,11 @@ struct SharedState {
   Settings settings;
   std::vector<DeviceStatus> devices;
   std::vector<LogEntry> logs;
-  std::vector<std::wstring> copyNotifications;
+  std::vector<CopyNotification> copyNotifications;
+  std::wstring lastWindowsText;
+  bool hasLastWindowsText = false;
+  bool lastWindowsHasText = false;
+  bool windowsSyncRequested = false;
   std::wstring adbError;
 };
 
@@ -794,7 +902,13 @@ void RegisterTrayIcon(HWND window) {
   nid.uCallbackMessage = WM_TRAYICON;
   nid.hIcon = g_appIcon;
   CopyNotifyText(nid.szTip, sizeof(nid.szTip) / sizeof(nid.szTip[0]), kAppName);
-  g_trayIconAdded.store(Shell_NotifyIconW(NIM_ADD, &nid) != FALSE);
+  if (Shell_NotifyIconW(NIM_ADD, &nid)) {
+    nid.uVersion = NOTIFYICON_VERSION_4;
+    Shell_NotifyIconW(NIM_SETVERSION, &nid);
+    g_trayIconAdded.store(true);
+  } else {
+    g_trayIconAdded.store(false);
+  }
 }
 
 void RemoveTrayIcon() {
@@ -806,18 +920,108 @@ void RemoveTrayIcon() {
   Shell_NotifyIconW(NIM_DELETE, &nid);
 }
 
-void NotifyClipboardCopied(const std::wstring& serial) {
-  if (!g_trayIconAdded.load() || !g_window || g_closing.load()) return;
-  NOTIFYICONDATAW nid = {};
-  nid.cbSize = sizeof(nid);
-  nid.hWnd = g_window;
-  nid.uID = 1;
-  nid.uFlags = NIF_INFO;
-  nid.dwInfoFlags = NIIF_INFO;
-  CopyNotifyText(nid.szInfoTitle, sizeof(nid.szInfoTitle) / sizeof(nid.szInfoTitle[0]), kAppName);
-  CopyNotifyText(nid.szInfo, sizeof(nid.szInfo) / sizeof(nid.szInfo[0]),
-                 L"Clipboard copied from " + serial);
-  Shell_NotifyIconW(NIM_MODIFY, &nid);
+const wchar_t* const kNotificationWindowClass = L"ADBClipSyncNotificationWindow";
+HWND g_notificationWindow = nullptr;
+std::wstring g_notificationText;
+std::wstring g_notificationSource;
+
+void ApplyRoundedWindow(HWND window, int radius = 24) {
+  RECT rect = {};
+  if (!GetWindowRect(window, &rect)) return;
+  const int width = rect.right - rect.left;
+  const int height = rect.bottom - rect.top;
+  if (width <= 0 || height <= 0) return;
+  HRGN region = CreateRoundRectRgn(0, 0, width, height, radius, radius);
+  if (region && !SetWindowRgn(window, region, TRUE)) DeleteObject(region);
+}
+
+LRESULT CALLBACK NotificationWindowProc(HWND window, UINT message,
+                                        WPARAM wParam, LPARAM lParam) {
+  switch (message) {
+    case WM_ERASEBKGND:
+      return 1;
+    case WM_PAINT: {
+      PAINTSTRUCT paint = {};
+      HDC dc = BeginPaint(window, &paint);
+      RECT client = {};
+      GetClientRect(window, &client);
+      HBRUSH brush = CreateSolidBrush(kPanelColor);
+      HPEN pen = CreatePen(PS_SOLID, 1, RGB(100, 116, 139));
+      HGDIOBJ oldBrush = SelectObject(dc, brush);
+      HGDIOBJ oldPen = SelectObject(dc, pen);
+      RoundRect(dc, 0, 0, client.right, client.bottom, 28, 28);
+      SelectObject(dc, oldBrush);
+      SelectObject(dc, oldPen);
+      DeleteObject(brush);
+      DeleteObject(pen);
+
+      if (g_appIcon) DrawIconEx(dc, 16, 16, g_appIcon, 32, 32, 0, nullptr, DI_NORMAL);
+      SetBkMode(dc, TRANSPARENT);
+      SetTextColor(dc, kTextColor);
+      HFONT font = g_uiFont ? g_uiFont : static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+      HFONT oldFont = static_cast<HFONT>(SelectObject(dc, font));
+      RECT title = {60, 14, client.right - 16, 38};
+      DrawTextW(dc, g_notificationSource.c_str(), -1, &title,
+                DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+      SetTextColor(dc, kMutedTextColor);
+      RECT body = {60, 44, client.right - 16, client.bottom - 14};
+      DrawTextW(dc, g_notificationText.c_str(), -1, &body,
+                DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS | DT_NOPREFIX);
+      SelectObject(dc, oldFont);
+      EndPaint(window, &paint);
+      return 0;
+    }
+    case WM_TIMER:
+      if (wParam == 1) DestroyWindow(window);
+      return 0;
+    case WM_LBUTTONDOWN:
+      DestroyWindow(window);
+      return 0;
+    case WM_DESTROY:
+      if (g_notificationWindow == window) g_notificationWindow = nullptr;
+      return 0;
+  }
+  return DefWindowProcW(window, message, wParam, lParam);
+}
+
+ATOM RegisterNotificationWindowClass(HINSTANCE instance) {
+  WNDCLASSEXW windowClass = {};
+  windowClass.cbSize = sizeof(windowClass);
+  windowClass.lpfnWndProc = NotificationWindowProc;
+  windowClass.hInstance = instance;
+  windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
+  windowClass.lpszClassName = kNotificationWindowClass;
+  return RegisterClassExW(&windowClass);
+}
+
+void ShowGraphicalNotification(const std::wstring& text, const std::wstring& sourceApp) {
+  if (!g_window || g_closing.load()) return;
+  if (g_notificationWindow) {
+    DestroyWindow(g_notificationWindow);
+    g_notificationWindow = nullptr;
+  }
+  g_notificationText = text;
+  g_notificationSource = sourceApp.empty() ? L"Unknown app" : sourceApp;
+
+  const int width = 380;
+  const int height = 180;
+  RECT work = {};
+  if (!SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0)) {
+    work.right = GetSystemMetrics(SM_CXSCREEN);
+    work.bottom = GetSystemMetrics(SM_CYSCREEN);
+  }
+  const int x = std::max(0, static_cast<int>(work.right) - width - 20);
+  const int y = std::max(0, static_cast<int>(work.bottom) - height - 20);
+  HWND notification = CreateWindowExW(
+      WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+      kNotificationWindowClass, L"", WS_POPUP, x, y, width, height,
+      nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+  if (!notification) return;
+  g_notificationWindow = notification;
+  ApplyRoundedWindow(notification, 28);
+  SetTimer(notification, 1, 6000, nullptr);
+  ShowWindow(notification, SW_SHOWNOACTIVATE);
+  UpdateWindow(notification);
 }
 
 void InitializeTheme(HINSTANCE instance) {
@@ -862,9 +1066,14 @@ void DrawDarkButton(const DRAWITEMSTRUCT* item) {
   RECT rect = item->rcItem;
   const bool disabled = (item->itemState & ODS_DISABLED) != 0;
   const bool selected = (item->itemState & ODS_SELECTED) != 0;
-  FillRect(dc, &rect, selected ? g_editBrush : g_buttonBrush);
-  HBRUSH border = CreateSolidBrush(disabled ? kMutedTextColor : RGB(100, 116, 139));
-  FrameRect(dc, &rect, border);
+  HBRUSH fill = CreateSolidBrush(selected ? kEditColor : kButtonColor);
+  HPEN border = CreatePen(PS_SOLID, 1, disabled ? kMutedTextColor : RGB(100, 116, 139));
+  HGDIOBJ oldBrush = SelectObject(dc, fill);
+  HGDIOBJ oldPen = SelectObject(dc, border);
+  RoundRect(dc, rect.left, rect.top, rect.right, rect.bottom, 10, 10);
+  SelectObject(dc, oldBrush);
+  SelectObject(dc, oldPen);
+  DeleteObject(fill);
   DeleteObject(border);
 
   wchar_t text[256] = {};
@@ -908,6 +1117,15 @@ void RequestScan() {
   g_state.condition.notify_one();
 }
 
+void RequestWindowsSync() {
+  {
+    std::lock_guard<std::mutex> lock(g_state.mutex);
+    g_state.windowsSyncRequested = true;
+    g_state.scanRequested = true;
+  }
+  g_state.condition.notify_one();
+}
+
 void SetMonitoring(bool running) {
   {
     std::lock_guard<std::mutex> lock(g_state.mutex);
@@ -931,6 +1149,8 @@ void WorkerMain() {
     }
     g_state.scanRequested = false;
     const Settings settings = g_state.settings;
+    const bool windowsSyncRequested = g_state.windowsSyncRequested;
+    g_state.windowsSyncRequested = false;
     lock.unlock();
 
     std::wstring adbError;
@@ -977,6 +1197,28 @@ void WorkerMain() {
         }
         PostRefresh();
 
+        // Read the Windows side without modifying it. A text/format change on
+        // Windows is handled before Android -> Windows copying in this pass.
+        const WindowsClipboardReadResult windowsRead = ReadWindowsClipboard();
+        std::wstring windowsText;
+        bool windowsHasText = false;
+        if (windowsRead.success && windowsRead.hasText) {
+          windowsText = windowsRead.text;
+          windowsHasText = true;
+        }
+        bool windowsChanged = false;
+        {
+          std::lock_guard<std::mutex> stateLock(g_state.mutex);
+          windowsChanged = windowsRead.success &&
+              (windowsSyncRequested ||
+               (g_state.hasLastWindowsText &&
+                (windowsHasText != g_state.lastWindowsHasText ||
+                 windowsText != g_state.lastWindowsText)));
+        }
+        bool windowsBaselineValid = windowsRead.success;
+        bool windowsPushSucceeded = false;
+        std::wstring windowsPushText;
+
         for (size_t i = 0; i < connected.size(); ++i) {
           if (g_closing.load()) break;
           const Device& device = connected[i];
@@ -986,52 +1228,128 @@ void WorkerMain() {
           const bool retryHelper = settings.installHelper &&
               (isNew || (old != previous.end() &&
                          (old->second.state == L"Blocked / error" || old->second.helperFailed)));
-          const int sdk = GetSdkVersion(adb, device.serial);
-          status.sdk = sdk;
+          status.sdk = GetSdkVersion(adb, device.serial);
           std::wstring helperError;
           ClipboardReadResult read = ReadDeviceClipboard(adb, device.serial,
                                                           retryHelper, &helperError);
           status.helperFailed = read.helperFailed;
-          if (read.success) {
-            status.detail = read.empty ? L"Empty clipboard" : L"Read successfully";
-            if (read.empty) {
-              status.state = L"Online";
-              // Remember the transition so text copied again after an empty
-              // clip is recognized as new. Never clear the Windows clipboard.
-              status.lastReadEmpty = true;
-            } else if (isNew || !status.hasLastText || status.lastText != read.text ||
-                       status.lastReadEmpty) {
-              if (SetWindowsClipboard(read.text)) {
-                status.lastText = read.text;
+
+          if (windowsChanged) {
+            // The latest Windows clipboard state wins this pass. In particular,
+            // clearing or replacing it with a non-text clip must not be
+            // undone by an old Android value.
+            if (windowsHasText && !windowsText.empty()) {
+              std::wstring writeError;
+              if (WriteDeviceClipboard(adb, device.serial, windowsText,
+                                       retryHelper, &writeError)) {
+                status.lastText = windowsText;
                 status.hasLastText = true;
                 status.lastReadEmpty = false;
-                status.state = L"Copied to Windows";
-                status.detail = L"Clipboard updated";
-                {
-                  std::lock_guard<std::mutex> stateLock(g_state.mutex);
-                  AddLogLocked(L"Copied clipboard from " + device.serial + L" to Windows.");
-                  // Queue the alert for the UI thread. It is added only after
-                  // SetWindowsClipboard has succeeded with non-empty text.
-                  g_state.copyNotifications.push_back(device.serial);
-                }
+                status.state = L"Synced to Android";
+                status.detail = L"Clipboard updated from Windows";
+                windowsPushSucceeded = true;
+                windowsPushText = windowsText;
               } else {
-                status.state = L"Clipboard error";
-                status.detail = L"Windows rejected the clipboard.";
-                status.hasLastText = false;
+                status.state = L"Sync error";
+                status.detail = writeError;
+                if (read.success) {
+                  // Keep the observed Android value as the baseline so an old
+                  // value is not immediately copied back after a failed push.
+                  status.lastText = read.text;
+                  status.hasLastText = true;
+                  status.lastReadEmpty = read.empty;
+                }
+                std::lock_guard<std::mutex> stateLock(g_state.mutex);
+                AddLogLocked(device.serial + L": " + writeError);
               }
-            } else {
-              status.state = L"Online";
+            } else if (read.success) {
               status.lastText = read.text;
               status.hasLastText = true;
-              status.lastReadEmpty = false;
+              status.lastReadEmpty = read.empty;
+              status.state = L"Online";
+              status.detail = read.empty ? L"Empty clipboard" : L"Read successfully";
+            } else {
+              status.state = L"Blocked / error";
+              status.detail = read.error.empty() ? L"Clipboard access failed" : read.error;
+              std::lock_guard<std::mutex> stateLock(g_state.mutex);
+              AddLogLocked(device.serial + L": " + status.detail);
             }
-          } else {
+          } else if (!read.success) {
             status.state = L"Blocked / error";
             status.detail = read.error.empty() ? L"Clipboard access failed" : read.error;
             // A failed read says nothing about the last known clip. Keep that
             // value so a transient error cannot make stale text look new.
             std::lock_guard<std::mutex> stateLock(g_state.mutex);
             AddLogLocked(device.serial + L": " + status.detail);
+          } else {
+            const bool androidChanged = isNew || !status.hasLastText ||
+                status.lastText != read.text || status.lastReadEmpty;
+            if (read.empty) {
+              status.state = L"Online";
+              status.detail = L"Empty clipboard";
+              status.lastText = read.text;
+              status.hasLastText = true;
+              status.lastReadEmpty = true;
+              // On the first sight of a device, an empty Android clipboard can
+              // be initialized from Windows without overwriting a non-empty
+              // Android clip. Later empty reads never erase Windows.
+              if (isNew && windowsHasText && !windowsText.empty()) {
+                std::wstring writeError;
+                if (WriteDeviceClipboard(adb, device.serial, windowsText,
+                                         retryHelper, &writeError)) {
+                  status.lastText = windowsText;
+                  status.hasLastText = true;
+                  status.lastReadEmpty = false;
+                  status.state = L"Synced to Android";
+                  status.detail = L"Clipboard updated from Windows";
+                  windowsPushSucceeded = true;
+                  windowsPushText = windowsText;
+                } else {
+                  status.state = L"Sync error";
+                  status.detail = writeError;
+                  std::lock_guard<std::mutex> stateLock(g_state.mutex);
+                  AddLogLocked(device.serial + L": " + writeError);
+                }
+              }
+            } else if (androidChanged) {
+              if (windowsHasText && read.text == windowsText) {
+                status.state = L"Online";
+                status.detail = L"Read successfully";
+                status.lastText = read.text;
+                status.hasLastText = true;
+                status.lastReadEmpty = false;
+              } else if (SetWindowsClipboard(read.text)) {
+                // Android does not expose a reliable clipboard-owner API. Use
+                // the foreground package as a best-effort source label.
+                const std::wstring sourceApp = GetForegroundApp(adb, device.serial);
+                windowsText = read.text;
+                windowsHasText = true;
+                windowsBaselineValid = true;
+                status.lastText = read.text;
+                status.hasLastText = true;
+                status.lastReadEmpty = false;
+                status.state = L"Copied to Windows";
+                status.detail = L"Clipboard updated";
+                std::lock_guard<std::mutex> stateLock(g_state.mutex);
+                AddLogLocked(L"Copied clipboard from " + device.serial + L" to Windows.");
+                g_state.copyNotifications.push_back({read.text, sourceApp});
+                g_state.lastWindowsText = windowsText;
+                g_state.hasLastWindowsText = true;
+                g_state.lastWindowsHasText = true;
+              } else {
+                status.state = L"Clipboard error";
+                status.detail = L"Windows rejected the clipboard.";
+                status.hasLastText = false;
+                std::lock_guard<std::mutex> stateLock(g_state.mutex);
+                AddLogLocked(device.serial + L": Windows rejected the clipboard.");
+              }
+            } else {
+              status.state = L"Online";
+              status.detail = L"Read successfully";
+              status.lastText = read.text;
+              status.hasLastText = true;
+              status.lastReadEmpty = false;
+            }
           }
           nextDevices[i] = status;
           {
@@ -1039,6 +1357,19 @@ void WorkerMain() {
             g_state.devices = nextDevices;
           }
           PostRefresh();
+        }
+
+        if (windowsPushSucceeded) {
+          const std::wstring windowsSource = GetWindowsForegroundAppName();
+          std::lock_guard<std::mutex> stateLock(g_state.mutex);
+          AddLogLocked(L"Copied clipboard from Windows to Android.");
+          g_state.copyNotifications.push_back({windowsPushText, windowsSource});
+        }
+        if (windowsBaselineValid) {
+          std::lock_guard<std::mutex> stateLock(g_state.mutex);
+          g_state.lastWindowsText = windowsText;
+          g_state.hasLastWindowsText = true;
+          g_state.lastWindowsHasText = windowsHasText;
         }
       }
     }
@@ -1059,7 +1390,7 @@ void RefreshWindow() {
   if (!g_window) return;
   std::vector<DeviceStatus> devices;
   std::vector<LogEntry> logs;
-  std::vector<std::wstring> copyNotifications;
+  std::vector<CopyNotification> copyNotifications;
   std::wstring adbError;
   bool running = false;
   {
@@ -1112,9 +1443,11 @@ void RefreshWindow() {
   SetWindowTextW(toggle, running ? L"Stop" : L"Start");
   InvalidateRect(toggle, nullptr, TRUE);
 
-  // Shell notifications are issued from the UI thread, after the successful
+  // Custom notifications are issued from the UI thread, after the successful
   // clipboard update has been recorded by the worker.
-  for (const std::wstring& serial : copyNotifications) NotifyClipboardCopied(serial);
+  for (const CopyNotification& notification : copyNotifications) {
+    ShowGraphicalNotification(notification.text, notification.sourceApp);
+  }
 }
 
 INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -1124,6 +1457,7 @@ INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LP
   switch (message) {
     case WM_INITDIALOG: {
       ApplyDialogTheme(dialog);
+      ApplyRoundedWindow(dialog);
       SendMessageW(dialog, DM_SETDEFID, IDOK, 0);
       if (g_appIcon) {
         SendMessageW(dialog, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_appIcon));
@@ -1136,6 +1470,9 @@ INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LP
       CheckDlgButton(dialog, 204, settings.installHelper ? BST_CHECKED : BST_UNCHECKED);
       return TRUE;
     }
+    case WM_SIZE:
+      ApplyRoundedWindow(dialog);
+      return 0;
     case WM_DRAWITEM: {
       const DRAWITEMSTRUCT* item = reinterpret_cast<DRAWITEMSTRUCT*>(lParam);
       if (item && item->CtlType == ODT_BUTTON) {
@@ -1244,6 +1581,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       g_window = window;
       RegisterTrayIcon(window);
       CreateControls(window);
+      ApplyRoundedWindow(window);
       InitCommonControls();
       std::wstring setupError;
       if (EnsureEmbeddedFiles(&setupError)) {
@@ -1284,8 +1622,8 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
           SetMonitoring(!running);
           return 0;
         }
-        case 106:  // Sync now
-          RequestScan();
+        case 106:  // Sync now: push the current Windows clip to connected phones.
+          RequestWindowsSync();
           return 0;
         case 107:  // Settings
           DialogBoxParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(200), window,
@@ -1302,6 +1640,9 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case WM_SCAN_NOW:
       RequestScan();
       return 0;
+    case WM_SIZE:
+      ApplyRoundedWindow(window);
+      return 0;
     case WM_DRAWITEM: {
       const DRAWITEMSTRUCT* item = reinterpret_cast<DRAWITEMSTRUCT*>(lParam);
       if (item && item->CtlType == ODT_BUTTON) {
@@ -1314,7 +1655,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       if (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE) RequestScan();
       return 0;
     case WM_TRAYICON:
-      if (lParam == WM_LBUTTONDBLCLK) {
+      if (static_cast<UINT>(lParam & 0xFFFF) == WM_LBUTTONDBLCLK) {
         ShowWindow(window, SW_RESTORE);
         SetForegroundWindow(window);
       }
@@ -1334,6 +1675,10 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       return 0;
     case WM_DESTROY:
       RemoveTrayIcon();
+      if (g_notificationWindow) {
+        DestroyWindow(g_notificationWindow);
+        g_notificationWindow = nullptr;
+      }
       PostQuitMessage(0);
       return 0;
   }
@@ -1363,8 +1708,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
   controls.dwICC = ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES;
   InitCommonControlsEx(&controls);
   InitializeTheme(instance);
+  RegisterNotificationWindowClass(instance);
   RegisterAppWindowClass(instance);
-  HWND window = CreateWindowExW(0, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW,
+  HWND window = CreateWindowExW(WS_EX_APPWINDOW, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW,
                                 CW_USEDEFAULT, CW_USEDEFAULT, 800, 560, nullptr, nullptr,
                                 instance, nullptr);
   if (!window) {
@@ -1373,6 +1719,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
     CoUninitialize();
     return 1;
   }
+  ApplyRoundedWindow(window);
   ShowWindow(window, showCommand);
   UpdateWindow(window);
   MSG message = {};

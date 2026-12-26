@@ -1,5 +1,7 @@
 #include "../src/parcel_reader.h"
 #include "../src/clipboard_service.h"
+#include "../src/source_app.h"
+#include "../src/text_transport.h"
 
 #include <cassert>
 #include <cstdio>
@@ -165,10 +167,35 @@ static void CheckServiceCalls() {
   assert(MakeClipboardServiceCall(0).empty());
 }
 
+static void CheckSourceAndTransport() {
+  using adb_clip_sync::ExtractForegroundPackage;
+  using adb_clip_sync::MakeHelperWriteCommand;
+  using adb_clip_sync::ShellSingleQuote;
+
+  assert(ExtractForegroundPackage(
+             "mResumedActivity: ActivityRecord{abc u0 com.example.app/.Main}\n") ==
+         "com.example.app");
+  assert(ExtractForegroundPackage(
+             "topResumedActivity=ActivityRecord{abc u0 org.example/.Main}\n") ==
+         "org.example");
+  assert(ExtractForegroundPackage(
+             "mCurrentFocus=Window{abc u0 com.example.app/com.example.app.Main}\n") ==
+         "com.example.app");
+  assert(ExtractForegroundPackage("mResumedActivity: null\n").empty());
+  assert(ExtractForegroundPackage("no activity here\n").empty());
+
+  assert(ShellSingleQuote(L"hello world") == L"'hello world'");
+  assert(ShellSingleQuote(L"a'b") == L"'a'\\''b'");
+  assert(ShellSingleQuote(L"line1\nline2") == L"'line1\nline2'");
+  assert(MakeHelperWriteCommand(L"hello") ==
+         L"/data/local/tmp/adb_clip_sync 'hello'");
+}
+
 int main() {
   CheckServiceCalls();
   CheckText(9);
   CheckText(14);
+  CheckSourceAndTransport();
 
   std::vector<uint8_t> empty = {0, 0, 0, 0, 0, 0, 0, 0};
   auto emptyResult = ParseClipboardResponse(empty, 14);
@@ -201,6 +228,6 @@ int main() {
   assert(singleLine.size() == 8);
   assert(ParseClipboardResponse(singleLine, 14).success);
 
-  std::cout << "parcel reader tests passed\n";
+  std::cout << "parcel reader and source/transport tests passed\n";
   return 0;
 }
