@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    name: Build Release APK (5 outputs)
+    name: Build Modem Glass APK (5 outputs)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -56,9 +56,37 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleRelease --stacktrace 2>&1 | tee build.log || {
-            python3 -c 'import re; s=open("build.log", errors="replace").read(); m=re.search(r"FAILURE: Build failed.*?(?=\n\* Try:|\n\* Exception is:|\Z)", s, re.S); print("::error::" + ("\n".join(x for x in s.splitlines() if re.search(r"(^e: |^e: file:| error:|^\* What went wrong:)", x)) + "\n" + (m.group(0) if m else s[-3000:])).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:12000])'
+            python3 -c 'import re; s=open("build.log", errors="replace").read(); m=re.search(r"FAILURE: Build failed.*?(?=\n\* Try:|\n\* Exception is:|\Z)", s, re.S); print("::error::" + ("\n".join(x for x in s.splitlines() if re.search(r"(^e: |^e: file:| error:|^\* What went wrong:)", x)) + "\n" + (m.group(0) if m else s[-3000:])).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:60000])'
             exit 1
           }
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Export APK to apk-export branch (انتقال فایل خروجی)
+        if: success()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          OUT="$GITHUB_WORKSPACE/app/build/outputs/apk/release"
+          mkdir -p /tmp/export && cd /tmp/export
+          cp "$OUT/app-universal-release.apk" ModemGlass-universal.apk
+          cp "$OUT/app-arm64-v8a-release.apk" ModemGlass-arm64.apk
+          cp "$OUT/app-armeabi-v7a-release.apk" ModemGlass-arm32.apk
+          sha256sum ./*.apk > SHA256SUMS.txt
+          printf 'build=%s\nref=%s\nsha=%s\n' "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA" > BUILD.txt
+          git init -q -b apk-export
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "APK build $GITHUB_RUN_ID from $GITHUB_REF_NAME"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/apk-export
 
       - name: List APKs
         run: |
@@ -69,16 +97,30 @@ jobs:
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ArenaWeb-APK-${{ github.run_id }}
+          name: ModemGlass-APK-${{ github.run_id }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish Release (فقط روی تگ‌ها)
+      - name: Publish Release (تگ‌ها)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/release/*.apk
           generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish rolling release (شاخه arena/*)
+        if: startsWith(github.ref, 'refs/heads/arena/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: modemglass-latest
+          name: مودم من — آخرین بیلد
+          body: |
+            آخرین APK ساخته‌شده از شاخه‌ی ${{ github.ref_name }}
+            کامیت: ${{ github.sha }}
+          files: app/build/outputs/apk/release/*.apk
+          prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

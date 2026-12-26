@@ -1,0 +1,102 @@
+package com.ramin.modemglass.data
+
+import android.content.Context
+import com.ramin.modemglass.App
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+
+/** وضعیت مشترک برنامه بین صفحه‌ها */
+object Repo {
+
+    val status = MutableStateFlow(RouterStatus())
+    val devices = MutableStateFlow<List<Device>>(emptyList())
+    val scanning = MutableStateFlow(false)
+    val scanProgress = MutableStateFlow(0f)
+    val refreshing = MutableStateFlow(false)
+    val lastRefresh = MutableStateFlow(0L)
+    val message = MutableStateFlow("")
+
+    fun init(context: Context) {
+        RouterApi.configure(Prefs.routerUrl)
+    }
+
+    /** خواندن سریع وضعیت + دستگاه‌ها از پنل مودم */
+    suspend fun quickRefresh(deep: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        refreshing.value = true
+        try {
+            RouterApi.configure(Prefs.routerUrl)
+            var st = RouterApi.status(deep)
+            if (st.reachable && !st.loggedIn && Prefs.autoLogin) {
+                if (RouterApi.login()) {
+                    st = RouterApi.status(deep)
+                }
+            }
+            status.value = st
+            if (st.reachable && st.loggedIn) {
+                val list = RouterApi.devices()
+                if (list.isNotEmpty()) merge(list)
+            }
+            lastRefresh.value = System.currentTimeMillis()
+            message.value = when {
+                !st.reachable -> "مودم در دسترس نیست — اتصال وای‌فای را بررسی کنید"
+                !st.loggedIn -> "ورود خودکار انجام نشد؛ در تنظیمات رمز را بررسی کنید"
+                else -> ""
+            }
+            st.reachable
+        } catch (t: Throwable) {
+            message.value = "خطا: " + (t.message ?: "نامشخص")
+            false
+        } finally {
+            refreshing.value = false
+        }
+    }
+
+    /** اسکن کامل شبکه محلی (ping/tcp sweep + جدول ARP) */
+    suspend fun deepScan(): Int {
+        scanning.value = true
+        scanProgress.value = 0f
+        try {
+            val net = NetScan.currentNet(App.instance) ?: return 0
+            val found = NetScan.sweep(net) { p -> scanProgress.value = p }
+            merge(found)
+            Prefs.lastScanAt = System.currentTimeMillis()
+            return found.size
+        } catch (t: Throwable) {
+            message.value = "اسکن ناموفق: " + (t.message ?: "")
+            return 0
+        } finally {
+            scanning.value = false
+            scanProgress.value = 0f
+        }
+    }
+
+    /** ادغام نتایج مودم و اسکن محلی (بدون تکرار) */
+    fun merge(incoming: List<Device>) {
+        val map = LinkedHashMap<String, Device>()
+        for (d in devices.value) {
+            map[key(d)] = d
+        }
+        for (d in incoming) {
+            val k = key(d)
+            val old = map[k]
+            map[k] = if (old == null) {
+                d
+            } else {
+                d.copy(
+                    name = d.name.ifEmpty { old.name },
+                    vendor = d.vendor.ifEmpty { old.vendor },
+                    mac = d.mac.ifEmpty { old.mac }
+                )
+            }
+        }
+        devices.value = map.values.sortedBy { ipNum(it.ip) }
+    }
+
+    private fun key(d: Device): String = if (d.mac.isNotEmpty()) d.mac else d.ip
+
+    fun ipNum(ip: String): Int =
+        ip.split(".").fold(0) { acc, s -> acc * 256 + (s.toIntOrNull() ?: 0) }
+
+    fun count(): Int = devices.value.count { it.online }
+}

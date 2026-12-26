@@ -4,16 +4,16 @@ plugins {
 }
 
 android {
-    namespace = "com.ramin.arenaweb"
+    namespace = "com.ramin.modemglass"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.ramin.arenaweb"
+        applicationId = "com.ramin.modemglass"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
-
+        resourceConfigurations += listOf("fa", "en")
     }
 
     splits {
@@ -95,8 +95,10 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.webkit)
-    implementation(libs.androidx.splashscreen)
-    implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.browser)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
+    implementation(libs.work.runtime)
+    implementation(libs.zxing.core)
 }

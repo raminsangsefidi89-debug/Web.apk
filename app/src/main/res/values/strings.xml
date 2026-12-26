@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Arena Web</string>
-    <string name="home_url">https://arena.ai</string>
-    <string name="offline_title">اتصال اینترنت برقرار نیست</string>
-    <string name="offline_message">لطفاً اتصال خود را بررسی کنید و دوباره تلاش کنید.</string>
-    <string name="retry">تلاش مجدد</string>
-    <string name="popup_title">ورود</string>
+    <string name="app_name">مودم من</string>
+    <string name="app_name_en">Modem Glass</string>
+    <string name="tile_label">پنل مودم</string>
+    <string name="shortcut_panel">پنل مودم</string>
+    <string name="shortcut_scan">اسکن شبکه</string>
+    <string name="shortcut_panel_long">باز کردن 192.168.1.1 در قاب شیشه‌ای</string>
+    <string name="shortcut_scan_long">پیدا کردن دستگاه‌های متصل</string>
 </resources>

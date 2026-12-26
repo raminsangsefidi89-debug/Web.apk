@@ -1,0 +1,123 @@
+package com.ramin.modemglass.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * تنظیمات برنامه. رمز پنل مودم با کلید سخت‌افزاری AndroidKeyStore رمزنگاری می‌شود
+ * (AES/GCM) و به صورت Base64 در SharedPreferences ذخیره می‌شود.
+ */
+object Prefs {
+    private const val FILE = "modem_glass_prefs"
+    private var sp: SharedPreferences? = null
+
+    fun init(c: Context) {
+        if (sp == null) sp = c.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    }
+
+    private fun s(): SharedPreferences =
+        sp ?: throw IllegalStateException("Prefs.init() not called")
+
+    var routerUrl: String
+        get() = s().getString("router_url", DEFAULT_URL) ?: DEFAULT_URL
+        set(v) = s().edit().putString("router_url", v.trim().ifEmpty { DEFAULT_URL }).apply()
+
+    var username: String
+        get() = s().getString("username", "admin") ?: "admin"
+        set(v) = s().edit().putString("username", v).apply()
+
+    var password: String
+        get() = Sec.decrypt(s().getString("password_enc", null)) ?: "admin"
+        set(v) = s().edit().putString("password_enc", Sec.encrypt(v)).apply()
+
+    var autoLogin: Boolean
+        get() = s().getBoolean("auto_login", true)
+        set(v) = s().edit().putBoolean("auto_login", v).apply()
+
+    var notifications: Boolean
+        get() = s().getBoolean("notifications", true)
+        set(v) = s().edit().putBoolean("notifications", v).apply()
+
+    var wifiSsid: String
+        get() = s().getString("ssid", "") ?: ""
+        set(v) = s().edit().putString("ssid", v).apply()
+
+    var wifiPass: String
+        get() = Sec.decrypt(s().getString("wifi_enc", null)) ?: ""
+        set(v) = s().edit().putString("wifi_enc", Sec.encrypt(v)).apply()
+
+    var knownMacs: Set<String>
+        get() = s().getStringSet("known_macs", emptySet()) ?: emptySet()
+        set(v) = s().edit().putStringSet("known_macs", v).apply()
+
+    var lastScanAt: Long
+        get() = s().getLong("last_scan", 0L)
+        set(v) = s().edit().putLong("last_scan", v).apply()
+
+    const val DEFAULT_URL = "http://192.168.1.1"
+}
+
+internal object Sec {
+    private const val ALIAS = "modem_glass_vault"
+    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+
+    private fun key(): SecretKey? = try {
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val existing = ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry
+        if (existing != null) {
+            existing.secretKey
+        } else {
+            val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            gen.init(
+                KeyGenParameterSpec.Builder(
+                    ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build()
+            )
+            gen.generateKey()
+        }
+    } catch (t: Throwable) {
+        null
+    }
+
+    fun encrypt(plain: String): String? {
+        return try {
+            val k = key() ?: return null
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, k)
+            val out = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val iv = cipher.iv
+            Base64.encodeToString(iv + out, Base64.NO_WRAP)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    fun decrypt(encoded: String?): String? {
+        if (encoded.isNullOrEmpty()) return null
+        return try {
+            val k = key() ?: return null
+            val raw = Base64.decode(encoded, Base64.NO_WRAP)
+            if (raw.size < 14) return null
+            val iv = raw.copyOfRange(0, 12)
+            val body = raw.copyOfRange(12, raw.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, iv))
+            String(cipher.doFinal(body), Charsets.UTF_8)
+        } catch (t: Throwable) {
+            null
+        }
+    }
+}

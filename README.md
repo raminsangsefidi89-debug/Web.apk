@@ -1,91 +1,152 @@
-# Arena Web — WebView حرفه‌ای به arena.ai
+<div dir="rtl">
 
-اپ سبک Kotlin با WebView سریع، آیکون **R سه‌بعدی طلایی** و انیمیشن **Ramin**.
-بیلد خودکار APK امضاشده با GitHub Actions.
+# مودم من — Modem Glass
 
-## ✨ ویژگی‌ها
+اپلیکیشن اندروید برای **مدیریت و نمایش گرافیکی مودم D-Link DSL-2640U/N** با طراحی **شیشه‌ای (Liquid Glass)**،
+**نمای سه‌بعدی چرخان** خودِ مودم و مجموعه‌ای از ابزارهای شبکه.
 
-- **سرعت بالا:** `HARDWARE` layer، `DOMStorage`، کش `LOAD_DEFAULT`، `preconnect` به `arena.ai` همزمان با انیمیشن، `blockNetworkImage` تا پایان لود اولیه
-- **حجم کم:** فقط `androidx.webkit` + `core-splashscreen` (+ `swiperefreshlayout` و `browser` برای Custom Tab) — بدون Lottie و بدون کتابخانه اضافه
-- **R8 + shrinkResources** فعال در Release
-- **انیمیشن Ramin (~۱٫۴ ثانیه):** Splash API اندروید ۱۲ + Canvas با fade/slide حروف، درخشش طلایی و fade-out — با `onPageFinished` فوراً قطع می‌شود
-- **آیکون R طلایی:** Adaptive Icon با پس‌زمینه تیره گرادیانی؛ R فقط داخل ناحیه امن مرکزی **۶۶dp از ۱۰۸dp** تا بریده نشود + Monochrome برای اندروید ۱۳+
-- **۵ خروجی APK:** `arm64-v8a`، `armeabi-v7a`، `x86_64`، `x86` و `universal` — همه در یک `assembleRelease`
-- **Pull-to-Refresh** + نوار پیشرفت باریک طلایی
-- **صفحه آفلاین** زیبا با دکمه تلاش مجدد
-- **دکمه برگشت درست**، آپلود فایل و دوربین، باز شدن لینک‌های بیرونی در Custom Tab
-- **تم تیره** هماهنگ با سایت + نوار وضعیت شفاف (edge-to-edge)
-- **ذخیره آخرین صفحه** و باز شدن مستقیم روی همان
+ساخته‌شده با **Kotlin** — بدون WebView برای رابط کاربری، بدون کتابخانه‌ی گرافیکی سنگین، حجم کم و اجرای سریع.
 
-## 🔐 لاگین گوگل — راه ۱ + راه ۲
+![نمای سه‌بعدی مودم](docs/3d-preview.png)
 
-گوگل داخل WebView را با `disallowed_useragent` بلاک می‌کند. هر دو راه پیاده شده:
+---
 
-**راه ۱ (اصلی):** حذف نشانه‌های WebView از User-Agent (`; wv` و `Version/...`) + پاپ‌آپ `onCreateWindow` با WebView دوم داخل Dialog و کوکی مشترک (`setAcceptThirdPartyCookies`).
+## ✨ قابلیت‌ها
 
-**راه ۲ (پشتیبان):** لینک‌های `accounts.google.com` در **Chrome Custom Tab** باز می‌شوند (روش رسمی و پایدار). این روش نیز انتقال خودکار نشست مرورگر به WebView را تضمین نمی‌کند؛ عملکرد ورود باید روی دستگاه آزمایش شود.
-
-> نکته: ممکن است چالش Cloudflare در WebView گیر کند؛ User-Agent مثل کروم موبایل تنظیم شده تا ریسک کمتر شود.
-
-## 🚀 بیلد با GitHub Actions
-
-هر push به `main` یا `arena/*` و هر تگ `v*` یک بیلد می‌سازد:
-
-1. **JDK 17** + `gradle/actions/setup-gradle` با کش فعال
-2. `gradle assembleRelease` → ۵ فایل APK در `app/build/outputs/apk/release/`
-3. آپلود با `upload-artifact` (Artifacts)
-4. روی تگ‌ها (`v1.0.0` و...) انتشار در **Releases**
-
-### تنظیم امضای Release (اختیاری ولی توصیه‌شده)
-
-اگر Secrets تنظیم نشود، بیلد با debug keystore موقت انجام می‌شود (فقط برای تست). کلید هر اجرای CI ممکن است متفاوت باشد؛ بنابراین نسخه‌های آزمایشی لزوماً روی نسخه قبلی نصب یا به‌روزرسانی نمی‌شوند. برای انتشار پایدار از کلید ثابت خودتان استفاده کنید. برای امضای واقعی:
-
-```bash
-# ۱) ساخت keystore (یک بار، روی سیستم خودتان)
-keytool -genkeypair -v -keystore release.keystore -alias arena -keyalg RSA -keysize 2048 -validity 10000
-
-# ۲) تبدیل به base64
-base64 -w 0 release.keystore > keystore.b64   # macOS: base64 -i release.keystore | tr -d '\n' > keystore.b64
-```
-
-در GitHub: **Settings → Secrets and variables → Actions → New repository secret** و این ۴ secret را بسازید:
-
-| Secret | مقدار |
+| # | قابلیت |
 |---|---|
-| `KEYSTORE_BASE64` | محتوای `keystore.b64` |
-| `KEYSTORE_PASSWORD` | رمز keystore |
-| `KEY_ALIAS` | مثلاً `arena` |
-| `KEY_PASSWORD` | رمز کلید |
+| ۱ | نمای سه‌بعدی چرخان مودم (مش واقعی مدل GLB، بهینه‌شده برای موبایل) |
+| ۲ | چراغ‌های کهربایی زنده روی مدل؛ وضعیت Power / DSL / Internet / WLAN / Status |
+| ۳ | چرخش با کشیدن انگشت، پینچ برای زوم، چرخش خودکار و بازنشانی با دوبار لمس |
+| ۴ | **ورود خودکار** به پنل مودم (`admin / admin` پیش‌فرض یا رمز ذخیره‌شده) |
+| ۵ | باز شدن `http://192.168.1.1` داخل همین برنامه با قاب شیشه‌ای |
+| ۶ | پر کردن خودکار فرم لاگین مودم با جاوااسکریپت + پشتیبانی از HTTP Basic Auth |
+| ۷ | فهرست **دستگاه‌های متصل** از جدول DHCP پنل مودم |
+| ۸ | اسکن کامل شبکه‌ی محلی (TCP sweep + مطالعه‌ی جدول ARP) |
+| ۹ | تشخیص سازنده‌ی هر دستگاه از روی MAC (OUI آفلاین) |
+| ۱۰ | **قطع/بلاک دستگاه** با ثبت در فیلتر MAC مودم + راهنمای گام‌به‌گام |
+| ۱۱ | پینگ، جستجوی DNS و اسکن پورت هر دستگاه |
+| ۱۲ | تست سرعت دانلود/آپلود اینترنت |
+| ۱۳ | نمایش IP، درگاه و زیرشبکه‌ی دستگاه شما |
+| ۱۴ | اطلاعات خط ADSL: سرعت سینک، SNR، تضعیف خط |
+| ۱۵ | زمان کارکرد (Uptime)، فریم‌ور و مدل مودم |
+| ۱۶ | اشتراک وای‌فای با QR (مهمان بدون تایپ رمز) |
+| ۱۷ | هشدار ورود دستگاه جدید به شبکه (WorkManager، پس‌زمینه) |
+| ۱۸ | کاشی تنظیمات سریع (Quick Settings) برای باز کردن پنل |
+| ۱۹ | میان‌برهای صفحه‌ی اصلی و Shortcut لانچر |
+| ۲۰ | ذخیره‌ی امن رمز مودم با **Android Keystore + AES-GCM** |
+| ۲۱ | رابط فارسی راست‌به‌چپ + گرادیان زنده‌ی پس‌زمینه + شیشه‌ی واقع‌نما |
+| ۲۲ | کارت سازنده با عکس در قاب دایره‌ای شیشه‌ای |
+| ۲۳ | صفحه‌ی مشخصات کامل مدل (از دیجی‌کالا) |
 
-فایل `release.keystore` را **هرگز** کامیت نکنید (در `.gitignore` هست).
+---
 
-### انتشار نسخه
+## 🧠 چرا Kotlin؟
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
+- **بدون زمان راه‌اندازی اضافه:** رابط کاربری با View/Canvas بومی ساخته شده، نه WebView؛ اولین فریم سریع‌تر آماده می‌شود.
+- **کد بومی و بهینه:** رندر سه‌بعدی با `Canvas.drawVertices` روی GPU انجام می‌شود؛ هیچ موتور گرافیکی سنگینی در APK نیست.
+- **R8 + shrinkResources:** کلاس‌ها و منابع بلااستفاده حذف می‌شوند؛ APK نهایی کوچک می‌ماند.
+- **وابستگی‌های کم:** فقط OkHttp (ارتباط با مودم)، WorkManager (پایش پس‌زمینه) و ZXing core (ساخت QR).
+
+## 🏗 معماری
+
+```
+app/src/main/java/com/ramin/modemglass/
+├── MainActivity.kt            پوسته‌ی برنامه: پس‌زمینه‌ی زنده + نوار ناوبری شیشه‌ای
+├── App.kt                     راه‌اندازی Prefs / Repo / پایش دوره‌ای
+├── ui/
+│   ├── AuroraView.kt          گرادیان‌های متحرک پس‌زمینه
+│   ├── GlassDrawable.kt       سطح شیشه‌ای: تینت، هاله، rim و براقی
+│   ├── Modem3DView.kt         رندر سه‌بعدی مش + چراغ‌های زنده + ژست‌ها
+│   ├── Mesh.kt               خواندن مش بهینه از assets
+│   └── Widgets.kt / Ui.kt     اجزای کوچک رابط کاربری (کارت، چیپ، سوییچ، QR)
+├── data/
+│   ├── RouterApi.kt           لاگین خودکار، خواندن صفحات، لیست DHCP، فیلتر MAC
+│   ├── Html.kt               تجزیه‌ی سبک HTML مودم (جدول، فرم، KPI)
+│   ├── NetScan.kt            اسکن شبکه + جدول ARP
+│   ├── NetTools.kt           پینگ / DNS / اسکن پورت
+│   ├── SpeedTest.kt          تست سرعت
+│   ├── DeviceWatch.kt        هشدار دستگاه جدید (Worker)
+│   ├── Prefs.kt              تنظیمات + خزانه‌ی رمز AES-GCM
+│   └── Repo.kt               وضعیت مشترک (StateFlow)
+└── screens/                   خانه / دستگاه‌ها / ابزارها / مودم / درباره
 ```
 
-## 🛠 توسعه محلی
+## 🔌 چطور به مودم وصل می‌شود؟
 
-پیش‌نیاز: JDK 17 + Android SDK 34.
+مودم‌های قدیمی دی‌لینک رابط وب اختصاصی دارند. برنامه سه لایه دارد تا روی بیشتر فریم‌ورها کار کند:
+
+1. **ورود اختصاصی D-Link:** ارسال `POST` به `/cgi-bin/webproc` با فیلدهای
+   `obj-action=auth` و `:username` / `:password` (فریم‌ورهای خانواده‌ی SOHO/ME).
+2. **ورود عمومی فرم:** خواندن صفحه‌ی اصلی، پیدا کردن فرم لاگین، پر کردن فیلد رمز/کاربر
+   و ارسال آن (برای فریم‌ورهایی با ساختار متفاوت).
+3. **پنل داخلی + تزریق جاوااسکریپت:** اگر هیچ‌کدام موفق نشد، پنل مودم داخل برنامه باز می‌شود و
+   اسکریپت، فرم لاگین را پر و ارسال می‌کند؛ همچنین درخواست‌های `Basic Auth` خودکار پاسخ می‌گیرند.
+
+اطلاعات (مدل، فریم‌ور، Uptime، سرعت سینک، SNR، تضعیف خط، SSID) با خواندن صفحه‌ی اصلی،
+فریم‌های آن و چند صفحه‌ی شناخته‌شده استخراج و با الگوهای متنی عمومی تفسیر می‌شوند؛
+اگر مودم شما صفحه‌ی متفاوتی داشته باشد، فیلدها «—» می‌مانند و بقیه‌ی برنامه کار می‌کند.
+
+**قطع دسترسی:** برنامه تلاش می‌کند MAC دستگاه را در صفحه‌ی فیلتر MAC مودم ثبت کند.
+اگر فریم‌ور اجازه ندهد، همان MAC برای درج دستی به شما نشان داده می‌شود.
+
+## 🔐 امنیت و حریم خصوصی
+
+- رمز مودم با کلید سخت‌افزاری `AndroidKeyStore` (AES/GCM) رمزنگاری و در `SharedPreferences` ذخیره می‌شود.
+- هیچ سرور واسطی وجود ندارد؛ همه‌ی ارتباط‌ها مستقیم با `192.168.1.1` در شبکه‌ی محلی است.
+- ترافیک HTTP مودم رمزنگاری نمی‌شود (خود مودم TLS ندارد)؛ برنامه `usesCleartextTraffic` را
+  تنها برای همان شبکه‌ی محلی فعال کرده است.
+
+## 🧊 مدل سه‌بعدی
+
+مدل `deliverables/model/dlink-dsl-2640u.glb` (۷۶٫۹ هزار مثلث، ۴۹ متریال، تکسچرهای PBR) با
+اسکریپت [`tools/convert_model.py`](tools/convert_model.py) به یک مش سبک تبدیل شده است:
+
+- ساده‌سازی با **خوشه‌بندی رأس** و بودجه‌ی جداشده برای هر قطعه (بدنه، پورت‌ها، آنتن، سیم مسی…)
+- پختن رنگ متریال روی رأس‌ها با نمونه‌برداری از تکسچر (`uv` → پیکسل)
+- نتیجه: **۴٫۳۸۰ رأس / ۶٫۲۷۸ مثلث** در فایلی حدود ۱۹۰ کیلوبایت
+- رندر با `Canvas.drawVertices` (TRIANGLES) + مرتب‌سازی نقاش با bucket sort + نورپردازی
+  سه‌نوری و rim light؛ چراغ‌های کهربایی به‌صورت جداگانه و با درخشش شعاعی رسم می‌شوند.
+
+## 🚀 ساخت و نصب
+
+هر push روی `main` یا شاخه‌های `arena/*` به‌صورت خودکار بیلد می‌شود و APK امضاشده می‌سازد:
+
+```
+GitHub Actions → Build Modem Glass APK → Artifacts  (۵ فایل: arm64-v8a, armeabi-v7a, x86_64, x86, universal)
+Releases → «مودم من — آخرین بیلد» (تگ modemglass-latest)
+```
+
+بیلد محلی:
 
 ```bash
-gradle assembleRelease   # یا ./gradlew assembleRelease
+gradle assembleRelease
 ls app/build/outputs/apk/release/
 ```
 
-## 📁 ساختار
+امضای نسخه‌ی انتشار با Secrets انجام می‌شود: `KEYSTORE_BASE64`، `KEYSTORE_PASSWORD`، `KEY_ALIAS`، `KEY_PASSWORD`.
 
-```
-app/src/main/java/com/ramin/arenaweb/
-  MainActivity.kt        # WebView + پاپ‌آپ + آپلود + آفلاین + Custom Tab
-  RaminSplashView.kt     # انیمیشن Canvas «Ramin» (بدون Lottie)
-  PreconnectHelper.kt    # DNS + TCP + HEAD به arena.ai در پس‌زمینه
-  ArenaWebApp.kt         # Application — شروع preconnect
-.github/workflows/build.yml  # بیلد ۵ APK + Release روی تگ
-```
+## ⚠️ محدودیت‌های صادقانه
 
-## 📄 لایسنس
+- ساختار پنل مودم‌های قدیمی دی‌لینک بین فریم‌ورها متفاوت است؛ بعضی مقادیر ممکن است خوانده نشوند.
+- «قطع دستگاه» روی فریم‌ورهایی که فیلتر MAC ندارند، فقط به‌صورت راهنما انجام می‌شود.
+- مودم روی HTTP ساده کار می‌کند؛ TLS ندارد.
+- تست سرعت به سرویس‌های عمومی (Cloudflare) نیاز دارد و در ایران ممکن است محدود باشد.
 
-MIT
+## 📚 تحقیق و منابعی که استفاده شد
+
+- رابط وب دی‌لینک: مستندات و راهنماهای DSL-2640U (فرم لاگین `/cgi-bin/webproc`، `obj-action=auth`،
+  صفحه‌ی DHCP Clients، خطای «Username or Password wrong»)
+- مشخصات مدل: صفحه‌ی محصول دیجی‌کالا (DKP-5287) + دیتاشیت دی‌لینک (۱۷۴×۱۱۹×۳۲ میلی‌متر، N150، ۴ پورت LAN، ۱ آنتن)
+- زبان طراحی شیشه‌ای:
+  [`tammo1007/ui-design-minimal`](https://github.com/tammo1007/ui-design-minimal) (توکن‌های Liquid Glass، «شیشه فقط روی ناوبری و کنترل‌ها»)
+  و [`shayann07/liquidglass`](https://github.com/shayann07/liquidglass) (rim، براقی، رفتار شیشه)
+  و [`mkj0kjay/vue-web-liquid-glass`](https://github.com/mkj0kjay/vue-web-liquid-glass)
+- الگوریتم‌ها: painter's algorithm با bucket sort، Blinn–Phong با سه نور، rim/fresnel،
+  vertex clustering برای ساده‌سازی مش
+
+## 👤 سازنده
+
+**رامین سنگ سفیدی**
+
+</div>
