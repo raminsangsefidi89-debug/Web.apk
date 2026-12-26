@@ -140,6 +140,10 @@ class SettingsActivity : GlassActivity() {
             }
         })
         look.addView(vspace(10))
+        look.addView(fullButton("Allow background running", R.drawable.ic_power, accent = false) {
+            askBatteryExemption()
+        })
+        look.addView(vspace(8))
         look.addView(fullButton("Send a test notification", R.drawable.ic_bell, accent = false) {
             DeviceWatch.notify(
                 this,
@@ -202,6 +206,29 @@ class SettingsActivity : GlassActivity() {
     override fun onResume() {
         super.onResume()
         refreshWatchStatus()
+    }
+
+    /** Battery-optimisation exemption is what keeps a foreground service alive on MIUI/One UI. */
+    private fun askBatteryExemption() {
+        try {
+            val pm = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+            if (pm.isIgnoringBatteryOptimizations(packageName)) {
+                setStatus("Background running is already allowed")
+                return
+            }
+            val direct = android.content.Intent(
+                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                android.net.Uri.parse("package:$packageName")
+            )
+            startActivity(direct)
+            setStatus("Allow DL2640 to run in the background")
+        } catch (_: Throwable) {
+            try {
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Throwable) {
+                setStatus("Open Settings → Battery → Unrestricted for DL2640")
+            }
+        }
     }
 
     private fun refreshWatchStatus() {

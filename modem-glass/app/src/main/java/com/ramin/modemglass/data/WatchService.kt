@@ -14,9 +14,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import com.ramin.modemglass.MainActivity
 import com.ramin.modemglass.R
@@ -136,15 +138,28 @@ class WatchService : Service() {
             put(Device(ip, mac, "", Oui.vendorFor(mac), true, "arp"))
         }
 
-        val known = DeviceStore.records.value
-        // quick pass over what we already know keeps the light cycles cheap
+        val known = DeviceStore.records.value.filter { it.ip.isNotEmpty() }.take(64)
         val net = NetScan.currentNet(this)
         if (net != null) {
-            for (rec in known.filter { it.ip.isNotEmpty() }.take(48)) {
-                val alive = withContext(Dispatchers.IO) { NetScan.alive(rec.ip, 120) }
-                if (alive) put(Device(rec.ip, rec.mac, rec.name, rec.vendor, true, "known"))
+            // probe the addresses we already know, in parallel, so a cycle stays short
+            val self = NetScan.selfIp()
+            val pending = known.filter { it.ip != self && out.values.none { d -> d.ip == it.ip } }
+            withContext(Dispatchers.IO) {
+                val gate = kotlinx.coroutines.sync.Semaphore(24)
+                kotlinx.coroutines.coroutineScope {
+                    pending.map { rec ->
+                        async {
+                            gate.withPermit {
+                                if (NetScan.alive(rec.ip, 110)) {
+                                    put(Device(rec.ip, rec.mac, rec.name, rec.vendor, true, "known"))
+                                }
+                            }
+                        }
+                    }.forEach { it.await() }
+                }
             }
-            if (out.size <= 1 || cycle % 5 == 0) {
+            // a full sweep now and then catches devices that ignore the ports we probe
+            if (out.size <= 2 || cycle % 4 == 0) {
                 try {
                     NetScan.sweep(net, timeout = 110, concurrency = 48).forEach { put(it) }
                 } catch (_: Throwable) {

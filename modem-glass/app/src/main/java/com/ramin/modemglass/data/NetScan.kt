@@ -82,6 +82,16 @@ object NetScan {
     }
 
     /** MAC of the phone itself, so it can be shown and never duplicated. */
+    fun selfIp(): String = try {
+        NetworkInterface.getNetworkInterfaces()?.toList()?.asSequence()
+            ?.filter { it.isUp && !it.isLoopback }
+            ?.flatMap { it.inetAddresses.toList().asSequence() }
+            ?.filterIsInstance<Inet4Address>()
+            ?.firstOrNull()?.hostAddress ?: ""
+    } catch (_: Throwable) {
+        ""
+    }
+
     fun selfMac(): String = try {
         val ifaces = NetworkInterface.getNetworkInterfaces()
         var mac = ""
