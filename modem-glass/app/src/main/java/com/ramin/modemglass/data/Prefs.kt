@@ -51,6 +51,11 @@ object Prefs {
         get() = s().getString("modem_model", "") ?: ""
         set(v) = s().edit().putString("modem_model", v.trim()).apply()
 
+    /** SSID of the Wi-Fi the user picked as "their modem". */
+    var modemSsid: String
+        get() = s().getString("modem_ssid", "") ?: ""
+        set(value) = s().edit().putString("modem_ssid", value).apply()
+
     var wifiSsid: String
         get() = s().getString("ssid", "") ?: ""
         set(v) = s().edit().putString("ssid", v).apply()

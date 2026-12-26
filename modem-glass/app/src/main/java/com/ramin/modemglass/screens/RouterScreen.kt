@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.HttpAuthHandler
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -50,6 +53,10 @@ class RouterScreen(context: Context) : Screen(context) {
     private lateinit var urlLabel: TextView
     private lateinit var bar: ProgressLineView
     private var injectedCount = 0
+    private val retryHandler = Handler(Looper.getMainLooper())
+    private var retries = 0
+    private var pageReady = false
+    private var targetUrl = ""
 
     init {
         build()
@@ -111,11 +118,35 @@ class RouterScreen(context: Context) : Screen(context) {
                 bar.setProgress(1f)
                 urlLabel.text = url ?: Prefs.routerUrl
                 if (view == null) return
+                // the panel is slow: keep trying until something real is on screen
+                view.evaluateJavascript(
+                    "(function(){var b=document.body;return b?(b.innerText||'').trim().length:0})()"
+                ) { value ->
+                    val length = value?.replace("\"", "")?.toIntOrNull() ?: 0
+                    if (length < 24 && !pageReady) {
+                        scheduleRetry("The page came back empty")
+                    } else {
+                        pageReady = true
+                        retries = 0
+                        urlLabel.text = url ?: Prefs.routerUrl
+                    }
+                }
                 if (Prefs.autoLogin && injectedCount < 6) {
                     injectedCount++
                     injectLogin(view)
                 }
                 applyTheme(view)
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    scheduleRetry("The modem did not answer")
+                }
             }
 
             override fun onReceivedHttpAuthRequest(
@@ -194,7 +225,7 @@ class RouterScreen(context: Context) : Screen(context) {
             urlLabel.text = Prefs.routerUrl
             injectedCount = 0
             toast("Saved — reloading the panel")
-            web.loadUrl(Prefs.routerUrl)
+            load(Prefs.routerUrl)
         })
         content.addView(creds)
         content.addView(vspace(14))
@@ -217,7 +248,7 @@ class RouterScreen(context: Context) : Screen(context) {
             go.setPadding(context.dp(8f), 0, 0, 0)
             go.setOnClickOnce {
                 injectedCount = 0
-                web.loadUrl(Prefs.routerUrl + path)
+                load(Prefs.routerUrl + path)
             }
             r.addView(go)
             shortcuts.addView(r)
@@ -251,14 +282,50 @@ class RouterScreen(context: Context) : Screen(context) {
     }
 
     override fun onShow() {
-        if (web.url.isNullOrEmpty()) {
-            injectedCount = 0
-            web.loadUrl(Prefs.routerUrl)
+        if (web.url.isNullOrEmpty()) load(Prefs.routerUrl)
+    }
+
+    /** Starts a fresh load and resets the retry counter. */
+    private fun load(url: String) {
+        targetUrl = url
+        retries = 0
+        pageReady = false
+        injectedCount = 0
+        retryHandler.removeCallbacksAndMessages(null)
+        urlLabel.text = "Loading the panel…"
+        try {
+            web.loadUrl(url)
+        } catch (_: Throwable) {
         }
+    }
+
+    /**
+     * Up to 20 quiet retries, 1.2 s apart, while the panel wakes up. Everything runs
+     * on the WebView's own threads, so the app stays usable the whole time.
+     */
+    private fun scheduleRetry(reason: String) {
+        if (retries >= 20 || pageReady) {
+            if (retries >= 20 && !pageReady) {
+                urlLabel.text = "No page after 20 tries — tap reload, or check the modem's address"
+            }
+            return
+        }
+        retries++
+        urlLabel.text = "$reason · retry $retries of 20…"
+        retryHandler.removeCallbacksAndMessages(null)
+        retryHandler.postDelayed({
+            if (isAttachedToWindow) {
+                try {
+                    web.loadUrl(targetUrl.ifEmpty { Prefs.routerUrl })
+                } catch (_: Throwable) {
+                }
+            }
+        }, 1200L)
     }
 
     fun release() {
         try {
+            retryHandler.removeCallbacksAndMessages(null)
             web.stopLoading()
             web.destroy()
         } catch (_: Throwable) {

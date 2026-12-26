@@ -61,13 +61,13 @@ class SettingsActivity : GlassActivity() {
         content.addView(sectionHeader("Modem"))
         content.addView(vspace(9))
         val modelCard = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.ACCENT)
-        modelLabel = label(ModemPicker.current(), 14f, Palette.INK).apply { typeBold() }
+        modelLabel = label(WifiPickerSheet.currentName(), 14f, Palette.INK).apply { typeBold() }
         modelCard.addView(label("Selected model", 10.5f, Palette.INK2))
         modelCard.addView(vspace(4))
         modelCard.addView(modelLabel)
         modelCard.addView(vspace(10))
-        modelCard.addView(fullButton("Change modem model", R.drawable.ic_router, accent = false) {
-            ModemPicker.show(this, cancelable = true) { picked ->
+        modelCard.addView(fullButton("Change modem (Wi-Fi list)", R.drawable.ic_wifi, accent = false) {
+            WifiPickerSheet.show(this, cancelable = true) { picked ->
                 modelLabel.text = picked
                 setStatus("Modem set to $picked")
             }
@@ -222,7 +222,7 @@ class SettingsActivity : GlassActivity() {
                 RouterApi.configure(Prefs.routerUrl)
                 setStatus("Imported $count settings.")
             } else {
-                setStatus("That file is not a Modem Glass settings backup.", Palette.RED)
+                setStatus("That file is not a DL2640 settings backup.", Palette.RED)
             }
         }
     }

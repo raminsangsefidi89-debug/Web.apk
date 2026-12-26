@@ -35,7 +35,48 @@ object MacOcr {
         for (m in plain.findAll(normalizedText)) {
             add(out, m.groupValues[1], false)
         }
+        // last resort: the whole frame reduced to hexadecimal digits and colons
+        for (mac in fromDigits(onlyDigitsAndColons(normalizedText))) {
+            add(out, mac, true)
+        }
         return out.values.toList()
+    }
+
+    /** Keeps nothing but hex digits (0-9 A-F) and ':' — the shape a MAC always has. */
+    fun onlyDigitsAndColons(text: String): String {
+        val sb = StringBuilder()
+        for (ch0 in text.uppercase()) {
+            val ch = when (ch0) {
+                'O', 'Q', 'D' -> '0'
+                'I', 'L', 'T', '|', '!', 'J' -> '1'
+                'S' -> '5'
+                'B' -> '8'
+                'G' -> '6'
+                'Z' -> '2'
+                else -> ch0
+            }
+            if (ch in HEXISH || ch == ':') sb.append(ch)
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Finds 12-hex-digit groups in an already filtered string and rebuilds them as
+     * XX:XX:XX:XX:XX:XX. Colons are optional in the source, so a MAC that the camera
+     * keeps breaking into pieces is still recovered.
+     */
+    fun fromDigits(filtered: String): List<String> {
+        val out = ArrayList<String>()
+        val hex = StringBuilder()
+        for (ch in filtered) {
+            if (ch in HEXISH) hex.append(ch)   // ':' is a separator and never breaks the group
+            if (hex.length == 12) {
+                val mac = normalize(hex.toString())
+                if (mac != null && isUsable(mac)) out.add(mac)
+                hex.setLength(0)
+            }
+        }
+        return out
     }
 
     private fun add(out: MutableMap<String, Hit>, raw: String, confident: Boolean) {

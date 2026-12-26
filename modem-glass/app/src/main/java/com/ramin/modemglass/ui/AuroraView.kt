@@ -27,9 +27,9 @@ class AuroraView(context: Context) : View(context) {
     )
 
     private val colors = intArrayOf(
-        0xFF1E6BD6.toInt(),
-        0xFF6A4BE0.toInt(),
-        0xFF0E8C8C.toInt()
+        0xFF191C21.toInt(),
+        0xFF23262C.toInt(),
+        0xFF121418.toInt()
     )
 
     init {
@@ -67,7 +67,7 @@ class AuroraView(context: Context) : View(context) {
             val p = paints[i]
             p.shader = RadialGradient(
                 cx, cy, r,
-                intArrayOf(colors[b[3].toInt()].alpha(80), colors[b[3].toInt()].alpha(0)),
+                intArrayOf(colors[b[3].toInt()].alpha(150), colors[b[3].toInt()].alpha(0)),
                 null, Shader.TileMode.CLAMP
             )
             canvas.drawCircle(cx, cy, r, p)
@@ -77,7 +77,7 @@ class AuroraView(context: Context) : View(context) {
         val v = Paint(Paint.ANTI_ALIAS_FLAG)
         v.shader = LinearGradient(
             0f, h * 0.45f, 0f, h,
-            intArrayOf(0x00000000, 0xC005070A.toInt()),
+            intArrayOf(0x00000000, 0xD9000000.toInt()),
             null, Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, h * 0.45f, w, h, v)

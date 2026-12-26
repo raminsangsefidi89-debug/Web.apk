@@ -118,7 +118,7 @@ abstract class GlassActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    protected open fun title(): String = "Modem Glass"
+    protected open fun title(): String = "DL2640"
     protected open fun subtitle(): String = ""
     protected abstract fun build()
 }

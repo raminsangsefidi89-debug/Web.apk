@@ -5,46 +5,35 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- antenna -->
+    <!-- antennas -->
     <path
-        android:pathData="M71,56 L71,31"
-        android:strokeColor="#DCE7F5"
+        android:pathData="M40,47 L36,28"
+        android:strokeColor="#E7EDF5"
         android:strokeLineCap="round"
-        android:strokeWidth="5" />
+        android:strokeWidth="5.5" />
     <path
-        android:pathData="M71,31 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"
-        android:fillColor="#F3F8FF" />
+        android:pathData="M68,47 L72,28"
+        android:strokeColor="#B9C2CE"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.5" />
 
     <!-- body -->
-    <path android:pathData="M29,55 h50 a7,7 0 0 1 7,7 v11 a7,7 0 0 1 -7,7 h-50 a7,7 0 0 1 -7,-7 v-11 a7,7 0 0 1 7,-7 z">
-        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
-            <gradient
-                android:endX="40"
-                android:endY="80"
-                android:startX="36"
-                android:startY="55"
-                android:type="linear">
-                <item android:color="#FF2B3A4E" android:offset="0" />
-                <item android:color="#FF0E1620" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- rim -->
-    <path
-        android:pathData="M29,55 h50 a7,7 0 0 1 7,7 v11 a7,7 0 0 1 -7,7 h-50 a7,7 0 0 1 -7,-7 v-11 a7,7 0 0 1 7,-7 z"
-        android:strokeColor="#806E8BA8"
-        android:strokeWidth="1.2" />
-    <!-- glossy sheen -->
-    <path
-        android:pathData="M28,58 h52"
-        android:strokeColor="#66FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.4" />
+    <path android:pathData="M34,45 h40 a10,10 0 0 1 10,10 v14 a10,10 0 0 1 -10,10 h-40 a10,10 0 0 1 -10,-10 v-14 a10,10 0 0 1 10,-10 z"
+        android:fillColor="#EDF1F7" />
+    <path android:pathData="M34,45 h40 a10,10 0 0 1 10,10 v3 h-60 v-3 a10,10 0 0 1 10,-10 z"
+        android:fillColor="#FFFFFF" />
 
-    <!-- amber leds -->
-    <path android:pathData="M36,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#FFFFC46B" />
-    <path android:pathData="M46,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#FFFFB347" />
-    <path android:pathData="M56,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#FFFFB347" />
-    <path android:pathData="M70,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#FF7A5A22" />
-    <path android:pathData="M80,70 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="#FF7A5A22" />
+    <!-- front fascia -->
+    <path android:pathData="M24,62 h60 v7 a10,10 0 0 1 -10,10 h-40 a10,10 0 0 1 -10,-10 z"
+        android:fillColor="#14171C" />
+
+    <!-- status LEDs -->
+    <path android:pathData="M34,68 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" android:fillColor="#FFB347" />
+    <path android:pathData="M44,68 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" android:fillColor="#34D399" />
+    <path android:pathData="M54,68 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" android:fillColor="#34D399" />
+    <path android:pathData="M64,68 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" android:fillColor="#34D399" />
+
+    <!-- vents -->
+    <path android:pathData="M38,54 h12" android:strokeColor="#8E97A3" android:strokeLineCap="round" android:strokeWidth="3" />
+    <path android:pathData="M58,54 h12" android:strokeColor="#8E97A3" android:strokeLineCap="round" android:strokeWidth="3" />
 </vector>

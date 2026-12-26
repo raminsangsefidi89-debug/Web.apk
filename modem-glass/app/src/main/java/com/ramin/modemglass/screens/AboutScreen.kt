@@ -36,7 +36,7 @@ class AboutScreen(context: Context) : Screen(context) {
     }
 
     private fun build() {
-        content.addView(pageHeader("About", "Modem Glass · ${BuildConfig.VERSION_NAME}"))
+        content.addView(pageHeader("About", "DL2640 · ${BuildConfig.VERSION_NAME}"))
         content.addView(vspace(16))
 
         content.addView(creatorCard())
@@ -102,7 +102,7 @@ class AboutScreen(context: Context) : Screen(context) {
         content.addView(license)
         content.addView(vspace(20))
 
-        content.addView(label("Modem Glass v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+        content.addView(label("DL2640 v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
             10.5f, Palette.INK3, gravity = Gravity.CENTER_HORIZONTAL))
         content.addView(vspace(24))
 

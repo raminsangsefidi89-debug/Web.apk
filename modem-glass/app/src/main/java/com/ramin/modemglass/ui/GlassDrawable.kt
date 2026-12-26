@@ -46,7 +46,7 @@ class GlassDrawable(
         }
 
         // سایه‌ی نرم پایین کارت
-        shadow.color = 0x66000000
+        shadow.color = 0x4D000000
         canvas.save()
         canvas.translate(0f, context.dpf(3f))
         canvas.drawPath(path, shadow)
@@ -56,9 +56,9 @@ class GlassDrawable(
         fill.shader = LinearGradient(
             rect.left, rect.top, rect.left, rect.bottom,
             intArrayOf(
-                tint.alpha(30),
-                tint.alpha(14),
-                tint.alpha(22)
+                tint.alpha(15),
+                tint.alpha(6),
+                tint.alpha(11)
             ),
             floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP
@@ -70,7 +70,7 @@ class GlassDrawable(
             glow.shader = RadialGradient(
                 rect.right - rect.width() * 0.18f, rect.top + rect.height() * 0.1f,
                 rect.width() * 0.75f,
-                intArrayOf(accent.alpha(56), accent.alpha(0)),
+                intArrayOf(accent.alpha(26), accent.alpha(0)),
                 null, Shader.TileMode.CLAMP
             )
             canvas.drawPath(path, glow)
@@ -79,7 +79,7 @@ class GlassDrawable(
         // براقی بالای سطح
         sheen.shader = LinearGradient(
             rect.left, rect.top, rect.left + rect.width() * 0.35f, rect.bottom,
-            intArrayOf(Color.WHITE.alpha(28), Color.WHITE.alpha(0), Color.WHITE.alpha(10)),
+            intArrayOf(Color.WHITE.alpha(16), Color.WHITE.alpha(0), Color.WHITE.alpha(6)),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -89,7 +89,7 @@ class GlassDrawable(
         rim.strokeWidth = context.dpf(1f)
         rim.shader = LinearGradient(
             rect.left, rect.top, rect.right, rect.bottom,
-            intArrayOf(Color.WHITE.alpha(120), Color.WHITE.alpha(24), Color.WHITE.alpha(70)),
+            intArrayOf(Color.WHITE.alpha(86), Color.WHITE.alpha(12), Color.WHITE.alpha(40)),
             floatArrayOf(0f, 0.55f, 1f),
             Shader.TileMode.CLAMP
         )
