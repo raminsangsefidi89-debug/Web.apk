@@ -36,6 +36,14 @@ android {
             keyAlias = System.getenv("KEY_ALIAS") ?: "modemglass"
             keyPassword = System.getenv("KEY_PASSWORD") ?: "modemglass-release-2026"
 
+            // sign with every scheme the platform knows: v1 (JAR) for old/odd installers,
+            // v2 for Android 7+, v3 for key rotation checks. A v2-only APK is rejected by
+            // some vendor installers with "package appears to be invalid".
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = true
+
             if (ks != null && ks.exists()) {
                 storeFile = ks
                 storeType = if (ks.extension.equals("p12", true)) "PKCS12" else "JKS"
