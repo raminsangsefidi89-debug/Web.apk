@@ -101,7 +101,7 @@ class Modem3DView(context: Context) : View(context) {
             }
 
             override fun onFling(
-                e1: MotionEvent?, e2: MotionEvent?, velocityX: Float, velocityY: Float
+                e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
             ): Boolean {
                 spinVelocity = velocityX / 900f
                 return true

@@ -69,15 +69,15 @@ fun Context.label(
     return t
 }
 
-fun Context.vspace(dp: Int): View {
+fun Context.vspace(dpValue: Int): View {
     val v = View(this)
-    v.layoutParams = LinearLayout.LayoutParams(1, dp(dp))
+    v.layoutParams = LinearLayout.LayoutParams(1, dp(dpValue.toFloat()))
     return v
 }
 
-fun Context.hspace(dp: Int): View {
+fun Context.hspace(dpValue: Int): View {
     val v = View(this)
-    v.layoutParams = LinearLayout.LayoutParams(dp(dp), 1)
+    v.layoutParams = LinearLayout.LayoutParams(dp(dpValue.toFloat()), 1)
     return v
 }
 
