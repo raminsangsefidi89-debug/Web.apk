@@ -39,6 +39,7 @@
 #define ID_CLIP_JAR 6
 #define ID_CLIP_LAUNCHER 7
 #define ID_CLIP_LICENSE 8
+#define ID_APP_ICON 100
 
 namespace {
 
@@ -47,6 +48,7 @@ const wchar_t* const kWindowClass = L"ADBClipSyncWindow";
 const UINT WM_REFRESH = WM_APP + 1;
 const UINT WM_SCAN_NOW = WM_APP + 2;
 const UINT WM_MONITORING_CHANGED = WM_APP + 3;
+const UINT WM_TRAYICON = WM_APP + 4;
 
 std::wstring Utf8ToWide(const std::string& input) {
   if (input.empty()) return L"";
@@ -703,6 +705,7 @@ struct SharedState {
   Settings settings;
   std::vector<DeviceStatus> devices;
   std::vector<LogEntry> logs;
+  std::vector<std::wstring> copyNotifications;
   std::wstring adbError;
 };
 
@@ -711,6 +714,156 @@ HWND g_window = nullptr;
 HANDLE g_deviceNotification = nullptr;
 std::thread g_worker;
 std::atomic<bool> g_closing{false};
+
+const COLORREF kWindowColor = RGB(15, 23, 42);
+const COLORREF kPanelColor = RGB(30, 41, 59);
+const COLORREF kButtonColor = RGB(51, 65, 85);
+const COLORREF kEditColor = RGB(15, 23, 42);
+const COLORREF kTextColor = RGB(226, 232, 240);
+const COLORREF kMutedTextColor = RGB(148, 163, 184);
+
+HBRUSH g_windowBrush = nullptr;
+HBRUSH g_panelBrush = nullptr;
+HBRUSH g_buttonBrush = nullptr;
+HBRUSH g_editBrush = nullptr;
+HFONT g_uiFont = nullptr;
+HFONT g_titleFont = nullptr;
+HICON g_appIcon = nullptr;
+std::atomic<bool> g_trayIconAdded{false};
+
+void CopyNotifyText(wchar_t* destination, size_t count, const std::wstring& text) {
+  if (!count) return;
+  const size_t length = std::min(text.size(), count - 1);
+  std::copy(text.begin(), text.begin() + length, destination);
+  destination[length] = L'\0';
+}
+
+LRESULT HandleDarkTheme(UINT message, WPARAM wParam, bool* handled) {
+  *handled = true;
+  HDC dc = reinterpret_cast<HDC>(wParam);
+  switch (message) {
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLORDLG:
+      SetTextColor(dc, kTextColor);
+      SetBkColor(dc, kWindowColor);
+      return reinterpret_cast<LRESULT>(g_windowBrush);
+    case WM_CTLCOLORLISTBOX:
+      SetTextColor(dc, kTextColor);
+      SetBkColor(dc, kPanelColor);
+      return reinterpret_cast<LRESULT>(g_panelBrush);
+    case WM_CTLCOLOREDIT:
+      SetTextColor(dc, kTextColor);
+      SetBkColor(dc, kEditColor);
+      return reinterpret_cast<LRESULT>(g_editBrush);
+    case WM_CTLCOLORBTN:
+      SetTextColor(dc, kTextColor);
+      SetBkColor(dc, kButtonColor);
+      return reinterpret_cast<LRESULT>(g_buttonBrush);
+    case WM_CTLCOLORSCROLLBAR:
+      SetTextColor(dc, kMutedTextColor);
+      SetBkColor(dc, kPanelColor);
+      return reinterpret_cast<LRESULT>(g_panelBrush);
+    default:
+      *handled = false;
+      return 0;
+  }
+}
+
+void RegisterTrayIcon(HWND window) {
+  NOTIFYICONDATAW nid = {};
+  nid.cbSize = sizeof(nid);
+  nid.hWnd = window;
+  nid.uID = 1;
+  nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+  nid.uCallbackMessage = WM_TRAYICON;
+  nid.hIcon = g_appIcon;
+  CopyNotifyText(nid.szTip, sizeof(nid.szTip) / sizeof(nid.szTip[0]), kAppName);
+  g_trayIconAdded.store(Shell_NotifyIconW(NIM_ADD, &nid) != FALSE);
+}
+
+void RemoveTrayIcon() {
+  if (!g_trayIconAdded.exchange(false) || !g_window) return;
+  NOTIFYICONDATAW nid = {};
+  nid.cbSize = sizeof(nid);
+  nid.hWnd = g_window;
+  nid.uID = 1;
+  Shell_NotifyIconW(NIM_DELETE, &nid);
+}
+
+void NotifyClipboardCopied(const std::wstring& serial) {
+  if (!g_trayIconAdded.load() || !g_window || g_closing.load()) return;
+  NOTIFYICONDATAW nid = {};
+  nid.cbSize = sizeof(nid);
+  nid.hWnd = g_window;
+  nid.uID = 1;
+  nid.uFlags = NIF_INFO;
+  nid.dwInfoFlags = NIIF_INFO;
+  CopyNotifyText(nid.szInfoTitle, sizeof(nid.szInfoTitle) / sizeof(nid.szInfoTitle[0]), kAppName);
+  CopyNotifyText(nid.szInfo, sizeof(nid.szInfo) / sizeof(nid.szInfo[0]),
+                 L"Clipboard copied from " + serial);
+  Shell_NotifyIconW(NIM_MODIFY, &nid);
+}
+
+void InitializeTheme(HINSTANCE instance) {
+  g_appIcon = LoadIconW(instance, MAKEINTRESOURCEW(ID_APP_ICON));
+  if (!g_appIcon) g_appIcon = LoadIconW(nullptr, IDI_APPLICATION);
+  g_windowBrush = CreateSolidBrush(kWindowColor);
+  g_panelBrush = CreateSolidBrush(kPanelColor);
+  g_buttonBrush = CreateSolidBrush(kButtonColor);
+  g_editBrush = CreateSolidBrush(kEditColor);
+  g_uiFont = CreateFontW(-14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                         DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                         DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+  g_titleFont = CreateFontW(-20, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+                            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                            DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+}
+
+void CleanupTheme() {
+  if (g_windowBrush) DeleteObject(g_windowBrush);
+  if (g_panelBrush) DeleteObject(g_panelBrush);
+  if (g_buttonBrush) DeleteObject(g_buttonBrush);
+  if (g_editBrush) DeleteObject(g_editBrush);
+  if (g_uiFont) DeleteObject(g_uiFont);
+  if (g_titleFont) DeleteObject(g_titleFont);
+  g_windowBrush = g_panelBrush = g_buttonBrush = g_editBrush = nullptr;
+  g_uiFont = g_titleFont = nullptr;
+}
+
+BOOL CALLBACK SetChildFont(HWND child, LPARAM) {
+  if (g_uiFont) SendMessageW(child, WM_SETFONT, reinterpret_cast<WPARAM>(g_uiFont), TRUE);
+  return TRUE;
+}
+
+void ApplyDialogTheme(HWND dialog) {
+  if (g_uiFont) SendMessageW(dialog, WM_SETFONT, reinterpret_cast<WPARAM>(g_uiFont), TRUE);
+  EnumChildWindows(dialog, SetChildFont, 0);
+}
+
+void DrawDarkButton(const DRAWITEMSTRUCT* item) {
+  if (!item) return;
+  HDC dc = item->hDC;
+  RECT rect = item->rcItem;
+  const bool disabled = (item->itemState & ODS_DISABLED) != 0;
+  const bool selected = (item->itemState & ODS_SELECTED) != 0;
+  FillRect(dc, &rect, selected ? g_editBrush : g_buttonBrush);
+  HBRUSH border = CreateSolidBrush(disabled ? kMutedTextColor : RGB(100, 116, 139));
+  FrameRect(dc, &rect, border);
+  DeleteObject(border);
+
+  wchar_t text[256] = {};
+  GetWindowTextW(item->hwndItem, text, 256);
+  SetBkMode(dc, TRANSPARENT);
+  SetTextColor(dc, disabled ? kMutedTextColor : kTextColor);
+  HFONT font = g_uiFont ? g_uiFont : static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+  HFONT previousFont = static_cast<HFONT>(SelectObject(dc, font));
+  RECT textRect = rect;
+  InflateRect(&textRect, -4, -2);
+  DrawTextW(dc, text, -1, &textRect,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+  SelectObject(dc, previousFont);
+  if ((item->itemState & ODS_FOCUS) != 0) DrawFocusRect(dc, &rect);
+}
 
 std::wstring CurrentTime() {
   const auto now = std::chrono::system_clock::now();
@@ -838,8 +991,13 @@ void WorkerMain() {
                 status.lastReadEmpty = false;
                 status.state = L"Copied to Windows";
                 status.detail = L"Clipboard updated";
-                std::lock_guard<std::mutex> stateLock(g_state.mutex);
-                AddLogLocked(L"Copied clipboard from " + device.serial + L" to Windows.");
+                {
+                  std::lock_guard<std::mutex> stateLock(g_state.mutex);
+                  AddLogLocked(L"Copied clipboard from " + device.serial + L" to Windows.");
+                  // Queue the alert for the UI thread. It is added only after
+                  // SetWindowsClipboard has succeeded with non-empty text.
+                  g_state.copyNotifications.push_back(device.serial);
+                }
               } else {
                 status.state = L"Clipboard error";
                 status.detail = L"Windows rejected the clipboard.";
@@ -885,12 +1043,15 @@ void RefreshWindow() {
   if (!g_window) return;
   std::vector<DeviceStatus> devices;
   std::vector<LogEntry> logs;
+  std::vector<std::wstring> copyNotifications;
   std::wstring adbError;
   bool running = false;
   {
     std::lock_guard<std::mutex> lock(g_state.mutex);
     devices = g_state.devices;
     logs = g_state.logs;
+    copyNotifications = g_state.copyNotifications;
+    g_state.copyNotifications.clear();
     adbError = g_state.adbError;
     running = g_state.running;
   }
@@ -931,18 +1092,41 @@ void RefreshWindow() {
   else if (devices.empty()) statusText += L"  |  No online ADB devices";
   else statusText += L"  |  " + std::to_wstring(devices.size()) + L" device(s)";
   SetWindowTextW(status, statusText.c_str());
-  SetWindowTextW(GetDlgItem(g_window, 104), running ? L"Stop" : L"Start");
+  HWND toggle = GetDlgItem(g_window, 104);
+  SetWindowTextW(toggle, running ? L"Stop" : L"Start");
+  InvalidateRect(toggle, nullptr, TRUE);
+
+  // Shell notifications are issued from the UI thread, after the successful
+  // clipboard update has been recorded by the worker.
+  for (const std::wstring& serial : copyNotifications) NotifyClipboardCopied(serial);
 }
 
-INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LPARAM) {
+INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam) {
+  bool themeHandled = false;
+  const LRESULT themeResult = HandleDarkTheme(message, wParam, &themeHandled);
+  if (themeHandled) return themeResult;
   switch (message) {
     case WM_INITDIALOG: {
+      ApplyDialogTheme(dialog);
+      SendMessageW(dialog, DM_SETDEFID, IDOK, 0);
+      if (g_appIcon) {
+        SendMessageW(dialog, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(g_appIcon));
+        SendMessageW(dialog, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(g_appIcon));
+      }
       const Settings settings = LoadSettings();
       SetWindowTextW(GetDlgItem(dialog, 201), settings.adbPath.c_str());
       SetWindowTextW(GetDlgItem(dialog, 202), std::to_wstring(settings.intervalMs).c_str());
       CheckDlgButton(dialog, 203, settings.autoStart ? BST_CHECKED : BST_UNCHECKED);
       CheckDlgButton(dialog, 204, settings.installHelper ? BST_CHECKED : BST_UNCHECKED);
       return TRUE;
+    }
+    case WM_DRAWITEM: {
+      const DRAWITEMSTRUCT* item = reinterpret_cast<DRAWITEMSTRUCT*>(lParam);
+      if (item && item->CtlType == ODT_BUTTON) {
+        DrawDarkButton(item);
+        return TRUE;
+      }
+      break;
     }
     case WM_COMMAND:
       if (LOWORD(wParam) == IDOK) {
@@ -997,7 +1181,7 @@ INT_PTR CALLBACK SettingsDialogProc(HWND dialog, UINT message, WPARAM wParam, LP
 }
 
 void CreateControls(HWND window) {
-  const HFONT font = static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
+  const HFONT font = g_uiFont ? g_uiFont : static_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));
   auto label = [&](int id, int x, int y, int width, const wchar_t* text) {
     HWND control = CreateWindowW(L"STATIC", text, WS_CHILD | WS_VISIBLE,
                                  x, y, width, 22, window, reinterpret_cast<HMENU>(id),
@@ -1005,29 +1189,44 @@ void CreateControls(HWND window) {
     SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
   };
   auto button = [&](int id, int x, int y, int width, const wchar_t* text) {
-    HWND control = CreateWindowW(L"BUTTON", text, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+    HWND control = CreateWindowW(L"BUTTON", text, WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
                                  x, y, width, 32, window, reinterpret_cast<HMENU>(id),
                                  nullptr, nullptr);
     SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
   };
-  label(105, 16, 14, 300, L"Connected ADB devices");
-  HWND list = CreateWindowW(L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY,
-                            16, 40, 752, 190, window, reinterpret_cast<HMENU>(101), nullptr, nullptr);
+
+  HWND iconControl = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_ICON,
+                                   16, 8, 32, 32, window, nullptr, nullptr, nullptr);
+  if (g_appIcon) SendMessageW(iconControl, STM_SETICON, reinterpret_cast<WPARAM>(g_appIcon), 0);
+  label(109, 56, 12, 500, L"ADB Clipboard Sync");
+  if (g_titleFont) {
+    SendMessageW(GetDlgItem(window, 109), WM_SETFONT,
+                 reinterpret_cast<WPARAM>(g_titleFont), TRUE);
+  }
+  label(105, 16, 38, 600, L"Connected ADB devices  |  Auto-detect: ON");
+  HWND list = CreateWindowW(L"LISTBOX", L"",
+                            WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_BORDER | LBS_NOTIFY | LBS_HASSTRINGS,
+                            16, 64, 752, 166, window, reinterpret_cast<HMENU>(101), nullptr, nullptr);
   SendMessageW(list, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
   button(104, 16, 244, 110, L"Start");
   button(106, 136, 244, 110, L"Sync now");
   button(107, 256, 244, 110, L"Settings");
   label(103, 380, 248, 390, L"Monitoring: OFF");
   label(108, 16, 292, 500, L"Activity log");
-  HWND log = CreateWindowW(L"LISTBOX", L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY,
+  HWND log = CreateWindowW(L"LISTBOX", L"",
+                           WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_BORDER | LBS_NOTIFY | LBS_HASSTRINGS,
                            16, 318, 752, 190, window, reinterpret_cast<HMENU>(102), nullptr, nullptr);
   SendMessageW(log, WM_SETFONT, reinterpret_cast<WPARAM>(font), TRUE);
 }
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+  bool themeHandled = false;
+  const LRESULT themeResult = HandleDarkTheme(message, wParam, &themeHandled);
+  if (themeHandled) return themeResult;
   switch (message) {
     case WM_CREATE: {
       g_window = window;
+      RegisterTrayIcon(window);
       CreateControls(window);
       InitCommonControls();
       std::wstring setupError;
@@ -1087,8 +1286,22 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
     case WM_SCAN_NOW:
       RequestScan();
       return 0;
+    case WM_DRAWITEM: {
+      const DRAWITEMSTRUCT* item = reinterpret_cast<DRAWITEMSTRUCT*>(lParam);
+      if (item && item->CtlType == ODT_BUTTON) {
+        DrawDarkButton(item);
+        return TRUE;
+      }
+      break;
+    }
     case WM_DEVICECHANGE:
       if (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE) RequestScan();
+      return 0;
+    case WM_TRAYICON:
+      if (lParam == WM_LBUTTONDBLCLK) {
+        ShowWindow(window, SW_RESTORE);
+        SetForegroundWindow(window);
+      }
       return 0;
     case WM_CLOSE:
       g_closing = true;
@@ -1099,10 +1312,12 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
       }
       g_state.condition.notify_all();
       if (g_deviceNotification) UnregisterDeviceNotification(g_deviceNotification);
+      RemoveTrayIcon();
       g_window = nullptr;
       DestroyWindow(window);
       return 0;
     case WM_DESTROY:
+      RemoveTrayIcon();
       PostQuitMessage(0);
       return 0;
   }
@@ -1116,10 +1331,10 @@ ATOM RegisterAppWindowClass(HINSTANCE instance) {
   windowClass.lpfnWndProc = WindowProc;
   windowClass.hInstance = instance;
   windowClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
-  windowClass.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+  windowClass.hbrBackground = g_windowBrush;
   windowClass.lpszClassName = kWindowClass;
-  windowClass.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
-  windowClass.hIconSm = LoadIcon(nullptr, IDI_APPLICATION);
+  windowClass.hIcon = g_appIcon;
+  windowClass.hIconSm = g_appIcon;
   return RegisterClassExW(&windowClass);
 }
 
@@ -1131,12 +1346,15 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
   controls.dwSize = sizeof(controls);
   controls.dwICC = ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES;
   InitCommonControlsEx(&controls);
+  InitializeTheme(instance);
   RegisterAppWindowClass(instance);
   HWND window = CreateWindowExW(0, kWindowClass, kAppName, WS_OVERLAPPEDWINDOW,
                                 CW_USEDEFAULT, CW_USEDEFAULT, 800, 560, nullptr, nullptr,
                                 instance, nullptr);
   if (!window) {
     MessageBoxW(nullptr, L"Could not create the application window.", kAppName, MB_ICONERROR);
+    CleanupTheme();
+    CoUninitialize();
     return 1;
   }
   ShowWindow(window, showCommand);
@@ -1155,6 +1373,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand) {
   }
   g_state.condition.notify_all();
   if (g_worker.joinable()) g_worker.join();
+  CleanupTheme();
   CoUninitialize();
   return static_cast<int>(message.wParam);
 }

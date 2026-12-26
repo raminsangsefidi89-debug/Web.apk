@@ -19,7 +19,11 @@ Unicode true
   !define SETUP_OUTPUT "releases\Setup ADB Clipboard Sync.exe"
 !endif
 
-Name "${APP_NAME}"
+!ifdef UPGRADE_MODE
+  Name "${APP_NAME} Upgrade"
+!else
+  Name "${APP_NAME}"
+!endif
 OutFile "${SETUP_OUTPUT}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\ADBClipSync"
@@ -28,9 +32,13 @@ SetCompressor /SOLID lzma
 SetOverwrite on
 ShowInstDetails show
 ShowUninstDetails show
-VIProductVersion "1.0.0.0"
+VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
-VIAddVersionKey "FileDescription" "${APP_NAME} Windows installer"
+!ifdef UPGRADE_MODE
+  VIAddVersionKey "FileDescription" "${APP_NAME} Windows upgrade installer"
+!else
+  VIAddVersionKey "FileDescription" "${APP_NAME} Windows installer"
+!endif
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "LegalCopyright" "See the included license notices."
@@ -45,6 +53,28 @@ VIAddVersionKey "LegalCopyright" "See the included license notices."
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install" SEC_MAIN
+!ifdef UPGRADE_MODE
+  ; Close an existing per-user instance before replacing its executable.
+  ; WM_CLOSE is 16. The application stops its worker and exits cleanly.
+  FindWindow $0 "ADBClipSyncWindow" "${APP_NAME}"
+  StrCmp $0 0 upgrade_no_window
+  SendMessage $0 16 0 0
+  StrCpy $1 0
+upgrade_wait_for_close:
+  IntOp $1 $1 + 1
+  FindWindow $0 "ADBClipSyncWindow" "${APP_NAME}"
+  StrCmp $0 0 upgrade_closed
+  IntCmp $1 100 upgrade_close_timeout upgrade_wait_for_close upgrade_wait_for_close
+  Sleep 100
+  Goto upgrade_wait_for_close
+upgrade_close_timeout:
+  MessageBox MB_OK|MB_ICONEXCLAMATION "Please close ADB Clipboard Sync and run the upgrade again."
+  Abort
+upgrade_closed:
+upgrade_no_window:
+!endif
+  ; This is a full per-user setup package, not a delta. Do not delete
+  ; settings.ini here: upgrades retain the user's ADB path and preferences.
   SetOutPath "$INSTDIR"
   File /oname=ADB-Clipboard-Sync.exe "${APP_EXE}"
   File /oname=README.md "${APP_ROOT}/README.md"

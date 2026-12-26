@@ -4,12 +4,14 @@ A native Win32 x64 graphical application that watches **all online ADB devices**
 
 ## Run
 
-1. Download and run `releases/Setup ADB Clipboard Sync.exe` on Windows 10/11 x64. The per-user installer does not require Administrator access and creates Start Menu and Desktop shortcuts plus an Uninstall entry. For a portable alternative, extract `releases/ADB-Clipboard-Sync-Windows-x64.zip` and run `ADB-Clipboard-Sync.exe`; a local build produces the same executable at `dist/ADB-Clipboard-Sync.exe`.
+1. Download and run `releases/Setup ADB Clipboard Sync.exe` on Windows 10/11 x64 for a fresh installation, or run `releases/Upgrade ADB Clipboard Sync.exe` to install version 1.1.0 over an existing per-user installation. Both are full setup packages and do not require Administrator access; they create Start Menu and Desktop shortcuts plus an Uninstall entry. The upgrade closes an existing app instance before replacing files and preserves `settings.ini`. For a portable alternative, extract `releases/ADB-Clipboard-Sync-Windows-x64.zip` and run `ADB-Clipboard-Sync.exe`; a local build produces the executable at `dist/ADB-Clipboard-Sync.exe`.
 2. On each phone, enable **USB debugging** and authorize this computer when prompted.
 3. Keep the phone screen on and unlocked when using the bundled helper on newer Android versions.
 4. The application extracts its bundled ADB files to `%LOCALAPPDATA%\ADBClipSync\tools`. No separate SDK installation is required. **Settings** can select another `adb.exe`, change the polling interval, enable Windows startup, or disable helper installation.
 
 USB arrival/removal notifications request an immediate scan; polling also detects devices that appear after the application starts. Every online device is read. Windows has only one clipboard, so changed non-empty clips are copied in device-list order and the last successful device wins. Empty clips, failed reads, permission denials, and malformed responses **never clear or overwrite the Windows clipboard**.
+
+Version 1.1.0 adds a dark graphical interface, the selected application icon, a system-tray icon, and a notification after a clipboard value is successfully copied to Windows. Notifications are not shown for empty or failed reads. The ten logo concepts and the selected concept are documented in `assets/logo-concepts.md`.
 
 ## Android helper and fallback
 
@@ -32,7 +34,13 @@ The script runs the host parser and SDK-signature tests and produces `dist/ADB-C
 MAKENSIS=/path/to/makensis NSISDIR=/path/to/nsis ./build-installer.sh
 ```
 
-The installer is written to `releases/Setup ADB Clipboard Sync.exe`, with a SHA-256 checksum beside it. To run only the host tests:
+The fresh installer is written to `releases/Setup ADB Clipboard Sync.exe`, with a SHA-256 checksum beside it. To build the version 1.1.0 upgrade package instead:
+
+```sh
+UPGRADE=1 APP_VERSION=1.1.0 MAKENSIS=/path/to/makensis NSISDIR=/path/to/nsis ./build-installer.sh
+```
+
+This writes `releases/Upgrade ADB Clipboard Sync.exe` and its checksum. The upgrade is a complete per-user installer (including bundled ADB and helper files), not a delta package. To run only the host tests:
 
 ```sh
 g++ -std=c++17 -Wall -Wextra -pedantic tests/parcel_reader_test.cpp -o /tmp/parcel_reader_test
