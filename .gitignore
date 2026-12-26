@@ -21,6 +21,7 @@ google_drive/
 
 # خروجی بیلد
 /ModemGlass-*.apk
+/DL2640-*.apk
 
 dist/
 modem-glass/app/release.keystore
