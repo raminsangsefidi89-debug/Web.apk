@@ -2,20 +2,18 @@ package com.ramin.modemglass.screens
 
 import android.app.Dialog
 import android.content.Context
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Prefs
-import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Sheets
 import com.ramin.modemglass.ui.column
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.glassCard
+import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
-import com.ramin.modemglass.ui.row
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
 
@@ -35,24 +33,25 @@ object ModemPicker {
     )
 
     fun show(context: Context, cancelable: Boolean = true, onPicked: (String) -> Unit = {}): Dialog {
-        val box = column { }
-        box.addView(label("Choose your modem", 18f, Palette.INK).apply { typeBold() })
-        box.addView(vspace(6))
-        box.addView(label(
+        val ctx = context
+        val box = ctx.column { }
+        box.addView(ctx.label("Choose your modem", 18f, Palette.INK).apply { typeface = typeBold() })
+        box.addView(ctx.vspace(6))
+        box.addView(ctx.label(
             "This is saved on the phone, so you are asked only once. You can change it later in Settings.",
             11f, Palette.INK2
         ))
-        box.addView(vspace(14))
+        box.addView(ctx.vspace(14))
 
         var dialog: Dialog? = null
         options.forEach { opt ->
-            val card = glassCard(radiusDp = 20f, padDp = 14f, accent = opt.accent, vertical = false)
-            card.addView(iconCircle(R.drawable.ic_router, 38f, opt.accent, opt.accent))
-            card.addView(spacer(context, 12))
-            card.addView(column {
-                addView(label(opt.title, 13f, Palette.INK).apply { typeBold() })
-                addView(vspace(4))
-                addView(label(opt.subtitle, 10.5f, Palette.INK2))
+            val card = ctx.glassCard(radiusDp = 20f, padDp = 14f, accent = opt.accent, vertical = false)
+            card.addView(ctx.iconCircle(R.drawable.ic_router, 38f, opt.accent, opt.accent))
+            card.addView(ctx.hspace(12))
+            card.addView(ctx.column {
+                addView(ctx.label(opt.title, 13f, Palette.INK).apply { typeface = typeBold() })
+                addView(ctx.vspace(4))
+                addView(ctx.label(opt.subtitle, 10.5f, Palette.INK2))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             card.isClickable = true
             card.setOnClickListener {
@@ -61,16 +60,16 @@ object ModemPicker {
                 onPicked(opt.model)
             }
             box.addView(card)
-            box.addView(vspace(9))
+            box.addView(ctx.vspace(9))
         }
         if (cancelable) {
-            box.addView(vspace(4))
-            box.addView(label("Cancel", 12f, Palette.INK3, medium = true).apply {
-                setPadding(dp(4f), dp(10f), dp(4f), dp(4f))
+            box.addView(ctx.vspace(4))
+            box.addView(ctx.label("Cancel", 12f, Palette.INK3, medium = true).apply {
+                setPadding(ctx.dp(4f), ctx.dp(10f), ctx.dp(4f), ctx.dp(4f))
                 setOnClickListener { dialog?.dismiss() }
             })
         }
-        dialog = Sheets.show(context, box)
+        dialog = Sheets.show(ctx, box)
         if (!cancelable) {
             dialog.setCancelable(false)
             dialog.setCanceledOnTouchOutside(false)
@@ -79,10 +78,4 @@ object ModemPicker {
     }
 
     fun current(): String = Prefs.modemModel.ifEmpty { "D-Link DSL-2640U" }
-
-    private fun spacer(context: Context, dp: Int): View {
-        val v = View(context)
-        v.layoutParams = LinearLayout.LayoutParams(context.dp(dp.toFloat()), 1)
-        return v
-    }
 }
