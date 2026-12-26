@@ -46,12 +46,12 @@
 
 </td><td>
 
-**دانلود نسخهٔ ۱.۳.۰**
+**دانلود نسخهٔ ۱.۴.۰**
 
 <p>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.3.0/ModemGlass-1.3.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
 </p>
 
 <p>
