@@ -184,7 +184,7 @@ class HomeScreen(
         val ccol = LinearLayout(context)
         ccol.orientation = LinearLayout.VERTICAL
         ccol.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        ccol.addView(label("رامین سنگ سفیدی", 15f, Palette.INK, true, Gravity.START))
+        ccol.addView(label("Ramin sangsefidi", 15f, Palette.INK, true, Gravity.START))
         ccol.addView(label("سازنده‌ی برنامه", 11.5f, Palette.INK2, false, Gravity.START))
         crow.addView(ccol)
         val chev = iconCircle(R.drawable.ic_chevron, 34f, Palette.INK2, 0)

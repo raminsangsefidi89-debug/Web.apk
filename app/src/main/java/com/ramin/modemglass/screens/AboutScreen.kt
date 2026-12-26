@@ -46,7 +46,7 @@ class AboutScreen(context: Context) : Screen(context) {
         creator.addView(avatar)
         creator.addView(vspace(14))
 
-        val name = label("رامین سنگ سفیدی", 21f, Palette.INK, true, Gravity.CENTER)
+        val name = label("Ramin sangsefidi", 21f, Palette.INK, true, Gravity.CENTER)
         creator.addView(name)
         creator.addView(vspace(6))
         creator.addView(label("سازنده‌ی برنامه", 12f, Palette.AMBER, true, Gravity.CENTER))
@@ -134,7 +134,7 @@ class AboutScreen(context: Context) : Screen(context) {
         val foot = glassCard(22f, 14f, 0)
         foot.addView(keyValueRow("نسخه‌ی برنامه", "۱٫۰٫۰"))
         foot.addView(hairline())
-        foot.addView(keyValueRow("سازنده", "رامین سنگ سفیدی"))
+        foot.addView(keyValueRow("سازنده", "Ramin sangsefidi"))
         foot.addView(hairline())
         foot.addView(keyValueRow("زبان", "Kotlin — سبک و سریع"))
         content.addView(foot)
