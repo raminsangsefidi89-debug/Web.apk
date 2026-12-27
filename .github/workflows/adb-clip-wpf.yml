@@ -55,12 +55,18 @@ jobs:
           choco install nsis -y --no-progress
           Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files (x86)\NSIS'
 
-      - name: Build Windows ZIP and NSIS installer
+      - name: Build Windows ZIP
         shell: bash
         run: |
           set -euo pipefail
           cd "${{ env.PROJECT_DIR }}"
           ./build-windows.sh
+
+      - name: Build NSIS installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ env.PROJECT_DIR }}"
           ./build-installer.sh
 
       - name: Upload Windows installer and ZIP
