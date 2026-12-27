@@ -14,13 +14,13 @@ import androidx.core.content.res.ResourcesCompat
 import com.ramin.modemglass.R
 
 object Palette {
-    const val CANVAS = 0xFF05070A.toInt()
-    const val CANVAS_2 = 0xFF0A0F16.toInt()
-    const val INK = 0xFFF2F6FB.toInt()
-    const val INK2 = 0xFF9EA9B8.toInt()
-    const val INK3 = 0xFF6C7888.toInt()
-    const val ACCENT = 0xFF37B6FF.toInt()
-    const val ACCENT_2 = 0xFF7C6BFF.toInt()
+    const val CANVAS = 0xFF000000.toInt()
+    const val CANVAS_2 = 0xFF07080B.toInt()
+    const val INK = 0xFFF6F8FB.toInt()
+    const val INK2 = 0xFFA4ACB7.toInt()
+    const val INK3 = 0xFF6E747C.toInt()
+    const val ACCENT = 0xFFE9EEF5.toInt()
+    const val ACCENT_2 = 0xFF97A1AE.toInt()
     const val AMBER = 0xFFFFB347.toInt()
     const val GREEN = 0xFF34D399.toInt()
     const val RED = 0xFFFF5A5F.toInt()
@@ -200,6 +200,41 @@ fun View.animateIn(delay: Long = 0, offsetDp: Float = 18f) {
             .setInterpolator(DecelerateInterpolator())
             .start()
     }, delay)
+}
+
+/**
+ * بازخورد لمس: موج شیشه‌ای + کوچک‌شدن کوتاه + لرزش خفیف.
+ * روی هر کارت یا دکمه‌ای که کلیک‌پذیر است صدا زده می‌شود تا کاربر همیشه
+ * بفهمد ضربه‌اش ثبت شده است.
+ */
+fun View.tapFx(scale: Float = 0.975f) {
+    isClickable = true
+    isFocusable = true
+    try {
+        foreground = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x33FFFFFF), null, null
+        )
+    } catch (_: Throwable) {
+    }
+    setOnTouchListener { v, e ->
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN ->
+                v.animate().scaleX(scale).scaleY(scale).setDuration(80).start()
+            android.view.MotionEvent.ACTION_UP,
+            android.view.MotionEvent.ACTION_CANCEL ->
+                v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+        }
+        false
+    }
+    setOnLongClickListener { false }
+}
+
+/** پیام کوتاه یکسان در کل برنامه (به‌جای دکمهٔ بی‌واکنش). */
+fun Context.say(message: String) {
+    try {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    } catch (_: Throwable) {
+    }
 }
 
 /** ضربهٔ کوچک برای دکمه‌ها */

@@ -134,8 +134,8 @@ fun Context.button(text: String, accent: Boolean = true, iconRes: Int = 0, onCli
         r.addView(hspace(7))
     }
     r.addView(label(text, 13.5f, Palette.INK, true, Gravity.CENTER))
+    r.tapFx()
     r.setOnClickListener { onClick() }
-    r.isClickable = true
     r.layoutParams = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT,
         ViewGroup.LayoutParams.WRAP_CONTENT

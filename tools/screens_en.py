@@ -19,11 +19,11 @@ PDOCS = os.path.join(PROJ, "docs")
 FACE = os.path.join(PROJ, "app/src/main/res/drawable-nodpi/creator_face.jpg")
 MODEM = os.path.join(PDOCS, "3d-view.jpg")
 
-INK = "#F2F6FB"
-INK2 = "#9EA9B8"
-INK3 = "#6C7888"
-ACC = "#37B6FF"
-ACC2 = "#7C6BFF"
+INK = "#F6F8FB"
+INK2 = "#A4ACB7"
+INK3 = "#6E747C"
+ACC = "#E9EEF5"
+ACC2 = "#97A1AE"
 AMBER = "#FFB347"
 GREEN = "#34D399"
 RED = "#FF5A5F"
@@ -204,7 +204,7 @@ def screen_tools():
     b.append(glass(64, 168, 332, 150, 24, ACC))
     b.append(text(78, 196, "SPEED TEST", 9.5, INK3, 700, ls=1.2))
     b.append(text(78, 246, "16.4", 40, INK, 800))
-    b.append(text(160, 246, "Mbps", 12, INK3, 600))
+    b.append(text(188, 246, "Mbps", 12, INK3, 600))
     b.append(text(78, 268, "Download · ping 24 ms", 9.5, INK2, 500))
     b.append(bar(78, 284, 288, 5, 0.78, ACC))
     b.append(pill(78, 296, 132, 18, ACC, 0.2))
@@ -310,7 +310,7 @@ def screen_connection():
 def screen_about():
     b = []
     phone(b)
-    header(b, "About", "Modem Glass · 1.2.0")
+    header(b, "About", "DL2640 · 1.4.0")
     b.append(glass(64, 168, 332, 232, 26, ACC))
     if os.path.exists(FACE):
         b.append('<circle cx="230" cy="256" r="58" fill="none" stroke="%s" stroke-opacity="0.55" stroke-width="1.5"/>' % INK)
@@ -335,7 +335,7 @@ def screen_about():
                               "Camera frames are never stored"]):
         b.append(text(78, 672 + i * 22, "•  " + line, 9.5, INK2, 500))
     b.append(glass(64, 750, 332, 34, 16, None, 0.4))
-    b.append(text(78, 772, "Version 1.2.0 (3) · signed release", 9.5, INK3, 500))
+    b.append(text(78, 772, "Version 1.4.0 (5) · signed release", 9.5, INK3, 500))
     nav(b, 4)
     save(os.path.join(PDOCS, "screen-about.svg"), frame("".join(b)))
 

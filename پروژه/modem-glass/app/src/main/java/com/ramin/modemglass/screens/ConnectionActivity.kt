@@ -130,8 +130,10 @@ class ConnectionActivity : GlassActivity() {
         info.frequencyText?.let { net.add("Frequency" to it) }
         info.widthText?.let { net.add("Width" to it) }
         info.channelText?.let { net.add("Channel" to it) }
-        info.band?.let { net.add("Band" to it) }
         info.standard?.let { net.add("Standard" to it) }
+        info.security?.let { net.add("Security" to it) }
+        info.band?.let { net.add("Band" to it) }
+        info.neighborsText?.let { net.add("Nearby" to it) }
         addGroup("Network", net)
 
         // ── DHCP
@@ -143,9 +145,26 @@ class ConnectionActivity : GlassActivity() {
         info.dns1?.let { dhcp.add("DNS1" to it) }
         info.dns2?.let { d2 -> if (d2 != info.dns1) dhcp.add("DNS2" to d2) }
         info.ip?.let { dhcp.add("IP address" to it) }
-        info.ipv6?.let { dhcp.add("IPv6" to it) }
-        info.publicIp?.let { dhcp.add("Public IP" to it) }
+        info.gatewayMac?.let { dhcp.add("Gateway MAC" to it) }
+        info.prefix?.let { dhcp.add("Subnet range" to it) }
         addGroup("DHCP", dhcp)
+
+        // ── this phone
+        val phone = ArrayList<Pair<String, String>>()
+        info.ip?.let { phone.add("IP address" to it) }
+        info.netmask?.let { phone.add("Netmask" to it) }
+        info.deviceMac?.let { phone.add("Phone MAC" to it) }
+        info.hostname?.let { phone.add("Hostname" to it) }
+        info.mtuText?.let { phone.add("MTU" to it) }
+        info.ipv6?.let { phone.add("IPv6" to it) }
+        addGroup("This phone", phone)
+
+        // ── internet
+        val internet = ArrayList<Pair<String, String>>()
+        info.publicIp?.let { internet.add("Public IP" to it) }
+        info.gatewayPingText?.let { internet.add("Gateway latency" to it) }
+        info.dnsText?.let { internet.add("DNS lookup" to it) }
+        addGroup("Internet", internet)
 
         val locationGranted = ContextCompat.checkSelfPermission(
             this, Manifest.permission.ACCESS_FINE_LOCATION
@@ -227,7 +246,8 @@ class ConnectionActivity : GlassActivity() {
         "Wi-Fi" -> Palette.ACCENT
         "Network" -> Palette.ACCENT_2
         "DHCP" -> Palette.AMBER
-        else -> Palette.GREEN
+        "Internet" -> Palette.GREEN
+        else -> Palette.ACCENT_2
     }
 
     private fun copyAll() {
@@ -252,6 +272,12 @@ class ConnectionActivity : GlassActivity() {
             info.netmask?.let { appendLine("Subnet: $it") }
             info.dns1?.let { appendLine("DNS1: $it") }
             info.ip?.let { appendLine("IP: $it") }
+            info.gatewayMac?.let { appendLine("Gateway MAC: $it") }
+            info.security?.let { appendLine("Security: $it") }
+            info.neighborsText?.let { appendLine("Nearby: $it") }
+            info.deviceMac?.let { appendLine("Phone MAC: $it") }
+            info.hostname?.let { appendLine("Hostname: $it") }
+            info.mtuText?.let { appendLine("MTU: $it") }
             info.ipv6?.let { appendLine("IPv6: $it") }
             info.publicIp?.let { appendLine("Public IP: $it") }
         }

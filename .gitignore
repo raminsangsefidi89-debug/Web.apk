@@ -24,6 +24,7 @@ google_drive/
 
 # خروجی بیلد Android
 /ModemGlass-*.apk
+/DL2640-*.apk
 پروژه/modem-glass/app/release.keystore
 
 # خروجی بیلد Windows و فایل‌های نصبی محلی

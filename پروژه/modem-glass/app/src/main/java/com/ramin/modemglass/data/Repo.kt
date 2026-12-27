@@ -53,6 +53,13 @@ object Repo {
     }
 
     /** اسکن کامل شبکه محلی (ping/tcp sweep + جدول ARP) */
+    /** Always ends with a usable list: panel table, then a fast local sweep. */
+    suspend fun ensureDevices(force: Boolean = false): List<Device> {
+        quickRefresh(force)
+        if (force || devices.value.none { it.online }) deepScan()
+        return devices.value
+    }
+
     suspend fun deepScan(): Int {
         scanning.value = true
         scanProgress.value = 0f

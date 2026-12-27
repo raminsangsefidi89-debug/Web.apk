@@ -42,6 +42,11 @@ object Prefs {
         get() = s().getBoolean("auto_login", true)
         set(v) = s().edit().putBoolean("auto_login", v).apply()
 
+    /** Keep watching the network in the background all the time. */
+    var watchAlways: Boolean
+        get() = s().getBoolean("watch_always", true)
+        set(v) = s().edit().putBoolean("watch_always", v).apply()
+
     var notifications: Boolean
         get() = s().getBoolean("notifications", true)
         set(v) = s().edit().putBoolean("notifications", v).apply()
@@ -50,6 +55,11 @@ object Prefs {
     var modemModel: String
         get() = s().getString("modem_model", "") ?: ""
         set(v) = s().edit().putString("modem_model", v.trim()).apply()
+
+    /** SSID of the Wi-Fi the user picked as "their modem". */
+    var modemSsid: String
+        get() = s().getString("modem_ssid", "") ?: ""
+        set(value) = s().edit().putString("modem_ssid", value).apply()
 
     var wifiSsid: String
         get() = s().getString("ssid", "") ?: ""

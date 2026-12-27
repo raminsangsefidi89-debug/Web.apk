@@ -43,13 +43,13 @@
 - فهرست دستگاه‌های متصل، تست سرعت، پینگ، DNS، اسکن پورت، QR وای‌فای
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-universal.apk"><img src="docs/btn-universal.svg" width="240" alt="دانلود Modem Glass universal"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="240" alt="دانلود Modem Glass arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.2.0/ModemGlass-1.2.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="240" alt="دانلود Modem Glass arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="docs/btn-universal.svg" width="240" alt="دانلود Modem Glass universal"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="240" alt="دانلود Modem Glass arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="240" alt="دانلود Modem Glass arm32"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.2.0"><img src="docs/btn-all.svg" width="240" alt="ریلیز Modem Glass"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0"><img src="docs/btn-all.svg" width="240" alt="ریلیز Modem Glass"></a>
   <a href="پروژه/modem-glass/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
 </p>
 
@@ -121,14 +121,16 @@
 
 | پروژه | نسخه / تگ | فایل‌ها | وضعیت |
 |---|---|---|---|
-| مودم من / Modem Glass | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| مودم من / Modem Glass | `v1.4.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| مودم من / Modem Glass | `v1.3.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | مودم من / Modem Glass | `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | مودم من / Modem Glass | `v1.0.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | مودم من / Modem Glass | `modemglass-latest` | بیلدهای خودکار و checksum | 🔄 آزمایشی |
 | ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
 | ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |
 | Arena Web | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| ADB Clipboard Sync | `adb-clip-sync-v1.5.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
+| ADB Clipboard Sync | `adb-clip-sync-v1.6.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
 
 <p align="center">
   <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="300" alt="صفحهٔ همهٔ ریلیزها"></a>

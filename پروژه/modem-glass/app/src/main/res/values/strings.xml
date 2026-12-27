@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Modem Glass</string>
-    <string name="tile_label">Modem Panel</string>
-    <string name="shortcut_panel">Modem Panel</string>
+    <string name="app_name">DL2640</string>
+    <string name="tile_label">DL2640 panel</string>
+    <string name="shortcut_panel">Open DL2640 panel</string>
     <string name="shortcut_scan">Scan Network</string>
     <string name="shortcut_panel_long">Open 192.168.1.1 in the glass frame</string>
     <string name="shortcut_scan_long">Find devices connected to the modem</string>

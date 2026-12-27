@@ -29,6 +29,7 @@ import com.ramin.modemglass.ui.glassCard
 import com.ramin.modemglass.ui.hairline
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.pageHeader
 import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.progressLine
@@ -192,9 +193,14 @@ class ToolsScreen(context: Context) : Screen(context) {
         val card = glassCard(radiusDp = 24f, padDp = 16f, accent = Palette.AMBER)
         card.addView(label("Share your Wi-Fi without typing", 13f, Palette.INK, medium = true))
         card.addView(vspace(4))
-        card.addView(label("Generates a real Wi-Fi QR code from the SSID and password you saved.", 11f, Palette.INK2))
+        card.addView(label(
+            "Reads the key of the network this phone is on (root), or uses the password you save — then draws a real scannable code.",
+            11f, Palette.INK2
+        ))
         card.addView(vspace(12))
-        card.addView(fullButton("Show Wi-Fi QR", R.drawable.ic_qr) { showWifiQr() })
+        card.addView(fullButton("Open Wi-Fi QR & password", R.drawable.ic_qr) {
+            context.startActivity(Intent(context, WifiQrActivity::class.java))
+        })
         return card
     }
 
@@ -235,7 +241,7 @@ class ToolsScreen(context: Context) : Screen(context) {
         chevron.setImageResource(R.drawable.ic_chevron)
         chevron.setColorFilter(Palette.INK3)
         card.addView(chevron, LinearLayout.LayoutParams(dp(16f), dp(16f)))
-        card.isClickable = true
+        card.tapFx()
         card.setOnClickOnce { onClick() }
         return card
     }
