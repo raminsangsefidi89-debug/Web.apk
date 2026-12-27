@@ -183,8 +183,8 @@ public sealed class AdbService
         {
             // Compatibility with the original v1 helper, which printed plain text.
             var text = process.Output.TrimEnd('\r', '\n');
-            var clip = ClipboardClip.FromText(text);
-            return new AndroidClipboardReadResult { Success = true, Empty = clip.IsEmpty, Method = "helper-v1", Clip = clip };
+            var legacyClip = ClipboardClip.FromText(text);
+            return new AndroidClipboardReadResult { Success = true, Empty = legacyClip.IsEmpty, Method = "helper-v1", Clip = legacyClip };
         }
 
         var parsed = HelperProtocol.Parse(HelperProtocol.Payload(process.Output));

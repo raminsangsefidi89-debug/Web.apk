@@ -32,9 +32,9 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void SetProperty<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
         field = value;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         if (name == nameof(State))
@@ -42,6 +42,7 @@ public sealed class DeviceViewModel : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsOnline)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsConflict)));
         }
+        return true;
     }
 }
 
