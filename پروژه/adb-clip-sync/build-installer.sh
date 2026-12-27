@@ -25,12 +25,23 @@ run_makensis() {
   local project_root="$1"
   local publish="$2"
   local output="$3"
-  "$MAKENSIS" -NOCONFIG -WX \
-    "-DAPP_PUBLISH=$publish" \
-    "-DAPP_ROOT=$project_root" \
-    "-DAPP_VERSION=$APP_VERSION" \
-    "-DSETUP_OUTPUT=$output" \
-    "$project_root/installer.nsi"
+  local publish_arg="$publish"
+  local output_arg="$output"
+  if [[ "$publish" == "$project_root/"* ]]; then
+    publish_arg="${publish#"$project_root"/}"
+  fi
+  if [[ "$output" == "$project_root/"* ]]; then
+    output_arg="${output#"$project_root"/}"
+  fi
+  (
+    cd "$project_root"
+    "$MAKENSIS" -NOCONFIG -WX \
+      "-DAPP_PUBLISH=$publish_arg" \
+      "-DAPP_ROOT=." \
+      "-DAPP_VERSION=$APP_VERSION" \
+      "-DSETUP_OUTPUT=$output_arg" \
+      "installer.nsi"
+  )
   (cd "$(dirname "$output")" && sha256sum "$(basename "$output")" > "$(basename "$output").sha256")
 }
 
