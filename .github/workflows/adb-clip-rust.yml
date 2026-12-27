@@ -29,7 +29,7 @@ jobs:
           cargo test --manifest-path "${PROJECT_DIR}/rust/Cargo.toml" > "${PROJECT_DIR}/rust/rust-test.log" 2>&1
           status=$?
           if [ "$status" -ne 0 ]; then
-            python3 - <<'PY'
+            python3 - <<PY
           from pathlib import Path
           log = Path("${PROJECT_DIR}/rust/rust-test.log").read_text(errors="replace").splitlines()
           def escape(value):
