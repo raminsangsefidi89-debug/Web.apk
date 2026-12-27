@@ -29,7 +29,7 @@ Validation scope:
   The release workflow runs Rust tests, builds the Windows executable and NSIS
   installer, checks the SHA256 sidecar, silently installs into a test directory,
   compares every installed payload file by hash, and runs bundled adb.exe
-  -version. Interactive Windows UI rendering and physical Android device
+  version. Interactive Windows UI rendering and physical Android device
   synchronization still require validation on a Windows PC and Android device;
   this package does not claim that those device tests have been performed.
 

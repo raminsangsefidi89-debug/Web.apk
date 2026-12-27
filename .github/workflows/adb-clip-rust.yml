@@ -134,10 +134,10 @@ jobs:
             $verifyOutput | ForEach-Object { Write-Host $_ }
             if ($verifyExit -ne 0) { throw "Payload verification failed: $verifyOutput" }
             $adb = Join-Path $installDir 'tools\windows-x64\adb.exe'
-            $adbOutput = & $adb -version 2>&1
+            $adbOutput = & $adb version 2>&1
             $adbExit = $LASTEXITCODE
             $adbOutput | ForEach-Object { Write-Host $_ }
-            if ($adbExit -ne 0) { throw "Bundled adb.exe -version failed with exit code ${adbExit}: $adbOutput" }
+            if ($adbExit -ne 0) { throw "Bundled adb.exe version failed with exit code ${adbExit}: $adbOutput" }
             Write-Host 'Silent installer payload and bundled ADB smoke tests passed.'
           } catch {
             $message = $_.Exception.Message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
@@ -204,7 +204,7 @@ jobs:
           - Includes a SHA256 sidecar; no ZIP is produced for this release.
 
           Validation performed by this workflow: Rust tests, Windows release build,
-          silent-install payload/hash verification, and bundled `adb.exe -version`.
+          silent-install payload/hash verification, and bundled `adb.exe version`.
           Interactive Windows UI rendering and physical Android device synchronization
           still require validation on a Windows PC and Android device.
 
