@@ -202,8 +202,8 @@ fn setup_tray(sender: Sender<Command>, weak: slint::Weak<MainWindow>) -> Result<
     let weak = Arc::new(Mutex::new(weak));
     let menu_weak = weak.clone();
     let menu_sender = sender.clone();
-    MenuEvent::set_event_handler(Some(move |event| {
-        match event.id().0.as_str() {
+    MenuEvent::set_event_handler(Some(move |event: tray_icon::menu::MenuEvent| {
+        match event.id().as_ref() {
             "open" => show_window(&menu_weak),
             "refresh" => {
                 let _ = menu_sender.send(Command::RefreshDevices);
@@ -215,7 +215,7 @@ fn setup_tray(sender: Sender<Command>, weak: slint::Weak<MainWindow>) -> Result<
         }
     }));
     let tray_weak = weak.clone();
-    TrayIconEvent::set_event_handler(Some(move |event| {
+    TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
         if matches!(event, TrayIconEvent::Click { .. } | TrayIconEvent::DoubleClick { .. }) {
             show_window(&tray_weak);
         }
