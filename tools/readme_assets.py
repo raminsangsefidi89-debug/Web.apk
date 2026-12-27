@@ -12,6 +12,9 @@ import base64
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rtl_text import measure  # noqa: E402  (اندازه‌گیری عرض متن فارسی)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 PDOCS = os.path.join(ROOT, "modem-glass", "docs")
@@ -61,8 +64,18 @@ def esc(s):
 
 def text(x, y, s, size=16, fill=INK, weight=600, anchor="end", rtl=True,
          opacity=1.0, spacing=0):
+    """متن SVG. برای متن فارسی همیشه با anchor=middle نوشته می‌شود.
+
+    دلیل: مرورگرها «end» را برای متن RTL لبهٔ چپ می‌گیرند و resvg لبهٔ راست؛
+    پس همان تصویر در گیت‌هاب و در پیش‌نمای محلی دو جای مختلف می‌نشست. «middle»
+    به جهت متن وابسته نیست و در همهٔ رندرکننده‌ها یک‌جور است (tools/rtl_text.py).
+    """
     d = 'direction="rtl"' if rtl else 'direction="ltr"'
     ls = ' letter-spacing="%s"' % spacing if spacing else ""
+    if rtl and anchor in ("start", "end"):
+        w = measure(s, size, weight, spacing)
+        x = round(x - w / 2.0, 2) if anchor == "end" else round(x + w / 2.0, 2)
+        anchor = "middle"
     return ('<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="%s" '
             'fill="%s" fill-opacity="%s" text-anchor="%s" %s%s>%s</text>'
             % (x, y, FONT, size, weight, fill, opacity, anchor, d, ls, esc(s)))
@@ -274,11 +287,11 @@ def hub_hero():
     w, h = 1200, 440
     b = [aurora(w, h)]
     # بلوک متنی
-    pill = chip_s(1160, 46, "۲ پروژهٔ اندرویدی", ACC, 38, 14)
+    pill = chip_s(1160, 46, "۲ اندروید + ۱ ویندوز", ACC, 38, 14)
     b.append(pill)
     b.append(text(1160, 168, "پروژه‌های رامین", 52, INK, 800))
-    b.append(text(1160, 214, "اپلیکیشن‌ها و بازی‌های اندرویدی — یک‌جا، با یک کلیک دانلود", 19, INK2, 500))
-    b.append(chip_row(1160, 250, ["Liquid Glass", "اندروید", "دانلود مستقیم", "بدون تبلیغ"],
+    b.append(text(1160, 214, "اپلیکیشن‌های اندروید و ویندوز — یک‌جا، با یک کلیک دانلود", 19, INK2, 500))
+    b.append(chip_row(1160, 250, ["Liquid Glass", "اندروید و ویندوز", "دانلود مستقیم", "بدون تبلیغ"],
                       ACC, 10, 34, 13))
     b.append(text(1160, 336, "هر پروژه در پوشهٔ خودش، با ریدمی کامل، تصاویر و ریلیز مرتب",
                   14, INK3, 500))
@@ -692,7 +705,7 @@ def architecture():
         ("رابط کاربری", "Screens · Widgets · Modem3DView · AuroraView", ACC),
         ("وضعیت مشترک", "Repo — StateFlow برای وضعیت، دستگاه‌ها و پیام‌ها", ACC2),
         ("دسترسی به مودم", "RouterApi · Html · NetScan · NetTools · SpeedTest", GREEN),
-        ("مودم و شبکهٔ محلی", "http://192.168.1.1 — DHCP، MAC Filter، خط ADSL", AMBER),
+        ("مودم و شبکهٔ محلی", "http://192.168.1.1 · DHCP · MAC Filter · ADSL · LAN", AMBER),
     ]
     y = 122
     for i, (title, sub, col) in enumerate(layers):
