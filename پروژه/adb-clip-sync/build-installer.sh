@@ -56,7 +56,7 @@ if printf '%s' "$ROOT" | LC_ALL=C grep -q '[^ -~]'; then
   trap 'rm -rf "$WORK"' EXIT
   mkdir -p "$WORK/project/dist"
   cp -a "$ROOT/wpf" "$ROOT/tools" "$ROOT/assets" "$ROOT/README.md" "$ROOT/installer.nsi" "$WORK/project/"
-  for required in README.md installer.nsi; do
+  for required in README.md installer.nsi tools/windows-x64/NOTICE.txt tools/windows-x64/CLIP-LICENSE.txt tools/windows-x64/NSIS-LICENSE.txt; do
     if [[ ! -f "$WORK/project/$required" ]]; then
       printf 'Missing staged installer input: %s\n' "$required" >&2
       ls -la "$WORK/project" >&2 || true

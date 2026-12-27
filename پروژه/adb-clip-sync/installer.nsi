@@ -71,9 +71,9 @@ install_no_window:
   SetOutPath "$INSTDIR"
   File /r "${APP_PUBLISH}\*"
   File "README.md"
-  File "tools/windows-x64/NOTICE.txt"
-  File "tools/windows-x64/CLIP-LICENSE.txt"
-  File "tools/windows-x64/NSIS-LICENSE.txt"
+  File "tools\windows-x64\NOTICE.txt"
+  File "tools\windows-x64\CLIP-LICENSE.txt"
+  File "tools\windows-x64\NSIS-LICENSE.txt"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\ADBClipSync" "InstallDir" "$INSTDIR"
