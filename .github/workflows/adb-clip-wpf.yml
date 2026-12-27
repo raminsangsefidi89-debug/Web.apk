@@ -69,6 +69,36 @@ jobs:
           cd "${{ env.PROJECT_DIR }}"
           ./build-installer.sh
 
+      - name: Verify Windows ZIP and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ env.PROJECT_DIR }}/dist"
+          PYTHONIOENCODING=utf-8 python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archive_path = Path("ADB-Clipboard-Sync-Windows-x64.zip")
+          with ZipFile(archive_path) as archive:
+              bad_file = archive.testzip()
+              if bad_file:
+                  raise SystemExit(f"Corrupt ZIP member: {bad_file}")
+              names = set(archive.namelist())
+              required = {
+                  "ADB-Clipboard-Sync.exe",
+                  "tools/windows-x64/adb.exe",
+                  "tools/windows-x64/clip.jar",
+              }
+              missing = required - names
+              if missing:
+                  raise SystemExit(f"Missing ZIP payload: {sorted(missing)}")
+          print("ZIP integrity and payload checks passed.")
+          PY
+          sha256sum -c --quiet SHA256SUMS.txt
+          cd ../releases
+          sha256sum -c --quiet "ADB Clipboard Sync Installer.exe.sha256"
+          printf 'ZIP and installer checksum verification passed.\n'
+
       - name: Smoke-test silent installer payload
         shell: pwsh
         run: |

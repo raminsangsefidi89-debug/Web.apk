@@ -123,10 +123,11 @@ Android ممکن است دسترسی ADB shell به کلیپ‌بورد را م�
 
 ## وضعیت validation و ریلیز
 
-- آزمون‌های host parser/protocol/sync در `tests-csharp` قرار دارند.
-- آزمون syntax C# و XML برای فایل‌های جدید انجام شده است؛ این‌ها جایگزین compile و runtime test نیستند.
-- **compile publish، آزمون واقعی Windows، rendering، USB و bidirectional text/image write هنوز روی دستگاه واقعی تأیید نشده‌اند.**
-- هیچ ریلیز جدیدی برای نسخهٔ 2.0.0 ایجاد نشده است. artifactهای قدیمی در `releases/` دست‌نخورده باقی مانده‌اند.
+- آزمون‌های core parser/protocol/sync در `tests-csharp` روی `windows-latest` با موفقیت اجرا شدند: [GitHub Actions run 52080283309](https://github.com/raminsangsefidi89-debug/Web.apk/actions/runs/52080283309).
+- publish self-contained، ZIP و NSIS installer در همان CI ساخته شدند و smoke test نصب silent و بررسی payload نیز موفق بود.
+- artifactهای CI با نام `adb-clip-sync-wpf-win-x64` و `adb-clip-sync-wpf-installer-win-x64` تا ۳۰ روز در دسترس هستند؛ این‌ها public GitHub release نیستند.
+- **interactive Windows rendering، USB discovery و bidirectional text/image write روی دستگاه واقعی هنوز تأیید نشده‌اند؛ مشکل بصری را ثابت‌شده نمی‌دانیم.**
+- هیچ tag یا GitHub release جدیدی برای نسخهٔ 2.0.0 ایجاد نشده است. artifactهای قدیمی در `releases/` دست‌نخورده باقی مانده‌اند.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
