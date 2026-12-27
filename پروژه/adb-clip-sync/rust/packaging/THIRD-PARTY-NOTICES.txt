@@ -1,0 +1,24 @@
+ADB Clipboard Sync 3.0.0 — third-party notices
+==============================================
+
+The original project content is provided under CC BY-ND 4.0. That license does
+not replace the licenses of third-party components.
+
+Rust application dependencies include Slint 1.9.2, image 0.25.5, tray-icon
+0.21.3, muda 0.17.1, windows-sys 0.59.0, and their transitive dependencies.
+They remain under their respective upstream licenses; their source and license
+information is available from the crates.io package pages and upstream projects.
+
+ADB / Android platform-tools:
+  Bundled in tools\windows-x64. See tools\windows-x64\NOTICE.txt for the
+  upstream Apache License 2.0 notice and attribution.
+
+Android clipboard helper (clip.jar and clip launcher):
+  See tools\windows-x64\CLIP-LICENSE.txt for the upstream MIT license.
+
+NSIS installer stub:
+  See licenses\NSIS-LICENSE.txt for the upstream NSIS and compression-module
+  notices.
+
+Repository: https://github.com/raminsangsefidi89-debug/Web.apk
+Creator: Ramin sangsefidi
