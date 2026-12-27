@@ -1,289 +1,411 @@
 #!/usr/bin/env python3
-"""Renders the shipped modem mesh into a seamless motion-graphics loop (WebM).
+"""Renders the D-Link DSL-2640U glTF into the app's motion-graphic loop.
 
-Same geometry as the Android live renderer — nothing about the model changes — but
-the frames are ray-shaded here once and played back on phones whose GPU cannot keep
-up with the live 3D view.
+A slow cinematic orbit (yaw + dolly + tilt, all periodic so the loop has no seam)
+with per-pixel base-colour textures, studio key/fill/rim lighting, a glass floor with
+reflection and contact shadow, blooming indicator windows and a light sweep.
 
-    python3 tools/make_motion.py            # writes modem-glass/app/src/main/assets/modem_motion.webm
+    python3 tools/make_motion.py path/to/model.glb [--still 0.0 out.png]
 
-Needs numpy, pillow and imageio-ffmpeg (which ships the ffmpeg binary with libvpx).
+Writes:
+    پروژه/modem-glass/app/src/main/assets/modem_motion.webm
+    پروژه/modem-glass/app/src/main/assets/modem_poster.jpg
+
+Needs numpy, pillow, trimesh, imageio-ffmpeg.
 """
 import os
-import struct
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
+import trimesh
 from PIL import Image, ImageFilter
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_textures  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MESH = os.path.join(ROOT, "modem-glass/app/src/main/assets/modem_mesh.bin")
-OUT = os.path.join(ROOT, "modem-glass/app/src/main/assets/modem_motion.webm")
+ASSETS = os.path.join(ROOT, "پروژه/modem-glass/app/src/main/assets")
+OUT_WEBM = os.path.join(ASSETS, "modem_motion.webm")
+OUT_POSTER = os.path.join(ASSETS, "modem_poster.jpg")
 
 W, H = 960, 600
-SS = 2                      # supersampling factor
+SS = 2
 FPS = 30
-FRAMES = 150                # 5 s, seamless
+FRAMES = 240          # 8 s loop
 
-# LED strip on the front fascia, read straight out of the mesh (same numbers as the app)
-LEDS = [(x, 0.3286, 0.3754, (255, 176, 84)) for x in (-0.2989,)] + [
-    (x, 0.3286, 0.3754, (86, 236, 172)) for x in (
-        -0.2099, -0.1643, -0.1208, -0.0752, -0.0317,
-        0.0139, 0.0574, 0.1029, 0.1465, 0.1920
-    )
-]
+BG_TOP = np.array([15, 19, 26], dtype=np.float64)
+BG_BOT = np.array([3, 4, 6], dtype=np.float64)
 
+ALLOW = {
+    "Housing_DarkGreenBlack_ABS",
+    "TopPanel_MatteWithLogo",
+    "Bezel_GlossBlack_PearlStrip",
+    "LED_Emission",
+    "Antenna_BlackRubber",
+    "SMA_BrassGold",
+    "RJ45_AmberPlastic",
+    "RJ11_IvoryPlastic",
+    "DC_BlackBezel",
+}
 
-def led_intensity(i, t):
-    """A soft data pulse that runs along the strip and loops cleanly."""
-    base = 0.72 + 0.28 * np.sin(2 * np.pi * (t * 2 + i * 0.08))
-    pulse = np.exp(-((((t * 1.0) - i * 0.055) % 1.0) - 0.5) ** 2 / 0.004)
-    return float(np.clip(base * 0.7 + pulse, 0.18, 1.35))
-
-
-def load(path):
-    d = open(path, "rb").read()
-    vc, ic, _ = struct.unpack("<3i", d[4:16])
-    o = 16
-    P = np.frombuffer(d, dtype="<f4", count=vc * 3, offset=o).reshape(-1, 3).astype(np.float64)
-    o += vc * 12
-    N = np.frombuffer(d, dtype="<f4", count=vc * 3, offset=o).reshape(-1, 3).astype(np.float64)
-    o += vc * 12
-    C = np.frombuffer(d, dtype=np.uint8, count=vc * 3, offset=o).reshape(-1, 3)
-    o += vc * 3
-    I = np.frombuffer(d, dtype="<i4", count=ic, offset=o).reshape(-1, 3).copy()
-    return P, N, C, I
+KEY = np.array([-0.45, 0.72, 0.53]); KEY /= np.linalg.norm(KEY)
+FILL = np.array([0.68, 0.22, 0.50]); FILL /= np.linalg.norm(FILL)
+RIM = np.array([0.05, 0.42, -0.91]); RIM /= np.linalg.norm(RIM)
+HALF = KEY + np.array([0.0, 0.0, 1.0]); HALF /= np.linalg.norm(HALF)
 
 
-def unit(v):
-    return v / np.linalg.norm(v)
+class Surface:
+    def __init__(self, name, tex, base, rough, metal, emissive, emissive_map=None):
+        self.name = name
+        self.tex = tex
+        self.base = base
+        self.rough = rough
+        self.metal = metal
+        self.emissive = emissive
+        self.emissive_map = emissive_map
+        self.additive = emissive_map is not None
 
 
-L_KEY = unit(np.array([-0.42, 0.74, 0.62]))
-L_FILL = unit(np.array([0.72, 0.10, 0.55]))
-L_RIM = unit(np.array([0.15, 0.35, -0.92]))
-H_KEY = unit(L_KEY + np.array([0.0, 0.0, 1.0]))
-H_FILL = unit(L_FILL + np.array([0.0, 0.0, 1.0]))
+def build(glb):
+    scene = trimesh.load(glb, force="scene")
+    verts, norms, uvs, faces, tri_mat = [], [], [], [], []
+    surfaces, by_key, base_index = [], {}, 0
+
+    for node in scene.graph.nodes_geometry:
+        T, name = scene.graph[node]
+        g = scene.geometry[name]
+        mat = getattr(getattr(g, "visual", None), "material", None)
+        mname = str(getattr(mat, "name", "") or "default")
+        if mname not in ALLOW or len(g.faces) == 0:
+            continue
+        g = g.copy()
+        g.apply_transform(T)
+        if mname in ("Bezel_GlossBlack_PearlStrip", "LED_Emission"):
+            # the bezel sits 1.5 mm behind the front lip, which hides the printed
+            # strip at any useful camera elevation — bring it flush to the front face
+            # (the LED window plane a hair further out so the two never z-fight)
+            g.vertices[:, 2] += 0.32 if mname == "LED_Emission" else 0.26
+
+        if mname not in by_key:
+            f = getattr(mat, "baseColorFactor", None)
+            base = np.array([0.55, 0.58, 0.60])
+            if f is not None:
+                f = np.asarray(f, dtype=np.float64)
+                base = (f[:3] / 255.0) if f.max() > 1.0 else f[:3]
+            rough = float(getattr(mat, "roughnessFactor", 0.55) or 0.55)
+            metal = float(getattr(mat, "metallicFactor", 0.0) or 0.0)
+            by_key[mname] = len(surfaces)
+            surfaces.append(Surface(
+                mname,
+                make_textures.texture_for(mname),
+                base, rough, metal,
+                1.0 if "LED" in mname else 0.0,
+                make_textures.emissive_for(mname),
+            ))
+        sid = by_key[mname]
+
+        uv = getattr(g.visual, "uv", None)
+        if uv is None:
+            uv = np.zeros((len(g.vertices), 2))
+        verts.append(np.asarray(g.vertices, dtype=np.float64))
+        norms.append(np.asarray(g.vertex_normals, dtype=np.float64))
+        uvs.append(np.asarray(uv, dtype=np.float64))
+        faces.append(np.asarray(g.faces, dtype=np.int64) + base_index)
+        tri_mat.append(np.full(len(g.faces), sid, dtype=np.int32))
+        base_index += len(g.vertices)
+
+    P = np.concatenate(verts)
+    N = np.concatenate(norms)
+    UV = np.concatenate(uvs)
+    F = np.concatenate(faces)
+    M = np.concatenate(tri_mat)
+
+    mn, mx = P.min(0), P.max(0)
+    ctr = np.array([(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2])
+    scale = float(max(mx - mn))
+    P = (P - ctr) / scale
+
+    # indicator windows, straight from the model's own layout
+    strip_z, strip_y = 5.80 + 0.32, 1.74 - 0.14
+    leds = []
+    for ident, n, _label, on in make_textures.LEDS:
+        x = make_textures.led_x(n)
+        p = (np.array([x, strip_y, strip_z]) - ctr) / scale
+        leds.append((p, on, ident))
+    return P, N, UV, F, M, surfaces, leds
 
 
 def background(Wp, Hp):
-    """Dark studio gradient with a cool pool of light behind the product."""
-    ys = np.linspace(0, 1, Hp)[:, None]
-    xs = np.linspace(0, 1, Wp)[None, :]
-    top = np.array([13, 17, 24], dtype=np.float64)
-    bot = np.array([4, 6, 9], dtype=np.float64)
-    img = top[None, None, :] * (1 - ys[..., None]) + bot[None, None, :] * ys[..., None]
+    ys = np.linspace(0, 1, Hp)[:, None, None]
+    img = BG_TOP[None, None, :] * (1 - ys) + BG_BOT[None, None, :] * ys
     img = np.repeat(img, Wp, axis=1)
-    cx, cy, rad = 0.46, 0.34, 0.62
-    d = np.sqrt(((xs - cx) * 1.05) ** 2 + ((ys - cy) * 0.85) ** 2) / rad
-    glow = np.clip(1 - d, 0, 1) ** 2.1
-    img += glow[..., None] * np.array([26, 44, 68], dtype=np.float64)
-    # wide cool rim from the right
-    d2 = np.sqrt(((xs - 0.95) ** 2 + (ys - 0.55) ** 2)) / 0.75
-    g2 = np.clip(1 - d2, 0, 1) ** 3
-    img += g2[..., None] * np.array([10, 18, 28], dtype=np.float64)
+    xs = np.linspace(0, 1, Wp)[None, :]
+    yy = np.linspace(0, 1, Hp)[:, None]
+    d = np.sqrt((xs - 0.46) ** 2 + ((yy - 0.34) * 0.92) ** 2) / 0.60
+    img = img + (np.clip(1 - d, 0, 1) ** 2.4)[..., None] * np.array([26, 44, 68])
     return img / 255.0
 
 
-def shade_vertices(NV, base, cam_z):
-    """Per-vertex colour: soft key, fill, fresnel rim, two speculars, gentle AO."""
-    diff = np.clip(NV @ L_KEY, 0, 1)
-    fill = np.clip(NV @ L_FILL, 0, 1)
-    rim = np.clip(NV @ L_RIM, 0, 1)
-    fres = (1.0 - np.clip(np.abs(NV[:, 2]), 0, 1)) ** 2.2
-    spec = np.clip(NV @ H_KEY, 0, 1) ** 64
-    spec2 = np.clip(NV @ H_FILL, 0, 1) ** 24
-    env = np.clip(NV[:, 1] * 0.5 + 0.5, 0, 1) ** 1.2
-
-    lum = base.mean(axis=1)
-    key = 0.26 + 0.86 * diff
-    vertical = 0.80 + 0.24 * np.clip(NV[:, 1], 0, 1)
-    col = base * (key * vertical)[:, None]
-    col += base * fill[:, None] * 0.20
-    col += (env[:, None] ** 0.9) * (0.09 * (0.3 + 0.7 * lum))[:, None] * np.array([0.55, 0.75, 1.0])
-    col += fres[:, None] * 0.42 * np.array([0.42, 0.66, 1.00])
-    col += rim[:, None] * 0.05
-    col += spec[:, None] * 1.05
-    col += spec2[:, None] * 0.30
-    return np.clip(col, 0, 1)
+def sample_bilinear(tex, u, v):
+    th, tw, _ = tex.shape
+    fx = np.mod(u, 1.0) * (tw - 1)
+    fy = np.mod(v, 1.0) * (th - 1)
+    x0 = np.clip(fx.astype(int), 0, tw - 2)
+    y0 = np.clip(fy.astype(int), 0, th - 2)
+    dx = (fx - x0)[..., None]
+    dy = (fy - y0)[..., None]
+    c00 = tex[y0, x0]
+    c10 = tex[y0, x0 + 1]
+    c01 = tex[y0 + 1, x0]
+    c11 = tex[y0 + 1, x0 + 1]
+    top = c00 * (1 - dx) + c10 * dx
+    bot = c01 * (1 - dx) + c11 * dx
+    return top * (1 - dy) + bot * dy
 
 
-def render_frame(P, N, C, I, t, W=W, H=H, ss=SS):
-    yaw = -0.62 + 2 * np.pi * t
-    pitch = 0.30 + 0.045 * np.sin(2 * np.pi * t)
-    dist = 2.62
-    cy, sy = np.cos(yaw), np.sin(yaw)
-    cp, sp = np.cos(pitch), np.sin(pitch)
-    R = np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]]) @ np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+def look_at(pos, target, up=(0.0, 1.0, 0.0)):
+    pos = np.asarray(pos, dtype=np.float64)
+    target = np.asarray(target, dtype=np.float64)
+    fwd = target - pos
+    fwd /= np.linalg.norm(fwd)
+    right = np.cross(fwd, np.asarray(up, dtype=np.float64))
+    right /= np.linalg.norm(right)
+    upv = np.cross(right, fwd)
+    return pos, right, upv, fwd
 
-    ctr = (P.min(0) + P.max(0)) / 2.0
-    V = (P - ctr) @ R.T
-    NV = N @ R.T
 
-    Wp, Hp = W * ss, H * ss
-    # perspective fit: project with focal 1, then scale the projected box into the frame
-    Vz = V[:, 2]
-    inv = 1.0 / np.maximum(dist - Vz, 0.15)
-    nx = V[:, 0] * inv
-    ny = -V[:, 1] * inv
-    span_x = max(nx.max() - nx.min(), 1e-4)
-    span_y = max(ny.max() - ny.min(), 1e-4)
-    focal = min(Wp * 0.86 / span_x, Hp * 0.74 / span_y)
-    cx_fit = (nx.max() + nx.min()) / 2
-    cy_fit = (ny.max() + ny.min()) / 2
-    px = (nx - cx_fit) * focal + Wp / 2
-    py = (ny - cy_fit) * focal + Hp * 0.44
-    pz = dist - Vz
+def project(P, cam, Wp, Hp, fov_deg):
+    pos, right, upv, fwd = cam
+    d = P - pos
+    zc = np.maximum(d @ fwd, 1e-3)
+    f = (Hp * 0.5) / np.tan(np.radians(fov_deg) * 0.5)
+    return Wp * 0.5 + f * (d @ right) / zc, Hp * 0.5 - f * (d @ upv) / zc, zc
 
-    F = I.copy()
-    Tn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-    flip = np.einsum("ij,ij->i", Tn, NV[F[:, 0]] + NV[F[:, 1]] + NV[F[:, 2]]) < 0
-    F[flip] = F[flip][:, ::-1]
 
-    nz = (NV[F[:, 0], 2] + NV[F[:, 1], 2] + NV[F[:, 2], 2]) / 3.0
-    keep = nz > 0.015
+TARGET = np.array([0.0, 0.30, 0.0])
+FOV = 30.0
 
-    vcol = shade_vertices(NV, C.astype(np.float64) / 255.0, dist)
+
+def camera_path(t):
+    """One slow sway + a small dolly, all from harmonics so frame 0 == frame N."""
+    th = 2 * np.pi * t
+    yaw = -0.45 + th
+    pitch = 0.205 + 0.062 * np.sin(2 * th + 0.5)
+    dist = 2.62 + 0.18 * np.cos(th)
+    if os.environ.get("MM_YAW"):
+        yaw = float(os.environ["MM_YAW"])
+    if os.environ.get("MM_PITCH"):
+        pitch = float(os.environ["MM_PITCH"])
+    if os.environ.get("MM_DIST"):
+        dist = float(os.environ["MM_DIST"])
+    target = TARGET
+    if os.environ.get("MM_TARGET"):
+        target = np.array([float(v) for v in os.environ["MM_TARGET"].split(",")])
+    pos = target + dist * np.array([np.sin(yaw) * np.cos(pitch), np.sin(pitch), np.cos(yaw) * np.cos(pitch)])
+    if os.environ.get("MM_POS"):
+        pos = np.array([float(v) for v in os.environ["MM_POS"].split(",")])
+    return look_at(pos, target), dist
+
+
+def render(P, N, UV, F, M, surfaces, leds, t, Wout=W, Hout=H, ss=SS):
+    cam, dist = camera_path(t)
+    fov = float(os.environ.get("MM_FOV", FOV))
+    Wp, Hp = Wout * ss, Hout * ss
+    px, py, pz = project(P, cam, Wp, Hp, fov)
+
+    _, right, upv, fwd = cam
+    NV = N @ np.stack([right, upv, fwd], axis=1)
+    vn = (NV[F[:, 0]] + NV[F[:, 1]] + NV[F[:, 2]]) / 3.0
+    vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-6)
+    keep = np.abs(vn[:, 2]) > 0.004
+    vn = np.where(vn[:, 2:3] < 0, -vn, vn)
+
+    # the bezel / indicator plane is pushed a hair proud of the front lip so the
+    # printing stays visible; from behind that sliver would peek around the body,
+    # so hide the two decal surfaces whenever the front faces away
+    _, _, _, bwd = cam
+    if bwd[2] < 0.12:
+        for si, sf in enumerate(surfaces):
+            if sf.name in ("Bezel_GlossBlack_PearlStrip", "LED_Emission"):
+                keep[M == si] = False
+
+    diff = np.clip(vn @ KEY, 0, 1)
+    fill = np.clip(vn @ FILL, 0, 1)
+    rim = np.clip(1.0 - np.abs(vn[:, 2]), 0, 1) ** 2.2
+    spec = np.clip(vn @ HALF, 0, 1) ** 60
+    spec_soft = np.clip(vn @ HALF, 0, 1) ** 9
+    sky = np.clip(vn[:, 1], 0, 1)
 
     img = background(Wp, Hp)
-    zb = np.full((Hp, Wp), -1e9)
+    zb = np.full((Hp, Wp), 1e9)
+    mid = np.full((Hp, Wp), -1, dtype=np.int16)     # which surface is on top
 
-    sx, sy2 = px, py
-    depth_tri = (pz[F[:, 0]] + pz[F[:, 1]] + pz[F[:, 2]]) / 3.0
-    order = np.argsort(-depth_tri)
-    for t_i in order:
-        if not keep[t_i]:
+    tri_z = (pz[F[:, 0]] + pz[F[:, 1]] + pz[F[:, 2]]) / 3.0
+    order = np.argsort(-tri_z)
+
+    for ti in order:
+        if not keep[ti]:
             continue
-        i0, i1, i2 = F[t_i]
-        x0, y0, x1, y1, x2, y2 = sx[i0], sy2[i0], sx[i1], sy2[i1], sx[i2], sy2[i2]
+        i0, i1, i2 = F[ti]
+        x0, y0, x1, y1, x2, y2 = px[i0], py[i0], px[i1], py[i1], px[i2], py[i2]
         xmin = int(max(0, np.floor(min(x0, x1, x2))))
         xmax = int(min(Wp - 1, np.ceil(max(x0, x1, x2))))
         ymin = int(max(0, np.floor(min(y0, y1, y2))))
         ymax = int(min(Hp - 1, np.ceil(max(y0, y1, y2))))
         if xmax < xmin or ymax < ymin:
             continue
-        gx, gy = np.meshgrid(np.arange(xmin, xmax + 1), np.arange(ymin, ymax + 1))
         den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
         if abs(den) < 1e-9:
             continue
+        gx, gy = np.meshgrid(np.arange(xmin, xmax + 1), np.arange(ymin, ymax + 1))
         a = ((y1 - y2) * (gx - x2) + (x2 - x1) * (gy - y2)) / den
         b = ((y2 - y0) * (gx - x2) + (x0 - x2) * (gy - y2)) / den
-        c = 1 - a - b
-        m = (a >= -1e-6) & (b >= -1e-6) & (c >= -1e-6)
+        c = 1.0 - a - b
+        m = (a >= -1e-5) & (b >= -1e-5) & (c >= -1e-5)
         if not m.any():
             continue
-        zc = 1.0 / (a / pz[i0] + b / pz[i1] + c / pz[i2] + 1e-9)
-        sub = img[ymin:ymax + 1, xmin:xmax + 1]
+
+        iz = a / pz[i0] + b / pz[i1] + c / pz[i2]
+        zc = 1.0 / np.maximum(iz, 1e-9)
         zs = zb[ymin:ymax + 1, xmin:xmax + 1]
-        upd = m & (zc > zs)
+        upd = m & (zc < zs)
         if not upd.any():
             continue
-        col = (vcol[i0][None, None, :] * a[..., None] +
-               vcol[i1][None, None, :] * b[..., None] +
-               vcol[i2][None, None, :] * c[..., None])
-        sub[upd] = col[upd]
+
+        surf = surfaces[M[ti]]
+        if surf.tex is not None:
+            uu = (a * UV[i0, 0] / pz[i0] + b * UV[i1, 0] / pz[i1] + c * UV[i2, 0] / pz[i2]) * zc
+            vv = (a * UV[i0, 1] / pz[i0] + b * UV[i1, 1] / pz[i1] + c * UV[i2, 1] / pz[i2]) * zc
+            base = sample_bilinear(surf.tex, uu, vv)
+        else:
+            base = np.broadcast_to(surf.base, a.shape + (3,)).copy()
+
+        light = 0.42 + 1.05 * diff[ti] + 0.22 * fill[ti] + 0.12 * sky[ti]
+        col = base * light[..., None]
+        gloss = 1.0 - min(1.0, max(0.0, surf.rough))
+        col = col + (spec[ti] * gloss * 0.55)[..., None] * np.array([0.85, 0.92, 1.0])
+        col = col + (spec_soft[ti] * gloss * 0.16)[..., None] * np.array([0.80, 0.90, 1.0])
+        col = col + (rim[ti] * 0.28)[..., None] * np.array([0.30, 0.52, 0.85])
+        col = col + base * (0.18 * sky[ti])
+
+        sub = img[ymin:ymax + 1, xmin:xmax + 1]
+        if surf.additive:
+            # the lit indicator windows are an additive overlay: they glow through the
+            # pearl strip without hiding the printing underneath
+            uu = (a * UV[i0, 0] / pz[i0] + b * UV[i1, 0] / pz[i1] + c * UV[i2, 0] / pz[i2]) * zc
+            vv = (a * UV[i0, 1] / pz[i0] + b * UV[i1, 1] / pz[i1] + c * UV[i2, 1] / pz[i2]) * zc
+            em = sample_bilinear(surf.emissive_map, uu, vv)
+            sub[upd] = np.clip(sub[upd] + em[upd] * 0.85, 0, 1)
+            continue
+
+        sub[upd] = np.clip(col, 0, 1)[upd]
         zs[upd] = zc[upd]
+        mid[ymin:ymax + 1, xmin:xmax + 1][upd] = M[ti]
 
-    mask = zb > -1e8
+    mask = zb < 1e8
 
-    # soft contact shadow under the body
-    sh = np.zeros((Hp, Wp))
-    ybase = Hp * 0.845
+    # contact shadow + glossy floor
     yy = np.arange(Hp)[:, None]
     xx = np.arange(Wp)[None, :]
-    sh = np.exp(-(((xx - Wp * 0.5) / (Wp * 0.30)) ** 2 + ((yy - ybase) / (Hp * 0.045)) ** 2))
-    sh = np.array(Image.fromarray((sh * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(12 * ss)),
-                  dtype=np.float64) / 255.0
-    img *= (1 - sh * np.where(mask, 0.18, 0.75))[..., None]
+    base_px, _, _ = project(np.array([[0.0, 0.0, 0.0]]), cam, Wp, Hp, FOV)
+    floor_y = float(np.ravel(base_px)[0])
+    sh = np.exp(-(((xx - Wp * 0.5) / (Wp * 0.26)) ** 2 + ((yy - floor_y) / (Hp * 0.045)) ** 2))
+    sh = np.asarray(Image.fromarray((sh * 255).astype(np.uint8)).filter(
+        ImageFilter.GaussianBlur(9 * ss)), dtype=np.float64) / 255.0
+    img *= (1 - sh * np.where(mask, 0.18, 0.70))[..., None]
 
-    # glass floor: mirrored, blurred, dimmed copy below the model's base line
-    horizon = int(Hp * 0.845)
+    horizon = int(min(Hp - 4, max(4, floor_y)))
     top_h = min(horizon, Hp - horizon)
     if top_h > 8:
         src = img[horizon - top_h:horizon][::-1]
         blurred = Image.fromarray((np.clip(src, 0, 1) * 255).astype(np.uint8)).filter(
-            ImageFilter.GaussianBlur(5 * ss))
+            ImageFilter.GaussianBlur(3 * ss))
         srcf = np.asarray(blurred, dtype=np.float64) / 255.0
-        fade = (np.clip(1 - np.arange(top_h) / (top_h * 0.92), 0, 1) * 0.34)[:, None, None]
+        fade = (np.clip(1 - np.arange(top_h) / (top_h * 0.85), 0, 1) * 0.32)[:, None, None]
         region = img[horizon:horizon + top_h]
         img[horizon:horizon + top_h] = region * (1 - fade) + srcf * fade
 
-    # LED bloom
-    led_layer = np.zeros((Hp, Wp))
-    led_rgb = np.zeros((Hp, Wp, 3))
-    for li, (lx, ly, lz, rgb) in enumerate(LEDS):
-        p = np.array([lx, ly, lz]) - ctr
-        vv = R @ p
-        invz = 1.0 / max(dist - vv[2], 0.15)
-        sxp = (vv[0] * invz - cx_fit) * focal + Wp / 2
-        syp = (-vv[1] * invz - cy_fit) * focal + Hp * 0.44
-        if vv[2] < -0.2:
+    # indicator bloom, pulse running along the strip
+    strip_ids = {i for i, sf in enumerate(surfaces)
+                 if sf.name in ("Bezel_GlossBlack_PearlStrip", "LED_Emission")}
+    lpos = np.array([p for p, _, _ in leds])
+    lpx, lpy, lpz = project(lpos, cam, Wp, Hp, FOV)
+    for li, (_, on, ident) in enumerate(leds):
+        if not on:
             continue
-        r = 5.5 * ss
-        x0 = int(max(0, sxp - r * 4)); x1 = int(min(Wp - 1, sxp + r * 4))
-        y0 = int(max(0, syp - r * 4)); y1 = int(min(Hp - 1, syp + r * 4))
+        sxp, syp, sz = lpx[li], lpy[li], lpz[li]
+        # the bloom may only sit on the indicator strip: if the pixel on top belongs
+        # to any other surface the light would bleed through the housing
+        ix, iy = int(np.clip(sxp, 0, Wp - 1)), int(np.clip(syp, 0, Hp - 1))
+        if int(mid[iy, ix]) not in strip_ids:
+            continue
+        amp = 0.62 + 0.38 * np.cos(2 * np.pi * (t * 1.5 - li * 0.08))
+        tint = np.array([1.0, 0.60, 0.22]) if ident == "power" else np.array([0.26, 1.0, 0.58])
+        r = max(1.5 * ss, 0.0085 * Hp / sz)
+        x0 = int(max(0, sxp - r * 9)); x1 = int(min(Wp - 1, sxp + r * 9))
+        y0 = int(max(0, syp - r * 9)); y1 = int(min(Hp - 1, syp + r * 9))
         if x1 <= x0 or y1 <= y0:
             continue
         gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
-        dd = np.sqrt((gx - sxp) ** 2 + (gy - syp) ** 2) / r
-        spot = np.clip(1 - dd, 0, 1) ** 2.4
-        amp = led_intensity(li, t)
-        led_layer[y0:y1 + 1, x0:x1 + 1] += spot * amp
-        led_rgb[y0:y1 + 1, x0:x1 + 1] += (spot * amp)[..., None] * (np.array(rgb) / 255.0)
-    led_layer = np.clip(led_layer, 0, 1)
-    img += led_rgb * 1.35
+        dd = np.sqrt((gx - sxp) ** 2 + (gy - syp) ** 2) / max(r, 0.5)
+        halo = np.clip(1 - dd / 9.0, 0, 1) ** 3.0 * 0.45
+        core = np.clip(1 - dd / 1.9, 0, 1) ** 1.5 * 1.15
+        img[y0:y1 + 1, x0:x1 + 1] += ((halo + core) * amp)[..., None] * tint
 
-    # soft stage glow under the product
-    stage = np.exp(-(((xx - Wp * 0.5) / (Wp * 0.34)) ** 2 + ((yy - Hp * 0.83) / (Hp * 0.10)) ** 2))
-    img += stage[..., None] * np.array([0.05, 0.10, 0.17])
+    # light sweep
+    sxp = Wp * (0.5 + 0.42 * np.sin(2 * np.pi * t))
+    band = np.exp(-((xx - sxp) / (Wp * 0.20)) ** 2) * np.clip(1 - np.abs(yy - Hp * 0.42) / (Hp * 0.95), 0, 1)
+    img += (band * 0.04)[..., None] * np.array([0.45, 0.70, 1.0])
 
-    # slow diagonal light sweep across the backdrop (the "motion" in the motion graphic)
-    ang = 2 * np.pi * t
-    streak_x = Wp * (0.5 + 0.42 * np.sin(ang))
-    band = np.exp(-((xx - streak_x) / (Wp * 0.16)) ** 2) * np.clip(1 - np.abs(yy - Hp * 0.42) / (Hp * 0.9), 0, 1)
-    img += (band * 0.055)[..., None] * np.array([0.55, 0.75, 1.0])
-
-    # vignette + slight filmic curve
     vx = (xx - Wp / 2) / (Wp / 2)
     vy = (yy - Hp / 2) / (Hp / 2)
-    vig = np.clip(1 - 0.42 * (vx ** 2 + vy ** 2), 0, 1)
-    img *= vig[..., None]
-    img = np.clip(img, 0, 1) ** 0.92
+    img *= np.clip(1 - 0.40 * (vx ** 2 + vy ** 2), 0, 1)[..., None]
+    img = img * 0.97 + 0.010
+    img = np.clip(img, 0, 1) ** 0.93
 
-    out = (img * 255).astype(np.uint8)
-    im = Image.fromarray(out).resize((W, H), Image.LANCZOS)
-    return im
+    out = (np.clip(img, 0, 1) * 255).astype(np.uint8)
+    return Image.fromarray(out).resize((Wout, Hout), Image.LANCZOS)
 
 
 def main():
-    P, N, C, I = load(MESH)
+    args = sys.argv[1:]
+    if not args:
+        print(__doc__)
+        sys.exit(1)
+    P, N, UV, F, M, surfaces, leds = build(args[0])
+    print("scene:", len(P), "verts", len(F), "tris", len(surfaces), "materials", flush=True)
+
+    if "--still" in args:
+        i = args.index("--still")
+        t = float(args[i + 1])
+        out = args[i + 2] if len(args) > i + 2 else "/tmp/still.png"
+        render(P, N, UV, F, M, surfaces, leds, t, ss=SS).save(out)
+        print("wrote", out)
+        return
+
     tmp = tempfile.mkdtemp(prefix="motion_")
-    print("frames ->", tmp)
     for f in range(FRAMES):
-        im = render_frame(P, N, C, I, f / FRAMES)
+        im = render(P, N, UV, F, M, surfaces, leds, f / FRAMES)
         im.save(os.path.join(tmp, f"f{f:04d}.png"))
         if f == 0:
-            im.save(os.path.join(ROOT, "modem-glass/app/src/main/assets/modem_poster.jpg"), quality=92)
+            im.save(OUT_POSTER, quality=94)
         if f % 10 == 0:
             print("frame", f, flush=True)
 
-    ff = None
     try:
         import imageio_ffmpeg
         ff = imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
         ff = "ffmpeg"
-
     cmd = [
         ff, "-y", "-framerate", str(FPS), "-i", os.path.join(tmp, "f%04d.png"),
-        "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32",
-        "-pix_fmt", "yuv420p", "-row-mt", "1", "-tile-columns", "2",
-        "-an", "-movflags", "+faststart", OUT,
+        "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30", "-pix_fmt", "yuv420p",
+        "-row-mt", "1", "-tile-columns", "2", "-an", OUT_WEBM,
     ]
-    print(" ".join(cmd))
     subprocess.run(cmd, check=True)
-    print("wrote", OUT, os.path.getsize(OUT), "bytes")
+    print("wrote", OUT_WEBM, os.path.getsize(OUT_WEBM), "bytes")
 
 
 if __name__ == "__main__":

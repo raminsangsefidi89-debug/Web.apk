@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.5.0/ModemGlass-1.5.0-universal.apk"><img src="../../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.5.0/ModemGlass-1.5.0-arm64-v8a.apk"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.5.0/ModemGlass-1.5.0-armeabi-v7a.apk"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.6.0/ModemGlass-1.6.0-universal.apk"><img src="../../docs/btn-universal.svg" width="215" alt="دانلود"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.6.0/ModemGlass-1.6.0-arm64-v8a.apk"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.6.0/ModemGlass-1.6.0-armeabi-v7a.apk"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../../docs/divider.svg" alt="" width="100%">
@@ -85,7 +85,7 @@
 | ۳۵ | اسکن سریع دستگاه‌ها | جاروی /۲۴ با ۴۸ اتصال هم‌زمان؛ لیست همیشه پر می‌شود |
 | ۳۶ | ژرفای شبکه | امنیت وای‌فای، شبکه‌های اطراف، MAC درگاه و گوشی، MTU، تأخیر درگاه و DNS |
 | ۳۷ | همیشه در پس‌زمینه | سرویس پیش‌زمینه با نوتیفیکیشن بی‌صدا هر ۶۰ ثانیه شبکه را می‌خواند، ورود/خروج دستگاه را خبر می‌دهد و پس از ری‌استارت برمی‌گردد |
-| ۳۸ | موشن‌گرافیک مدل | همان مش مودم به‌صورت لوپ WebM رندر شده (۹۶۰×۶۰۰، ۵ ثانیه)؛ روی گوشی ضعیف خودکار جای مدل زنده را می‌گیرد |
+| ۳۸ | موشن‌گرافیک مدل | لوپ سینمایی ۸ ثانیه‌ای (۹۶۰×۶۰۰، WebM) از همان مدل با بافت‌های واقعی، مدار دوربین نرم، بازتاب کف و درخشش چراغ‌ها؛ روی گوشی ضعیف خودکار جای مدل زنده را می‌گیرد |
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
@@ -93,18 +93,23 @@
 
 <img src="docs/3d-preview.png" alt="رندر مدل سه‌بعدی مودم" width="100%">
 
-مدل با اسکریپت `tools/make_mesh.py` (ابزار ساخت مش، در این مخزن نگه داشته نشده) از صفر ساخته می‌شود:
-پوستهٔ **سوپرالپسویید** (جعبهٔ گرد با نرمال‌های پارامتریک)، نوار جلوی تیره، شش چراغ LED،
-دریچه‌های تهویه، پورت‌های پشت، چهار پایه و دو آنتن.
+مدل دیگر دست‌ساز نیست: هستهٔ آن همان فایل **`tools/model/dlink-dsl-2640u.glb`** است
+(مدل فوتورئال D-Link DSL-2640U با ۴۲٬۲۱۷ مثلث، ۹ متریال و UV کامل).
 
-- نتیجه: **۳٬۰۲۰ رأس / ۵٬۰۵۲ مثلث** (مش دست‌نخورده) در ~۱۴۲ کیلوبایت (`assets/modem_mesh.bin`)
-- جهت مثلث‌ها با نرمال‌ها هم‌راست می‌شود (بدون وصله‌های داخلی) و رندر فقط سطوح رو به دوربین را می‌کشد
-- رندر در کلاس `Modem3DView`: `Canvas.drawVertices` + مرتب‌سازی نقاش (bucket sort) +
-  نورپردازی سه‌نوری، rim light، سایهٔ تماس و درخشش شعاعی چراغ‌ها؛ فوکال از جعبهٔ چرخیده حساب می‌شود
-  تا مدل همیشه بزرگ و کامل داخل کارت جا شود
-- کشیدن انگشت **در هر جای کارت** مدل را می‌چرخاند (گیرندهٔ لمس شفاف روی کل کارت)
-- تصاویر `docs/3d-view.jpg` و `docs/3d-preview.png` با `tools/render_model.py`
-  از همان مش و همان ریاضیات نورپردازی ساخته شده‌اند
+- `tools/make_textures.py` بافت‌های واقعی محصول را می‌سازد (پوستهٔ ABS سبز تیره با نویز،
+  پنل بالایی با لوگوی برجستهٔ **D-Link**، نوار مرواریدی نشانگرها با چاپ Power · DSL · Internet ·
+  LAN 1-4 · WLAN · Status و نقشهٔ نور چراغ‌ها) — چون بافت‌های داخل glTF خالی بودند.
+- `tools/glb_to_assets.py` مش را می‌پزد: رنگ بافت‌ها در رأس‌ها ذخیره می‌شود (اپلیکیشن روی
+  GPU ضعیف تکسچر نمی‌کشد)، مدل ۹ هزار مثلث ساده می‌شود و در قالب `MDL1` نوشته می‌شود.
+- نتیجه: **۷٬۲۷۸ رأس / ۹٬۰۰۰ مثلث** در ~۲۹۷ کیلوبایت (`assets/modem_mesh.bin`)
+- جای هر ۹ چراغ از خود مدل بیرون کشیده می‌شود (`tools/mesh_leds.json`) و در `Modem3DView`
+  به‌کار می‌رود؛ چراغ‌ها دیگر اعداد دستی نیستند.
+- `tools/make_motion.py` همان glTF را با تکسچر پیکسلی، نورپردازی استودیویی سه‌نوری،
+  بازتاب کف شیشه‌ای، سایهٔ تماس و درخشش چراغ‌ها به لوپ WebM تبدیل می‌کند
+  (مسیر دوربین از هارمونیک ساخته می‌شود تا ابتدا و انتهای لوپ یکسان باشد).
+- رندر زنده در `Modem3DView`: `Canvas.drawVertices` + مرتب‌سازی نقاش (bucket sort) +
+  rim light و درخشش شعاعی چراغ‌ها؛ فوکال از جعبهٔ چرخیده حساب می‌شود تا مدل همیشه کامل جا شود.
+- کشیدن انگشت **در هر جای کارت** مدل را می‌چرخاند و پینچ بزرگ‌نمایی می‌کند.
 
 ## 🏗 معماری
 
@@ -119,9 +124,11 @@
 │   ├── data/                    RouterApi، Html، NetScan، NetTools، SpeedTest،
 │   │                            DeviceWatch، RouterTileService، Prefs، Repo
 │   └── screens/                 خانه / دستگاه‌ها / ابزارها / پنل / درباره
-├── app/src/main/assets/         modem_mesh.bin (مش بهینه‌شده)
-├── tools/make_mesh.py           ساخت مش از صفر
-├── tools/render_model.py        رندر تصاویر سه‌بعدی
+├── app/src/main/assets/         modem_mesh.bin (مش پخته‌شده) + modem_motion.webm + poster
+├── tools/model/dlink-dsl-2640u.glb   مدل مرجع فوتورئال (منبع حقیقت)
+├── tools/glb_to_assets.py       تبدیل glTF به مش اپ (پخت رنگ، ساده‌سازی، چراغ‌ها)
+├── tools/make_textures.py       ساخت بافت‌های واقعی محصول (پوسته، پنل، نوار چراغ‌ها)
+├── tools/make_motion.py         رندر لوپ موشن‌گرافیک + پوستر
 └── docs/                        تصاویر همین راهنما
 ```
 
@@ -159,7 +166,7 @@
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.5.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا `ModemGlass-1.5.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
+**نصب:** فایل `ModemGlass-1.6.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا `ModemGlass-1.6.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
 
 > اگر هنگام نصب پیام **App not installed / package appears to be invalid** دیدید: ۱) نسخهٔ قبلی را حذف کنید (امضای نسخه‌های قدیمی‌تر متفاوت بوده)، ۲) مطمئن شوید فایل کامل دانلود شده (۱۴ یا ۴۴ مگابایت)، ۳) در تنظیمات، نصب از منابع نامشخص را برای مرورگر/فایل‌منیجر فعال کنید.
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
@@ -187,7 +194,8 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 
 | تگ | فایل‌ها | وضعیت |
 |---|---|---|
-| `v1.5.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| `v1.6.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| `v1.5.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | `v1.4.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
 | `v1.3.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
