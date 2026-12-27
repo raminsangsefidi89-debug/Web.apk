@@ -17,6 +17,8 @@ Web.apk/
 ├── tools/readme_assets.py          نقطهٔ ورود سازندهٔ تصاویر SVG
 ├── tools/adb_readme_assets.py      تصاویر Emerald/Liquid-Glass پروژهٔ ADB
 ├── tools/project_readme_assets.py  تصاویر Arena Web و Car Builder
+├── tools/outline_svg.py            تبدیل متن SVG به مسیر برداری (آخرین مرحلهٔ ساخت)
+├── tools/check_assets.py           بازبینی تصاویر (بدون <text>، داخل بوم، XML معتبر)
 ├── .github/workflows/              بیلدهای خودکار پروژه‌ها
 └── پروژه/                          همهٔ پروژه‌ها در این پوشه
     ├── adb-clip-sync/              ADB Clipboard Sync برای Windows
@@ -52,6 +54,11 @@ Web.apk/
 ## ۴) قوانین تصاویر و صحت رابط
 
 - **SVG:** گرافیک مشترک، کارت، دکمه، نمودار و پیش‌نمای طراحی؛ **PNG/JPG:** رندر واقعی، عکس، آیکون واقعی و اسکرین‌شات واقعی.
+- متن در SVG نباید با `<text>` در مخزن بماند: چون Vazirmatn روی دستگاه همهٔ بیننده‌ها نصب نیست،
+  هر مرورگر فونت جانشین با عرض متفاوت می‌گیرد و متن از کادر کارت/دکمه بیرون می‌زند. سازنده‌ها
+  هنگام ذخیره متن را با `tools/outline_svg.py` به مسیر برداری تبدیل می‌کنند؛ اگر تصویری دستی
+  ویرایش شد، پیش از commit این را اجرا کنید: `python3 tools/outline_svg.py docs پروژه/*/docs`
+  و سپس `python3 tools/check_assets.py` (در CI هم اجرا می‌شود).
 - همهٔ تصاویر مشترک و پیش‌نماهای طراحی با `python3 tools/readme_assets.py` بازتولید شوند. تصاویر ADB در `tools/adb_readme_assets.py` و تصاویر Arena/Car Builder در `tools/project_readme_assets.py` تولید می‌شوند و از همان نقطهٔ ورود فراخوانی می‌شوند. ویرایش دستی تصویر تولیدشده مجاز نیست؛ رندر واقعی مدل، آیکون و اسکرین‌شات دستگاه از این قاعده مستثنا است.
 - نام‌گذاری ویترین: `hero.svg`، `divider.svg`، `card-<slug>.svg`، `btn-<slug>[-<abi>].svg`.
 - نام‌گذاری پروژه: `hero.svg`، `features.svg`، `architecture.svg`، `screen-<name>.svg` و `3d-*.png|jpg`.

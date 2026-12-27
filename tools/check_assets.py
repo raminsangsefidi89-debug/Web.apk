@@ -19,7 +19,8 @@ import xml.etree.ElementTree as ET
 
 SVG = "{http://www.w3.org/2000/svg}"
 TRANSFORM = re.compile(r"translate\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)\s*scale\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)")
-DEFAULT_DIRS = ["docs", "modem-glass/docs", "adb-clip-sync/docs"]
+DEFAULT_DIRS = ["docs"] + [os.path.join("پروژه", d, "docs") for d in
+                           sorted(os.listdir("پروژه"))] if os.path.isdir("پروژه") else ["docs"]
 MARGIN = 1.0  # گلایف کمی از جعبه بیرون می‌زند (overshoot) — خطای واقعی نیست
 
 
