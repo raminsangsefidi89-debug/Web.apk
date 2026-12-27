@@ -151,3 +151,16 @@ jobs:
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  assets:
+    name: تصاویر — بازبینی متن outline‌شده
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: نصب ابزار اندازه‌گیری مسیر
+        run: pip install fonttools
+      - name: بازبینی SVGها
+        run: python3 tools/check_assets.py

@@ -11,6 +11,7 @@ Generates:
   پروژه/modem-glass/docs/features.svg
 """
 import os
+import sys
 import base64
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -376,6 +377,14 @@ def line(x1, y1, x2, y2, color, op):
 
 
 def save(path, content):
+    """ذخیرهٔ SVG — متن‌ها همان‌جا به مسیر برداری تبدیل می‌شوند (tools/outline_svg.py)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import outline_svg
+    if outline_svg.FONTS is None:
+        outline_svg.FONTS = outline_svg.FontSet()
+    if "<text" in content:
+        content, _ = outline_svg.outline_svg(content)
+        assert "<text" not in content, path
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
     print("wrote", os.path.relpath(path, ROOT), len(content), "bytes")

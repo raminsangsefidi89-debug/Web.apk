@@ -31,25 +31,25 @@
 
 **مدیریت و نمایش سه‌بعدی مودم D-Link با طراحی Liquid Glass**
 
-- رابط کاملاً **انگلیسی** با فونت Inter و انیمیشن
-- مدل سه‌بعدی تمیز و یکدست؛ کشیدن انگشت در هر جای کارت آن را می‌چرخاند
-- ورود خودکار به پنل `192.168.1.1` + حالت تیرهٔ رنگی پنل
+- رابط کاملاً **انگلیسی** با فونت Inter، مدل سه‌بعدی چرخان و چراغ‌های زنده
+- ورود خودکار به پنل `192.168.1.1` + اجرای اکشن‌های واقعی (ری‌استارت، وای‌فای، WPS، DHCP)
 - اسکنر دوربین: هر MAC روی صفحه را می‌خواند و در کلیپ‌بورد می‌گذارد
-- اجرای خودکار اکشن‌های واقعی پنل (ری‌استارت، وای‌فای، WPS، DHCP …)
-- جزئیات واقعی اتصال: وای‌فای، VPN، سرعت لینک، کانال، DHCP و IP عمومی
-- انتخاب یک‌بارهٔ مدل مودم (پیش‌فرض D-Link DSL-2640U) و ماندگاری آن
-- ردیف‌های بدون داده به‌کل پنهان می‌شوند — هیچ خط تیره‌ای نمایش داده نمی‌شود
+- فهرست دستگاه‌ها، تست سرعت، پینگ، DNS، اسکن پورت و QR وای‌فای
 - بکاپ واقعی تا ۲۰ مگابایت + بازگردانی تنظیمات
-- فهرست دستگاه‌های متصل، تست سرعت، پینگ، DNS، اسکن پورت، QR وای‌فای
+
+<p align="center"><b>دانلود نسخهٔ ۱.۴.۰ — Modem Glass</b></p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="docs/btn-universal.svg" width="240" alt="دانلود Modem Glass universal"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="240" alt="دانلود Modem Glass arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="240" alt="دانلود Modem Glass arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="docs/btn-universal.svg" width="260" alt="دانلود Modem Glass universal"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="260" alt="دانلود Modem Glass arm64"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0"><img src="docs/btn-all.svg" width="240" alt="ریلیز Modem Glass"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="260" alt="دانلود Modem Glass arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0"><img src="docs/btn-all.svg" width="260" alt="همهٔ فایل‌ها و SHA256"></a>
+</p>
+
+<p align="center">
   <a href="پروژه/modem-glass/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
 </p>
 
@@ -65,9 +65,11 @@
 - پیست، دروازه، امتیاز، رکورد محلی و کنترل لمسی/کیبورد
 - سورس وب، Godot و پوستهٔ Android بازیابی و داخل پروژه قرار گرفته است
 
+<p align="center"><b>دانلود — Godot ۲.۰.۱ و نسخهٔ وب ۱.۴.۰</b></p>
+
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/godot-2.0.1/CarBuilder3D-2.0.1.apk"><img src="docs/btn-godot.svg" width="300" alt="دانلود نسخهٔ Godot ماشین‌ساز"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/game-1.4.0/CarBuilder3D-1.4.0.apk"><img src="docs/btn-car-builder.svg" width="300" alt="دانلود نسخهٔ وب ماشین‌ساز"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/godot-2.0.1/CarBuilder3D-2.0.1.apk"><img src="docs/btn-godot.svg" width="260" alt="دانلود نسخهٔ Godot ماشین‌ساز"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/game-1.4.0/CarBuilder3D-1.4.0.apk"><img src="docs/btn-car-builder.svg" width="260" alt="دانلود نسخهٔ وب ماشین‌ساز"></a>
 </p>
 
 <p align="center">
@@ -89,8 +91,12 @@
 - پنج خروجی APK در workflow؛ انتشار پایدار پس از بیلد CI انجام می‌شود
 
 <p align="center">
-  <a href="پروژه/arena-web/README.md"><img src="docs/btn-arena-web.svg" width="300" alt="راهنمای Arena Web و بیلد CI"></a>
+  <a href="پروژه/arena-web/README.md"><img src="docs/btn-arena-web.svg" width="260" alt="راهنمای Arena Web و بیلد CI"></a>
+</p>
+
+<p align="center">
   <a href=".github/workflows/arena-web.yml"><b>⚙️ workflow بیلد ←</b></a>
+  <a href="پروژه/arena-web/README.md"><b>📖 راهنمای کامل ←</b></a>
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
@@ -133,7 +139,7 @@
 | ADB Clipboard Sync | `adb-clip-sync-v1.6.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="300" alt="صفحهٔ همهٔ ریلیزها"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="260" alt="صفحهٔ همهٔ ریلیزها"></a>
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">

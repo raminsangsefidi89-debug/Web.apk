@@ -12,10 +12,12 @@ import base64
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rtl_text import measure  # noqa: E402  (اندازه‌گیری عرض متن فارسی)
-
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import outline_svg  # noqa: E402  (تبدیل متن SVG به مسیر برداری)
+
+if outline_svg.FONTS is None:
+    outline_svg.FONTS = outline_svg.FontSet()
 DOCS = os.path.join(ROOT, "docs")
 PDOCS = os.path.join(ROOT, "پروژه", "modem-glass", "docs")
 ADOCS = os.path.join(ROOT, "پروژه", "adb-clip-sync", "docs")
@@ -67,18 +69,14 @@ def esc(s):
 
 def text(x, y, s, size=16, fill=INK, weight=600, anchor="end", rtl=True,
          opacity=1.0, spacing=0):
-    """متن SVG. برای متن فارسی همیشه با anchor=middle نوشته می‌شود.
+    """متن SVG با معنای هندسی: end = لبهٔ راست، start = لبهٔ چپ، middle = مرکز.
 
-    دلیل: مرورگرها «end» را برای متن RTL لبهٔ چپ می‌گیرند و resvg لبهٔ راست؛
-    پس همان تصویر در گیت‌هاب و در پیش‌نمای محلی دو جای مختلف می‌نشست. «middle»
-    به جهت متن وابسته نیست و در همهٔ رندرکننده‌ها یک‌جور است (tools/rtl_text.py).
+    این فایل‌ها بعد از ساخت با tools/outline_svg.py به مسیر برداری تبدیل می‌شوند؛
+    بنابراین خروجی نهایی به فونت سیستم کاربر وابسته نیست و متن همیشه سر جای خودش
+    (داخل کارت و دکمه‌ها) می‌نشیند.
     """
     d = 'direction="rtl"' if rtl else 'direction="ltr"'
     ls = ' letter-spacing="%s"' % spacing if spacing else ""
-    if rtl and anchor in ("start", "end"):
-        w = measure(s, size, weight, spacing)
-        x = round(x - w / 2.0, 2) if anchor == "end" else round(x + w / 2.0, 2)
-        anchor = "middle"
     return ('<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="%s" '
             'fill="%s" fill-opacity="%s" text-anchor="%s" %s%s>%s</text>'
             % (x, y, FONT, size, weight, fill, opacity, anchor, d, ls, esc(s)))
@@ -274,7 +272,11 @@ def doc(w, h, body, extra_defs=""):
 
 
 def save(path, content):
+    """ذخیرهٔ SVG — متن‌ها همین‌جا به مسیر برداری تبدیل می‌شوند (tools/outline_svg.py)."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if path.endswith(".svg") and "<text" in content:
+        content, _ = outline_svg.outline_svg(content)
+        assert "<text" not in content, path
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(content)
     print("wrote", os.path.relpath(path, ROOT), len(content) // 1024, "KB")
