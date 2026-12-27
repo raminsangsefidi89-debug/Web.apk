@@ -48,3 +48,29 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/dist/wpf-publish/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files (x86)\NSIS'
+
+      - name: Build Windows ZIP and NSIS installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${{ env.PROJECT_DIR }}"
+          ./build-windows.sh
+          ./build-installer.sh
+
+      - name: Upload Windows installer and ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-clip-sync-wpf-installer-win-x64
+          path: |
+            ${{ env.PROJECT_DIR }}/dist/ADB-Clipboard-Sync-Windows-x64.zip
+            ${{ env.PROJECT_DIR }}/dist/SHA256SUMS.txt
+            ${{ env.PROJECT_DIR }}/releases/ADB Clipboard Sync Installer.exe
+            ${{ env.PROJECT_DIR }}/releases/ADB Clipboard Sync Installer.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
