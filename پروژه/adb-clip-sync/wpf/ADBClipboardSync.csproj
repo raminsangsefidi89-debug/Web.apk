@@ -20,6 +20,7 @@
        global imports between WinForms and WPF (Application, Clipboard, etc.). -->
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />
+    <Using Include="System.IO" />
   </ItemGroup>
 
   <!-- Keep the existing ADB/platform-tools and Android helper payloads. -->
