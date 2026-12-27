@@ -1,24 +1,19 @@
 <div dir="rtl">
 
-> **وضعیت کاری فعلی:** این شاخه شامل کاندید **نسخهٔ 1.6.0 / Clay Mint / پروتکل ADB_CLIP_V2** با انتقال متن و تصویر است. فایل‌های `dist/` و `releases/` مربوط به build قبلی `v1.5.0` دست‌نخورده باقی مانده‌اند؛ کاندید `1.6.0` هنوز برای انتشار تأیید نشده است.
+> **وضعیت کاری فعلی:** بازطراحی کامل با **C# + WPF / MVVM** و نسخهٔ کاندید **2.0.0** داخل `wpf/` قرار دارد. این نسخه هنوز برای انتشار پایدار تأیید نشده است. فایل‌های Win32/C++ قدیمی داخل `src/` فقط به‌عنوان مرجع رفتار نگه داشته شده‌اند و build استاندارد دیگر آن‌ها را کامپایل نمی‌کند.
 
-<img src="docs/hero.svg" alt="ADB Clipboard Sync — Clay Mint (پیش‌نمای قدیمی طراحی)" width="100%">
+<img src="docs/hero.svg" alt="ADB Clipboard Sync — WPF redesign (پیش‌نمای تاریخی طراحی)" width="100%">
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-34D399?style=flat-square" alt="Windows x64">
-  <img src="https://img.shields.io/badge/Version-1.6.0-37B6FF?style=flat-square" alt="Version 1.6.0">
-  <img src="https://img.shields.io/badge/Clay%20Mint-Liquid%20Glass-7C6BFF?style=flat-square" alt="Clay Mint">
-  <img src="https://img.shields.io/badge/license-CC%20BY--ND%204.0-FFB347?style=flat-square" alt="CC BY-ND 4.0">
+  <img src="https://img.shields.io/badge/Version-2.0.0-candidate-5B5FEF?style=flat-square" alt="Version 2.0.0 candidate">
+  <img src="https://img.shields.io/badge/UI-C%23%20%2B%20WPF-0EA98F?style=flat-square" alt="C# WPF">
+  <img src="https://img.shields.io/badge/protocol-ADB_CLIP_V2-37B6FF?style=flat-square" alt="ADB_CLIP_V2">
 </p>
 
 <p align="center">
-  برنامهٔ بومی Win32 برای هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد **متن و تصویر** بین دستگاه‌های Android متصل با ADB و Windows.<br>
-  طراحی کاری **Clay Mint** در تب‌های Clipboard، Devices و Settings و نوتیف‌ها اعمال شده است.
-</p>
-
-<p align="center">
-  <b>Windows x64:</b> installer، ZIP و EXE به‌صورت محلی ساخته می‌شوند؛ انتشار GitHub بعد از آزمون واقعی Windows انجام می‌شود.<br>
-  بستن پنجره به tray minimize می‌شود و دستگاه‌یابی و هم‌گام‌سازی در پس‌زمینه ادامه دارد. برای خروج، راست‌کلیک روی آیکون tray و <b>Exit</b> را انتخاب کنید.
+  برنامهٔ Windows برای هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد <b>متن و تصویر</b> بین دستگاه‌های Android متصل با ADB و Windows.<br>
+  رابط جدید با XAML و کنترل‌های WPF ساخته شده است؛ دیگر نقاشی دستی پنجره و owner-drawn control وجود ندارد.
 </p>
 
 <p align="center">
@@ -28,123 +23,110 @@
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## نصب و استفاده از build محلی
+## رابط جدید
 
-artifactهای قبلی در پوشهٔ `releases/` و پس از اجرای اسکریپت‌های build ساخته می‌شوند. این فایل‌های نصبی در Git commit نمی‌شوند و تگ `adb-clip-sync-v1.5.0` هنوز در GitHub Releases منتشر نشده است؛ وضعیت و checksumهای همان build در [releases/README.md](releases/README.md) ثبت می‌شود. کاندید `1.6.0` در `build/candidate-1.6.0/` ساخته می‌شود و هنوز در `releases/` منتشر نشده است.
+رابط با سه تب و چیدمان Grid ساخته شده است تا در عرض و DPI مختلف، متن و کنترل‌ها بدون overlap باقی بمانند:
 
-**Installer واحد:** `ADB Clipboard Sync Installer.exe` هم برای نصب تازه و هم برای آپگرید یک نصب per-user استفاده می‌شود. نیازی به Administrator نیست؛ میان‌بر Start Menu/Desktop و entry مربوط به Uninstall ساخته می‌شود. installer برای توقف deliberate instance در حال اجرا از پیام خروج اختصاصی استفاده می‌کند و `settings.ini` را در آپگرید حفظ می‌کند.
+| تب | محتوا |
+|---|---|
+| `Clipboard` | پیش‌نمایش متن Windows، پیش‌نمایش تصویر، ذخیرهٔ PNG و وضعیت تصویر |
+| `Devices` | شروع/توقف monitoring، اسکن، Sync now، لیست دستگاه‌ها، انتخاب دستگاه، Copy to Windows و Activity log |
+| `Settings` | مسیر `adb.exe`، فاصلهٔ polling، startup با Windows، نصب helper و فعال/غیرفعال کردن تصویر |
 
-**نسخهٔ قابل حمل:** `ADB-Clipboard-Sync-Windows-x64.zip` را استخراج و `ADB-Clipboard-Sync.exe` را اجرا کنید. فایل‌های ADB همراه برنامه به `%LOCALAPPDATA%\ADBClipSync\tools` استخراج می‌شوند و نصب جداگانهٔ Android SDK لازم نیست.
+نوتیفیکیشن کپی و پیام راهنمای USB debugging با پنجره‌های WPF نمایش داده می‌شوند. بستن پنجره به tray minimize می‌شود؛ برای خروج deliberate، راست‌کلیک روی tray و **Exit** را انتخاب کنید.
 
-برای استفاده:
-
-1. روی هر گوشی **USB debugging** را فعال و کامپیوتر را authorize کنید.
-2. برنامه را روی Windows 10/11 x64 اجرا کنید و دستگاه‌های online را در لیست ببینید.
-3. برای helper روی Androidهای جدید، صفحهٔ گوشی را روشن و قفل را باز نگه دارید.
-4. **Settings** مسیر `adb.exe`، فاصلهٔ polling، startup با Windows و نصب helper را تنظیم می‌کند.
-
-<img src="../../docs/divider.svg" alt="" width="100%">
-
-## تصاویر و اجزای برنامه
-
-> این SVGها **پیش‌نمای تاریخی Emerald** هستند و اسکرین‌شات دستگاه واقعی نیستند. رابط فعلی کد Win32 از پالت Clay Mint و تب‌های Clipboard/Devices/Settings استفاده می‌کند؛ تصاویر تاریخی برای حفظ مستندات قبلی نگه داشته شده‌اند.
-
-### پنجرهٔ اصلی
-
-<img src="docs/screen-main.svg" alt="پیش‌نمای پنجرهٔ اصلی ADB Clipboard Sync" width="100%">
-
-اجزا: آیکون و عنوان، `Connected ADB devices`، لیست owner-drawn دستگاه‌ها با ارتفاع 28px، وضعیت Auto-detect، دکمه‌های `Start`، `Sync now`، `Settings` و `About`، وضعیت Monitoring و Activity log.
-
-### تنظیمات
-
-<img src="docs/screen-settings.svg" alt="پیش‌نمای دیالوگ Settings" width="100%">
-
-فیلد مسیر ADB، Browse، فاصلهٔ polling بر حسب میلی‌ثانیه، شروع خودکار با Windows و نصب helper روی دستگاه‌های جدید؛ دکمه‌های OK و Cancel.
-
-### About سازنده
-
-<img src="docs/screen-about.svg" alt="پیش‌نمای دیالوگ About" width="100%">
-
-دیالوگ گرافیکی About دقیقاً نام **`Ramin sangsefidi`** و لینک قابل کلیک
-<https://github.com/raminsangsefidi89-debug/Web.apk> را نشان می‌دهد.
-
-### نوتیف Liquid Glass
-
-<img src="docs/notification.svg" alt="پیش‌نمای نوتیف Emerald Liquid Glass" width="100%">
-
-نوتیف گرافیکی نام برنامه، منبع کلیپ، متن کپی‌شده و وضعیت sync را نشان می‌دهد. اندازهٔ پنجره بر اساس عرض و ارتفاع واقعی متن و فونت محاسبه می‌شود؛ متن بسیار طولانی با ellipsis داخل محدودهٔ مجاز قرار می‌گیرد. ظهور و ناپدیدشدن با fade نرم ۱۸۰ میلی‌ثانیه‌ای انجام می‌شود و پس از نمایش، شش ثانیه ثابت می‌ماند. فونت Segoe UI Variable (با fallback به Segoe UI/Tahoma) و پنل روشن Clay Mint استفاده می‌شود؛ حاشیهٔ داخلی اضافه که ممکن بود مانند line میانی به نظر برسد حذف شده است. فقط پس‌زمینهٔ روشن capture برای شیشهٔ نوتیف استفاده می‌شود و در صورت نبود capture/GDI+/layered rendering، fallback گرد روشن با همان انیمیشن opacity به کار می‌رود.
-
-### مسیر sync و حفاظت از کلیپ‌بورد
-
-<img src="docs/sync-flow.svg" alt="نمودار هم‌گام‌سازی دوطرفه" width="100%">
-
-Android → Windows و Windows → Android برای متن و تصویر. baseline جداگانه برای هر دستگاه حتی هنگام disconnect نگهداری می‌شود؛ تغییر فقط یک سمت جهت sync را مشخص می‌کند و در تغییر هم‌زمان دو سمت، Windows اولویت دارد. کلیپ‌های خالی به‌صورت خودکار clear نمی‌شوند. خطای خواندن، رد مجوز و پاسخ malformed باعث بازنویسی کلیپ‌بورد نمی‌شود. read-back بعد از نوشتن image از echo-loop جلوگیری می‌کند و conflict چند گوشی با انتخاب دستی حل می‌شود. در درخواست دستی **Copy to Windows**، baselineهای سایر دستگاه‌ها دست‌نخورده می‌ماند؛ اگر دستگاه مقصد در دسترس نباشد، تغییرهای در انتظار آن‌ها نیز از بین نمی‌رود.
+> تصاویر `docs/` پیش‌نمای تاریخی طراحی هستند و اسکرین‌شات دستگاه واقعی نیستند. اعتبارسنجی بصری نسخهٔ WPF روی Windows هنوز انجام نشده است.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## قابلیت‌ها
+## قابلیت‌ها و رفتار همگام‌سازی
 
 | بخش | توضیح |
 |---|---|
-| تشخیص دستگاه | همهٔ دستگاه‌های online از `adb devices`؛ arrival/removal USB باعث scan فوری می‌شود |
-| هم‌گام‌سازی دوطرفه | متن و تصویر؛ baseline persistent هنگام disconnect/reconnect و اولویت Windows در conflict |
-| امنیت کلیپ‌بورد | فقط غیرخالی/تغییرکرده؛ خطاها کلیپ‌بورد را پاک نمی‌کنند و clear خودکار انجام نمی‌شود |
-| منبع برنامه | foreground package از `dumpsys` به‌صورت best effort؛ در صورت عدم دسترسی `Unknown app` |
-| Sync now | ارسال کلیپ فعلی Windows به گوشی‌های متصل و retry خطا |
-| Clay Mint | پالت روشن mint، کارت‌های گرد و gradient روی تب‌ها و کنترل‌ها |
-| Liquid Glass | DWM rounded corners/Acrylic برای پنجره‌ها و layered bitmap clay-like برای نوتیف |
-| About | نام سازنده، نسخه و لینک ریپو به‌صورت گرافیکی |
-| آیکون | آیکون گرد Emerald برای taskbar/tray و فایل ICO چند اندازه با پس‌زمینهٔ شفاف |
-| tray و پس‌زمینه | بستن پنجره آن را مخفی می‌کند؛ دستگاه‌یابی خودکار و sync دوطرفه ادامه دارد. راست‌کلیک tray → Exit خروج deliberate است |
-| helper اندروید | `clip.jar` و launcher روی `/data/local/tmp` در دستگاه جدید |
+| تشخیص دستگاه | همهٔ دستگاه‌های `adb devices -l` از جمله `device`، `unauthorized`، `offline` و `unknown` |
+| هم‌گام‌سازی دوطرفه | متن و تصویر؛ baseline جداگانه برای هر دستگاه و حفظ آن هنگام disconnect/reconnect |
+| اولویت conflict | اگر دو سمت هم‌زمان تغییر کنند، Windows اولویت دارد؛ تغییرهای چند گوشی با انتخاب دستی حل می‌شوند |
+| امنیت کلیپ‌بورد | فقط محتوای غیرخالی و تغییرکرده؛ خطای read/write و کلیپ خالی به‌صورت خودکار clipboard را clear نمی‌کنند |
+| helper اندروید | `clip.jar` و launcher با پروتکل `ADB_CLIP_V2`؛ انتقال bounded تا ۱۶ مگابایت |
+| fallback مستقیم | `service call clipboard` فقط برای read-only و با parser bounds-checked Parcel |
+| تصویر | `BitmapSource` و PNG برای preview و انتقال؛ تبدیل DIB در مسیر Windows نیز پشتیبانی می‌شود |
+| tray و پس‌زمینه | بستن پنجره آن را مخفی می‌کند؛ monitoring ادامه دارد و Exit از tray خروج deliberate است |
+| تنظیمات | فایل `settings.ini` در `%LOCALAPPDATA%\ADBClipSync` و سازگاری با کلیدهای نسخهٔ قبلی |
 
-<img src="../../docs/divider.svg" alt="" width="100%">
+<img src="docs/sync-flow.svg" alt="نمودار هم‌گام‌سازی دوطرفه" width="100%">
 
-## helper اندروید و fallback
+## ساختار implementation
 
-برنامه helper همراه را به `/data/local/tmp/clip.jar` و launcher را به `/data/local/tmp/adb_clip_sync` روی دستگاه‌های جدید می‌فرستد. `helper/Clip.java` منبع فعلی پروتکل **ADB_CLIP_V2** است و JAR همراه از همین منبع rebuilt شده است؛ انتقال text و image با فایل‌های bounded انجام می‌شود و پاسخ‌های `OK TEXT`، `OK IMAGE` و `OK BOTH` Strict validation دارند. مجوز MIT helper حفظ شده است.
+```text
+پروژه/adb-clip-sync/
+├── wpf/                         # implementation فعال C# + WPF
+│   ├── App.xaml                 # تم مشترک و استایل کنترل‌ها
+│   ├── MainWindow.xaml(.cs)     # Clipboard / Devices / Settings
+│   ├── Models/                  # ClipboardClip، baseline و تنظیمات
+│   ├── Sync/                    # ADB_CLIP_V2، Parcel و parserهای ADB
+│   ├── Services/                # Process، ADB، Windows Clipboard، tray و تصویر
+│   └── ViewModels/              # MVVM و RelayCommand
+├── tests-csharp/                # آزمون console بدون بستهٔ NuGet خارجی
+├── helper/                      # منبع Java helper و launcher
+├── tools/windows-x64/           # ADB و payloadهای همراه
+└── src/                         # مرجع Win32/C++ قدیمی؛ build فعال نیست
+```
 
-برای Windows → Android از `ClipboardManager.setPrimaryClip` استفاده می‌شود؛ متن چندخطی و تصویر با هم در `write-both` نوشته می‌شوند. fallback مستقیم ADB service فقط read-only است و برای نوشتن استفاده نمی‌شود. ساخت JAR نیازمند JDK و Android framework jar با hidden APIs است.
-
-Android ممکن است دسترسی ADB shell به کلیپ‌بورد را محدود کند، به‌خصوص Android 10+ یا وقتی صفحه قفل است. fallback `service call` signatures مخصوص SDK را read-only استفاده می‌کند و bypass مجوز نیست. اگر هر دو روش fail شوند، خطا گزارش و کلیپ‌بورد Windows تغییر نمی‌کند.
+منطق ADB از UI جدا است. فراخوانی‌های `Process` به‌صورت asynchronous اجرا می‌شوند، اما دسترسی به Windows Clipboard فقط روی thread STA رابط انجام می‌شود. این جداسازی هدف اصلی بازطراحی است: تغییر گرافیک با XAML و بدون بازنویسی منطق sync.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
 ## ساخت و آزمون
 
-پیش‌نیاز: Zig 0.17.x و host C++17 compiler. از ریشهٔ مخزن:
+پیش‌نیاز: **.NET 8 SDK**، Python 3 برای بستهٔ ZIP و checksum، و برای installer ابزار NSIS.
 
 ```sh
 cd پروژه/adb-clip-sync
-ZIG=/path/to/zig ./build-windows.sh
+./build-windows.sh
 ```
 
-اسکریپت آزمون‌های host parser، protocol v2 و sync planner را اجرا و `dist/ADB-Clipboard-Sync.exe` می‌سازد. برای ساخت installer واحد بعد از build:
+اسکریپت ابتدا آزمون‌های core را اجرا و سپس publish self-contained برای `win-x64` می‌سازد:
+
+```text
+dist/wpf-publish/                         # پوشهٔ کامل برنامه و runtime
+dist/ADB-Clipboard-Sync-Windows-x64.zip  # نسخهٔ قابل حمل از همان پوشه
+dist/SHA256SUMS.txt                       # checksumها
+```
+
+فقط آزمون core بدون build WPF:
+
+```sh
+dotnet run --project tests-csharp/ADBClipboardSync.CoreTests.csproj -c Release
+```
+
+برای installer بعد از build:
 
 ```sh
 MAKENSIS=/path/to/makensis NSISDIR=/path/to/nsis ./build-installer.sh
 ```
 
-`APP_VERSION` پیش‌فرض `1.6.0` است و می‌توان آن را صریح override کرد. فقط آزمون host:
-
-```sh
-g++ -std=c++17 -Wall -Wextra -pedantic tests/parcel_reader_test.cpp -o /tmp/parcel_reader_test
-/tmp/parcel_reader_test
-g++ -std=c++17 -Wall -Wextra -pedantic tests/clipboard_models_test.cpp -o /tmp/clipboard_models_test
-/tmp/clipboard_models_test
-```
-
-آزمون‌ها plain/modified UTF-8، metadata، کلیپ خالی، Binder error، truncated input، non-text clip، malformed dumps، SDK signatures، foreground package، shell-safe multiline text، protocol v2 و جهت‌های sync/reconnect را پوشش می‌دهند. برای اعتبارسنجی end-to-end همچنان Windows desktop و دستگاه Android واقعی/emu لازم است؛ rendering، USB و bidirectional text/image write روی دستگاه واقعی هنوز تست نشده‌اند.
+نسخهٔ نصبشده نیز پوشهٔ کامل publish را داخل `%LOCALAPPDATA%\ADBClipSync` قرار می‌دهد. فایل `settings.ini` در آپگرید حفظ می‌شود. EXE بدون پوشهٔ runtime و DLLهای همراه به‌عنوان نسخهٔ standalone معرفی نمی‌شود.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## وضعیت build و ریلیز
+## نصب و استفاده
 
-| نسخه | installer | ZIP قابل حمل | EXE مستقل | checksum |
-|---|---|---|---|---|
-| `adb-clip-sync-v1.5.0` (محلی) | `ADB Clipboard Sync Installer.exe` | `ADB-Clipboard-Sync-Windows-x64.zip` | `ADB-Clipboard-Sync.exe` | [SHA256SUMS.txt](releases/SHA256SUMS.txt) · [یادداشت نسخه](releases/RELEASE-NOTES.md) |
+1. روی هر گوشی **USB debugging** را فعال و کامپیوتر را authorize کنید.
+2. برنامه را روی Windows 10/11 x64 اجرا کنید و دستگاه‌های online را در تب Devices ببینید.
+3. برای helper روی Androidهای جدید، صفحهٔ گوشی را روشن و قفل را باز نگه دارید.
+4. در Settings مسیر `adb.exe` و گزینه‌های polling/image را بررسی کنید.
+5. برای ارسال دستی Windows → Android از **Sync now** و برای Android → Windows از **Copy to Windows** پس از انتخاب گوشی استفاده کنید.
 
-artifactهای قبلی برای build محلی در `releases/` ساخته می‌شوند و در Git commit نمی‌شوند. تگ `adb-clip-sync-v1.5.0` هنوز در GitHub Releases منتشر نشده است؛ پس از validation روی Windows desktop و دستگاه Android واقعی، انتشار انجام می‌شود. نسخهٔ `1.6.0` پیش از انتشار آزمون واقعی می‌شود و در `releases/` به‌روزرسانی نمی‌گردد. نسخه‌های قدیمی Setup/Upgrade جداگانه نیستند؛ همان installer واحد هر دو را پوشش می‌دهد.
+Android ممکن است دسترسی ADB shell به کلیپ‌بورد را محدود کند، مخصوصاً Android 10+ یا وقتی صفحه قفل است. fallback مستقیم read-only است و bypass مجوز نیست. اگر هر دو روش fail شوند، خطا گزارش و کلیپ‌بورد Windows تغییر نمی‌کند.
+
+<img src="../../docs/divider.svg" alt="" width="100%">
+
+## وضعیت validation و ریلیز
+
+- آزمون‌های host parser/protocol/sync در `tests-csharp` قرار دارند.
+- آزمون syntax C# و XML برای فایل‌های جدید انجام شده است؛ این‌ها جایگزین compile و runtime test نیستند.
+- **compile publish، آزمون واقعی Windows، rendering، USB و bidirectional text/image write هنوز روی دستگاه واقعی تأیید نشده‌اند.**
+- هیچ ریلیز جدیدی برای نسخهٔ 2.0.0 ایجاد نشده است. artifactهای قدیمی در `releases/` دست‌نخورده باقی مانده‌اند.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
@@ -154,10 +136,11 @@ artifactهای قبلی برای build محلی در `releases/` ساخته می
 
 Repository: <https://github.com/raminsangsefidi89-debug/Web.apk>
 
-محتوای اصلی این پروژه تحت **CC BY-ND 4.0** است: استفاده و اشتراک بدون تغییر با ذکر منبع مجاز است؛ انتشار نسخهٔ تغییر یافته یا اثر مشتق ممنوع است. متن کامل: [LICENSE](../../LICENSE) — قوانین مخزن: [AGENTS.md](../../AGENTS.md).
+محتوای اصلی این پروژه تحت **CC BY-ND 4.0** است. متن کامل: [LICENSE](../../LICENSE) — قوانین مخزن: [AGENTS.md](../../AGENTS.md).
 
 ## Notices
 
+- `wpf/DOTNET-NOTICE.txt` شامل notice و متن MIT برای runtimeهای .NET و WPF در publish self-contained است.
 - `tools/windows-x64/NOTICE.txt` شامل notices و متن Apache License 2.0 برای Android platform-tools/ADB است.
 - `tools/windows-x64/CLIP-LICENSE.txt` و `helper/LICENSE.txt` شامل مجوز MIT helper هستند.
 - `tools/windows-x64/NSIS-LICENSE.txt` شامل notices مربوط به installer stub است.

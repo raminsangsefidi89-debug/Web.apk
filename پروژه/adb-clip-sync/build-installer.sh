@@ -37,7 +37,11 @@ run_makensis() {
 # Some Linux NSIS builds cannot convert a Unicode working directory/argument.
 # Stage only the files needed by the installer in that case.
 if printf '%s' "$ROOT" | LC_ALL=C grep -q '[^ -~]'; then
-  WORK="$(mktemp -d "${TMPDIR:-/tmp}/adb-clip-installer.XXXXXX")"
+  # Git Bash on Windows may expose TMPDIR as C:/...; use a POSIX path so
+  # cp and the Windows makensis executable see the same staged files.
+  TMP_BASE=/tmp
+  if [[ ! -d "$TMP_BASE" ]]; then TMP_BASE="${TMPDIR:-/tmp}"; fi
+  WORK="$(mktemp -d "$TMP_BASE/adb-clip-installer.XXXXXX")"
   trap 'rm -rf "$WORK"' EXIT
   mkdir -p "$WORK/project/dist"
   cp -a "$ROOT/wpf" "$ROOT/tools" "$ROOT/assets" "$ROOT/README.md" "$ROOT/installer.nsi" "$WORK/project/"
