@@ -78,7 +78,18 @@ jobs:
         run: |
           set -euo pipefail
           cd "${{ env.PROJECT_DIR }}"
-          ./build-installer.sh
+          set +e
+          output="$(./build-installer.sh 2>&1)"
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [[ $status -ne 0 ]]; then
+            diagnostic="$(printf '%s' "$output" | tail -40 | tr '\n' ' ')"
+            diagnostic="${diagnostic//%/%25}"
+            diagnostic="${diagnostic//$'\r'/%0D}"
+            echo "::error title=NSIS installer build failed::${diagnostic}"
+            exit "$status"
+          fi
 
       - name: Upload Windows installer and ZIP
         uses: actions/upload-artifact@v4
