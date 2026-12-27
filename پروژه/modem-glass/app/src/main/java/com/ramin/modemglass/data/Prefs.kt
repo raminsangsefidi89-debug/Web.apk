@@ -26,9 +26,22 @@ object Prefs {
     private fun s(): SharedPreferences =
         sp ?: throw IllegalStateException("Prefs.init() not called")
 
+    /**
+     * آدرس پنل. اگر کاربر خودش آدرسی نداده باشد، همان gateway واقعیِ شبکه است
+     * (نه 192.168.1.1ِ ثابت). تشخیص در [Gateway] انجام می‌شود.
+     */
     var routerUrl: String
-        get() = s().getString("router_url", DEFAULT_URL) ?: DEFAULT_URL
-        set(v) = s().edit().putString("router_url", v.trim().ifEmpty { DEFAULT_URL }).apply()
+        get() {
+            val manual = s().getString("router_url_manual", "")?.trim().orEmpty()
+            if (manual.isNotEmpty()) return manual
+            val legacy = s().getString("router_url", "")?.trim().orEmpty()
+            if (legacy.isNotEmpty() && legacy != DEFAULT_URL) return legacy
+            return Gateway.urlOrDefault()
+        }
+        set(v) {
+            val clean = v.trim()
+            s().edit().putString("router_url_manual", clean).apply()
+        }
 
     var username: String
         get() = s().getString("username", "admin") ?: "admin"
@@ -42,10 +55,20 @@ object Prefs {
         get() = s().getBoolean("auto_login", true)
         set(v) = s().edit().putBoolean("auto_login", v).apply()
 
-    /** Prefer the pre-rendered motion-graphic loop over the live 3D view. */
+    /** The transparent rendered loop is the default hero (the live view is the fallback). */
     var heroVideo: Boolean
-        get() = s().getBoolean("hero_video", false)
+        get() = s().getBoolean("hero_video", true)
         set(v) = s().edit().putBoolean("hero_video", v).apply()
+
+    /** اندازهٔ کادر اسکن دوربین (نسبت به کوچک‌ترین ضلع تصویر). */
+    var scanBoxFraction: Float
+        get() = s().getFloat("scan_box_fraction", 0.64f).coerceIn(0.28f, 0.92f)
+        set(v) = s().edit().putFloat("scan_box_fraction", v.coerceIn(0.28f, 0.92f)).apply()
+
+    /** آدرس پنل مودم؛ خالی = هر بار از gateway واقعی خوانده می‌شود. */
+    var routerUrlOverride: String
+        get() = s().getString("router_url_manual", "") ?: ""
+        set(v) = s().edit().putString("router_url_manual", v.trim()).apply()
 
     /** Keep watching the network in the background all the time. */
     var watchAlways: Boolean

@@ -172,30 +172,10 @@ class HomeScreen(
         }
         frame.addView(catcher, FrameLayout.LayoutParams(-1, -1))
 
-        val top = row {
-            background = null
-            isClickable = false
-            setPadding(dp(18f), dp(16f), dp(18f), 0)
-            addView(column {
-                addView(label("Live 3D model", 12.5f, Palette.INK, medium = true))
-                addView(vspace(3))
-                addView(label("Drag to spin · pinch to zoom", 10.5f, Palette.INK2))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            heroBadge = label("AUTO", 9.5f, Palette.ACCENT, medium = true).apply {
-                background = GlassDrawable(context, 12f, Palette.ACCENT)
-                setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
-            }
-            addView(heroBadge)
-        }
-        frame.addView(
-            top,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        )
-
         val bottom = row {
-            setPadding(dp(18f), 0, dp(18f), dp(16f))
-            addView(label("LEDs show live power, DSL, internet, LAN and Wi-Fi", 10.5f, Palette.INK2),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            setPadding(dp(18f), 0, dp(18f), dp(14f))
+            heroBadge = label("", 9f, Palette.INK2, medium = true)
+            addView(heroBadge, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val reset = iconCircle(R.drawable.ic_refresh, 34f, Palette.INK, Palette.ACCENT)
             reset.setOnClickOnce {
                 val m = motion
@@ -230,11 +210,8 @@ class HomeScreen(
         if (motion == null) {
             val m = MotionHero(context)
             m.onFail = {
-                // no decoder for the clip: go back to the live view rather than a blank card
-                Prefs.heroVideo = false
-                motion?.visibility = View.GONE
-                model.visibility = View.VISIBLE
-                heroBadge.text = "3D"
+                // no alpha decoder: the still frame of the same render stays on screen
+                if (::heroBadge.isInitialized) heroBadge.text = "تصویر ثابت"
             }
             motion = m
             heroStage.addView(
@@ -253,7 +230,7 @@ class HomeScreen(
         m.visibility = View.VISIBLE
         m.resume()
         model.visibility = View.GONE
-        if (::heroBadge.isInitialized) heroBadge.text = "SMOOTH"
+        if (::heroBadge.isInitialized) heroBadge.text = "چرخش آرام · بدون پس‌زمینه"
     }
 
     private fun modemLine(): String {
@@ -447,8 +424,14 @@ class HomeScreen(
         }
         statusChip.background = GlassDrawable(context, 18f, color)
         rebuildKpis(st)
-        heroBadge.text = if (online) "LIVE" else "AUTO"
-        heroBadge.setTextColor(if (online) Palette.GREEN else Palette.ACCENT)
+        // the badge under the card only reports the modem state; it never sits on
+        // top of the model any more
+        if (Prefs.heroVideo) {
+            heroBadge.text = if (online) "مودم آنلاین · چرخش آرام" else "چرخش آرام · بدون پس‌زمینه"
+        } else {
+            heroBadge.text = if (online) "نمای زنده · آنلاین" else "نمای زنده"
+        }
+        heroBadge.setTextColor(if (online) Palette.GREEN else Palette.INK2)
         renderInfo(st)
         launchJob { refreshConnection() }
         model.setLedStates(

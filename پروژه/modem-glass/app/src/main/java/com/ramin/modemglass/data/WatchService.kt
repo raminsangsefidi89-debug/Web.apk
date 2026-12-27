@@ -81,35 +81,52 @@ class WatchService : Service() {
     private suspend fun tick() {
         DeviceStore.checking.value = true
         val found = withContext(Dispatchers.IO) { collect() }
-        val (fresh, joined, left) = DeviceStore.apply(this, found)
+        // live list: only what actually answered right now
+        Repo.applyLive(found)
+        val (fresh, _, left) = DeviceStore.apply(this, found)
         cycle++
 
+        // ---- notifications: only devices that HAVE a real name, and never a MAC
+        val named = { ip: String, mac: String, discovered: String ->
+            Repo.nameOf(ip, mac, discovered).takeIf { it.isNotBlank() }
+        }
+        val freshNamed = fresh.mapNotNull { r -> named(r.ip, r.mac, r.name)?.let { n -> n to r } }
+        val leftNamed = left.mapNotNull { r -> named(r.ip, r.mac, r.name)?.let { n -> n to r } }
+
         if (Prefs.notifications) {
-            if (fresh.isNotEmpty()) {
-                val first = fresh.first()
-                val extra = if (fresh.size > 1) " (+${fresh.size - 1} more)" else ""
+            if (freshNamed.isNotEmpty()) {
+                val first = freshNamed.first()
+                val extra = if (freshNamed.size > 1) " و ${freshNamed.size - 1} دستگاه دیگر" else ""
                 DeviceWatch.alert(
                     this,
-                    "New device on your network",
-                    "${first.label} joined with IP ${first.ip}$extra"
+                    "دستگاه جدید: ${first.first}",
+                    "${first.first} به شبکه وصل شد$extra",
+                    id = 4301
                 )
             }
-            for (rec in left.take(3)) {
+            for ((name, _) in leftNamed.take(3)) {
                 DeviceWatch.alert(
                     this,
-                    "Device left the network",
-                    "${rec.label} (${rec.ip}) is no longer answering"
+                    "$name از شبکه قطع شد",
+                    "$name دیگر جواب نمی‌دهد و از فهرست دستگاه‌ها حذف شد",
+                    id = 4302
                 )
             }
         }
 
-        val online = DeviceStore.onlineCount()
+        val online = Repo.count()
+        val onlineNames = Repo.devices.value
+            .filter { it.online }
+            .map { it.name.trim() }
+            .filter { it.isNotEmpty() && it != "این دستگاه" }
         val summary = when {
-            online == 0 -> "No device answered this cycle"
-            fresh.isNotEmpty() -> "$online online · ${fresh.size} new"
-            else -> "$online devices online · checked ${timeText()}"
+            online == 0 -> "هیچ دستگاهی جواب نداد · بررسی ${timeText()}"
+            onlineNames.isEmpty() -> "$online دستگاه آنلاین · بدون نام · ${timeText()}"
+            else -> onlineNames.take(3).joinToString(" · ") +
+                (if (onlineNames.size > 3) " · +${onlineNames.size - 3}" else "") +
+                " · ${timeText()}"
         }
-        DeviceWatch.updateOngoing(this, buildNotification(online, summary))
+        DeviceWatch.updateOngoing(this, buildNotification(onlineNames.size, summary))
         DeviceStore.checking.value = false
     }
 
@@ -184,9 +201,13 @@ class WatchService : Service() {
             this, 2, Intent(this, WatchService::class.java).setAction(ACTION_STOP),
             android.app.PendingIntent.FLAG_IMMUTABLE
         )
+        val title = when {
+            online > 0 -> "$online دستگاه نام‌دار آنلاین"
+            else -> "در حال پایش شبکه"
+        }
         return NotificationCompat.Builder(this, DeviceWatch.CHANNEL_WATCH)
             .setSmallIcon(R.drawable.ic_tile)
-            .setContentTitle(if (online > 0) "$online devices online" else "Watching your network")
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
@@ -194,7 +215,7 @@ class WatchService : Service() {
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pi)
-            .addAction(0, "Stop watching", stop)
+            .addAction(0, "توقف پایش", stop)
             .build()
     }
 

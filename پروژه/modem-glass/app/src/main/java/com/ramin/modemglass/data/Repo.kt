@@ -137,6 +137,66 @@ object Repo {
         devices.value = map.values.sortedBy { ipNum(it.ip) }
     }
 
+    /**
+     * لیست «واقعی» شبکه: فقط دستگاه‌هایی که همین حالا جواب داده‌اند.
+     * هر دستگاهی که قطع شود از لیست بیرون می‌رود (نه اینکه با نقطه‌ی خاکستری بماند).
+     */
+    fun applyLive(found: List<Device>) {
+        val previous = devices.value.associateBy { key(it) }
+        val out = ArrayList<Device>()
+        for (d in found) {
+            val old = previous[key(d)]
+            out.add(
+                d.copy(
+                    name = d.name.ifEmpty { old?.name ?: "" },
+                    vendor = d.vendor.ifEmpty { old?.vendor ?: "" },
+                    mac = d.mac.ifEmpty { old?.mac ?: "" },
+                    online = true
+                )
+            )
+        }
+        addSelf(out)
+        devices.value = out.distinctBy { key(it) }.sortedBy { ipNum(it.ip) }
+        lastRefresh.value = System.currentTimeMillis()
+    }
+
+    /** گوشی خودمان هم در شبکه آدرس دارد: همان یک ردیف با برچسب «این دستگاه». */
+    private fun addSelf(list: MutableList<Device>) {
+        val ip = NetScan.selfIp()
+        if (ip.isEmpty()) return
+        val mac = NetScan.selfMac()
+        val existing = list.firstOrNull { it.ip == ip || (mac.isNotEmpty() && it.mac.equals(mac, true)) }
+        if (existing != null) {
+            list.remove(existing)
+            list.add(
+                existing.copy(
+                    ip = existing.ip.ifEmpty { ip },
+                    mac = existing.mac.ifEmpty { mac },
+                    name = "این دستگاه",
+                    source = "self"
+                )
+            )
+        } else {
+            list.add(Device(ip, mac, "این دستگاه", android.os.Build.MODEL, true, "self"))
+        }
+    }
+
+    /** Does this row belong to the phone that is running the app? */
+    fun isSelf(d: Device): Boolean =
+        d.source == "self" || d.name == "این دستگاه" || (d.ip.isNotEmpty() && d.ip == NetScan.selfIp())
+
+    /**
+     * نام واقعی یک دستگاه. اگر هیچ نامی وجود نداشته باشد رشته‌ی خالی برمی‌گردد،
+     * پس نوتیفیکیشن هرگز MAC را به جای نام نشان نمی‌دهد.
+     */
+    fun nameOf(ip: String, mac: String, discovered: String): String {
+        val custom = Prefs.deviceNames[mac.uppercase()]
+        if (!custom.isNullOrBlank()) return custom
+        if (discovered.isNotBlank()) return discovered
+        if (ip.isNotEmpty() && ip == NetScan.selfIp()) return "این دستگاه"
+        return ""
+    }
+
     private fun key(d: Device): String = if (d.mac.isNotEmpty()) d.mac else d.ip
 
     fun ipNum(ip: String): Int =

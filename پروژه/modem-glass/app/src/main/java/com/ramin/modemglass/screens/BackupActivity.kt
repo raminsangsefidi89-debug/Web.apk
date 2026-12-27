@@ -38,38 +38,35 @@ class BackupActivity : GlassActivity() {
     private lateinit var status: TextView
     private var pendingExport: BackupEntry? = null
 
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importFile(uri)
-    }
-
     private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val entry = pendingExport
         if (uri != null && entry != null) exportTo(entry, uri)
     }
 
-    override fun title(): String = "Backup & restore"
-    override fun subtitle(): String = "Real files · max 20 MB · latest backups kept"
+    override fun title(): String = "بکاپ و بازگردانی"
+    override fun subtitle(): String = "فایل واقعی · دریافت خودکار از پنل مودم"
 
     override fun build() {
         content.removeAllViews()
         content.addView(label(
-            "Every backup is a real file on this phone. Settings snapshots can be restored in one tap; " +
-                "any file you choose is copied byte-for-byte together with its SHA-256 fingerprint.",
+            "هر بکاپ یک فایل واقعی روی همین گوشی است: هم اسنپ‌شات تنظیمات، هم فایل پشتیبانی که " +
+                "از پنل مودم دانلود می‌شود — با اثر انگشت SHA-256.",
             11.5f, Palette.INK2
         ))
         content.addView(vspace(14))
 
-        content.addView(fullButton("Create a settings backup now", R.drawable.ic_check) {
+        content.addView(fullButton("ساخت بکاپ تنظیمات (JSON)", R.drawable.ic_check) {
             snapshot("manual")
         })
         content.addView(vspace(10))
-        content.addView(fullButton("Choose a file from this device (≤ 20 MB)", R.drawable.ic_share, accent = false) {
-            try {
-                pickFile.launch(arrayOf("*/*"))
-            } catch (t: Throwable) {
-                setStatus("Could not open the file picker: ${t.message}")
-            }
-        })
+        content.addView(fullButton("دریافت فایل بکاپ از پنل مودم", R.drawable.ic_router) { pullFromPanel() })
+        content.addView(vspace(8))
+        content.addView(label(
+            "بکاپ فقط از خودِ مودم می‌آید: هر فایلی که در صفحهٔ پنل «در بیاید» (دانلود شود) — " +
+                "مثل config.xml یا فایل پشتیبان سیستم — همان لحظه همین‌جا ذخیره می‌شود. " +
+                "انتخاب فایل از گوشی حذف شده است.",
+            10.5f, Palette.INK3
+        ))
         content.addView(vspace(12))
 
         status = label("", 11f, Palette.GREEN)
@@ -81,6 +78,9 @@ class BackupActivity : GlassActivity() {
         listHost = column { }
         content.addView(listHost)
         content.addView(vspace(20))
+        uiScope.launch {
+            com.ramin.modemglass.data.Backups.changed.collect { refreshList() }
+        }
         refreshList()
     }
 
@@ -107,11 +107,19 @@ class BackupActivity : GlassActivity() {
     }
 
     private fun entryCard(e: BackupEntry): LinearLayout {
-        val accent = if (e.kind == "settings") Palette.ACCENT else Palette.ACCENT_2
+        val accent = when (e.kind) {
+            "settings" -> Palette.ACCENT
+            "router" -> Palette.GREEN
+            else -> Palette.ACCENT_2
+        }
         val card = glassCard(radiusDp = 20f, padDp = 14f, accent = accent)
         card.addView(row {
             addView(iconCircle(
-                if (e.kind == "settings") R.drawable.ic_settings else R.drawable.ic_copy,
+                when (e.kind) {
+                    "settings" -> R.drawable.ic_settings
+                    "router" -> R.drawable.ic_router
+                    else -> R.drawable.ic_copy
+                },
                 36f, accent, accent
             ))
             addView(hspace(12))
@@ -133,6 +141,26 @@ class BackupActivity : GlassActivity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         return card
+    }
+
+    /**
+     * تلاش مستقیم: همان درخواستی که دکمهٔ Backup پنل می‌فرستد (‎/cgi-bin/webproc‎) و
+     * اگر جواب باینری/attachment داشت، همان فایل بکاپ ذخیره می‌شود.
+     */
+    private fun pullFromPanel() {
+        uiScope.launch {
+            setStatus("در حال گرفتن بکاپ از پنل مودم…", Palette.INK2)
+            val entry = com.ramin.modemglass.data.RouterApi.backupConfig(this@BackupActivity)
+            refreshList()
+            if (entry != null) {
+                setStatus("بکاپ ذخیره شد: ${entry.name} (${entry.prettySize})")
+            } else {
+                setStatus(
+                    "پنل فایلی برنگرداند. در صفحهٔ «پنل» دکمهٔ Backup مودم را بزن؛ فایل خودکار همین‌جا ذخیره می‌شود.",
+                    Palette.AMBER
+                )
+            }
+        }
     }
 
     private fun snapshot(reason: String) {

@@ -3,6 +3,8 @@ package com.ramin.modemglass.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -42,8 +44,11 @@ data class BackupEntry(
  */
 object Backups {
 
-    const val MAX_BYTES: Long = 20L * 1024 * 1024
+    const val MAX_BYTES: Long = 25L * 1024 * 1024
     const val KEEP = 20
+
+    /** Every screen that lists backups re-reads the folder when this ticks. */
+    val changed = MutableStateFlow(0L)
 
     fun dir(c: Context): File = File(c.filesDir, "backups").apply { if (!exists()) mkdirs() }
 
@@ -57,7 +62,11 @@ object Backups {
                 size = f.length(),
                 at = f.lastModified(),
                 sha = sha256(f),
-                kind = if (f.name.endsWith(".json")) "settings" else "file",
+                kind = when {
+                    f.name.endsWith(".json") -> "settings"
+                    f.name.startsWith("router-") -> "router"
+                    else -> "file"
+                },
                 source = meta.second
             )
         }.sortedByDescending { it.at }
@@ -90,12 +99,51 @@ object Backups {
         "-"
     }
 
+    /**
+     * هر فایلی که از پنل مودم بیرون بیاید (config.xml، zip، bin) عیناً اینجا ذخیره
+     * می‌شود و همان لحظه در صفحه‌ی بکاپ دیده می‌شود.
+     */
+    suspend fun saveStream(c: Context, name: String, source: String, input: InputStream): BackupEntry? =
+        withContext(Dispatchers.IO) {
+            try {
+                val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(60).ifEmpty { "router-backup.bin" }
+                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                val target = File(dir(c), "router-$stamp-$safe")
+                var total = 0L
+                try {
+                    target.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            total += n
+                            if (total > MAX_BYTES) throw IllegalStateException("File is larger than 25 MB.")
+                            out.write(buf, 0, n)
+                        }
+                    }
+                } catch (t: Throwable) {
+                    target.delete()
+                    return@withContext null
+                }
+                if (total == 0L) {
+                    target.delete()
+                    return@withContext null
+                }
+                prune(c, keepFile = target)
+                changed.value = System.currentTimeMillis()
+                list(c).firstOrNull { it.file == target }
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
     /** بکاپ تنظیمات (JSON واقعی) */
     suspend fun snapshot(c: Context, reason: String = "manual"): BackupEntry = withContext(Dispatchers.IO) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val f = File(dir(c), "settings-$stamp.json")
         f.writeText(settingsJson(c, reason))
         prune(c, keepFile = f)
+        changed.value = System.currentTimeMillis()
         list(c).first { it.file == f }
     }
 
@@ -200,6 +248,7 @@ object Backups {
             throw IllegalStateException("The selected file is empty.")
         }
         prune(c, keepFile = target)
+        changed.value = System.currentTimeMillis()
         list(c).firstOrNull { it.file == target }
             ?: throw IllegalStateException("Could not store the backup.")
     }
@@ -227,7 +276,11 @@ object Backups {
         }
     }
 
-    fun delete(c: Context, e: BackupEntry): Boolean = e.file.delete()
+    fun delete(c: Context, e: BackupEntry): Boolean {
+        val ok = e.file.delete()
+        if (ok) changed.value = System.currentTimeMillis()
+        return ok
+    }
 
     suspend fun prune(c: Context, keepFile: File? = null) = withContext(Dispatchers.IO) {
         val all = list(c).filter { it.kind == "settings" || true }.sortedByDescending { it.at }

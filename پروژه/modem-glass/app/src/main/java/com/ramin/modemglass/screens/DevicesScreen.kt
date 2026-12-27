@@ -197,35 +197,43 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         val card = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.ACCENT)
         val net = NetScan.currentNet(context)
         selfIp = net?.ip ?: "—"
+        val gateway = com.ramin.modemglass.data.Gateway.cached()?.ip ?: net?.gateway ?: "—"
         card.addView(row {
             addView(iconCircle(R.drawable.ic_person, 34f, Palette.ACCENT, Palette.ACCENT))
             addView(hspace(12))
             addView(column {
-                addView(label("Your address: $selfIp", 12.5f, Palette.INK, medium = true))
+                addView(label("این دستگاه: $selfIp", 12.5f, Palette.INK, medium = true))
                 addView(vspace(4))
-                addView(label("Gateway ${net?.gateway ?: "192.168.1.1"}", 11f, Palette.INK2))
+                addView(label("دروازهٔ شبکه: $gateway", 11f, Palette.INK2))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         return card
     }
 
+    /**
+     * فقط دستگاه‌هایی که همین حالا جواب داده‌اند. دستگاهی که قطع شود از فهرست
+     * حذف می‌شود (نه اینکه با نقطه‌ی خاکستری بماند).
+     */
     private fun renderList(list: List<Device>) {
         if (!::listHost.isInitialized) return
-        val online = list.count { it.online }
-        countLabel.text = "$online devices online · ${list.size} known"
+        val live = list.filter { it.online }
+        countLabel.text = "${live.size} دستگاه آنلاین"
         val last = Prefs.lastScanAt
         subtitle.text = if (last > 0)
-            "Last scan " + android.text.format.DateFormat.format("HH:mm", last) + " · ${list.size} entries"
-        else "No scan yet"
+            "آخرین بررسی " + android.text.format.DateFormat.format("HH:mm", last) + " · ${live.size} دستگاه"
+        else "هنوز بررسی نشده"
 
         listHost.removeAllViews()
-        if (list.isEmpty()) {
+        if (live.isEmpty()) {
             val empty = glassCard(radiusDp = 20f, padDp = 18f)
-            empty.addView(label("Nothing answered on this Wi-Fi yet. Tap “Scan the network now”.", 12f, Palette.INK2))
+            empty.addView(label("چیزی روی این وای‌فای جواب نداد. «همین حالا اسکن کن» را بزن.", 12f, Palette.INK2))
             listHost.addView(empty)
             return
         }
-        val sorted = list.sortedWith(compareByDescending<Device> { it.online }.thenBy { Repo.ipNum(it.ip) })
+        // گوشی خودمان همیشه اول فهرست است و برچسب «این دستگاه» دارد
+        val sorted = live.sortedWith(
+            compareByDescending<Device> { Repo.isSelf(it) }.thenBy { Repo.ipNum(it.ip) }
+        )
         sorted.forEachIndexed { i, d ->
             listHost.addView(deviceCard(d))
             if (i < sorted.size - 1) listHost.addView(vspace(9))
@@ -251,8 +259,17 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         card.addView(hspace(12))
         val col = column {
             val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
-            val name = displayName(d, vendor)
-            addView(label(name, 13.5f, Palette.INK, medium = true))
+            val name = if (Repo.isSelf(d)) "این دستگاه" else displayName(d, vendor)
+            val titleRow = row { }
+            titleRow.addView(label(name, 13.5f, Palette.INK, medium = true))
+            if (Repo.isSelf(d)) {
+                titleRow.addView(hspace(8))
+                val tag = label("این دستگاه", 8.5f, Palette.CANVAS, medium = true)
+                tag.setBackgroundColor(Palette.GREEN)
+                tag.setPadding(dp(6f), dp(2f), dp(6f), dp(2f))
+                titleRow.addView(tag)
+            }
+            addView(titleRow)
             addView(vspace(4))
             val line = buildString {
                 append(d.ip)
@@ -296,7 +313,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
 
     private fun showSheet(d: Device) {
         val box = column { }
-        val name = displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
+        val name = if (Repo.isSelf(d)) "این دستگاه" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
         box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
         box.addView(vspace(6))
         box.addView(label(if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
