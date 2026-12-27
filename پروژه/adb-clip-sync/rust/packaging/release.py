@@ -8,6 +8,7 @@ import hashlib
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -112,20 +113,51 @@ def build(args: argparse.Namespace) -> None:
     if sidecar.exists():
         sidecar.unlink()
 
-    command = [
-        args.makensis,
-        "-NOCONFIG",
-        "-WX",
-        f"-DAPP_VERSION={VERSION}",
-        f"-DAPP_PUBLISH={stage_dir}",
-        f"-DSETUP_OUTPUT={installer}",
-        str(project / "rust/packaging/installer.nsi"),
-    ]
-    print("Running makensis for the Rust + Slint installer")
-    subprocess.run(command, check=True)
+    # makensis on some Windows/Git Bash combinations cannot reliably consume
+    # the repository's Unicode path. Keep every path passed to makensis in an
+    # ASCII temporary workspace; Python performs all Unicode-safe copies.
+    work = Path(tempfile.mkdtemp(prefix="adb-clip-nsis-"))
+    try:
+        payload = work / "payload"
+        shutil.copytree(stage_dir, payload)
+        script = work / "installer.nsi"
+        shutil.copy2(project / "rust/packaging/installer.nsi", script)
+        temporary_installer = work / INSTALLER_NAME
+        command = [
+            args.makensis,
+            "-NOCONFIG",
+            "-WX",
+            f"-DAPP_VERSION={VERSION}",
+            f"-DAPP_PUBLISH={payload}",
+            f"-DSETUP_OUTPUT={temporary_installer}",
+            str(script),
+        ]
+        print("Running makensis for the Rust + Slint installer")
+        result = subprocess.run(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+        )
+        output = result.stdout or ""
+        if output:
+            print(output, end="" if output.endswith("\n") else "\n")
+        if result.returncode != 0:
+            # The raw Actions log endpoint is occasionally unavailable. Put the
+            # most useful compiler diagnostics in annotations as well.
+            for line in output.splitlines()[-40:]:
+                escaped = line.replace("%", "%25").replace("\r", "%0D")
+                print("::error::" + escaped[:1900])
+            raise subprocess.CalledProcessError(result.returncode, command)
+        require_file(temporary_installer)
+        if temporary_installer.read_bytes()[:2] != b"MZ":
+            raise ValueError("The generated NSIS installer is not a Windows PE file")
+        shutil.copy2(temporary_installer, installer)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
     require_file(installer)
-    if installer.read_bytes()[:2] != b"MZ":
-        raise ValueError("The generated NSIS installer is not a Windows PE file")
     sidecar.write_text(f"{sha256(installer)}  {INSTALLER_NAME}\n", encoding="utf-8")
     print(f"Built {installer}")
     print(f"Wrote {sidecar}")
