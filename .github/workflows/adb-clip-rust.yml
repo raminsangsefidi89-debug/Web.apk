@@ -24,7 +24,28 @@ jobs:
 
       - name: Run Rust tests
         shell: bash
-        run: cargo test --manifest-path "${PROJECT_DIR}/rust/Cargo.toml"
+        run: |
+          set +e
+          cargo test --manifest-path "${PROJECT_DIR}/rust/Cargo.toml" > "${PROJECT_DIR}/rust/rust-test.log" 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          log = Path("${PROJECT_DIR}/rust/rust-test.log").read_text(errors="replace").splitlines()
+          def escape(value):
+              return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          selected = []
+          for index, line in enumerate(log):
+              if "error[" in line or "error:" in line or "panicked at" in line:
+                  selected.append(index)
+          if not selected:
+              selected = list(range(max(0, len(log) - 80)))
+          for index in selected[:80]:
+              context = " | ".join(log[index:min(index + 8, len(log))])
+              print("::error::" + escape(context)[:1900])
+          PY
+          fi
+          exit "$status"
 
       - name: Build release executable
         shell: bash
@@ -47,6 +68,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: adb-clip-sync-rust-build-log-${{ github.run_id }}
-          path: ${{ env.PROJECT_DIR }}/rust/target/
+          path: |
+            ${{ env.PROJECT_DIR }}/rust/target/
+            ${{ env.PROJECT_DIR }}/rust/rust-test.log
           if-no-files-found: ignore
           retention-days: 7
