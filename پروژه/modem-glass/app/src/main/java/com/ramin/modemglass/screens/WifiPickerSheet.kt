@@ -52,7 +52,20 @@ object WifiPickerSheet {
         box.addView(context.vspace(10))
 
         var dialog: Dialog? = null
+        var rescan: () -> Unit = {}
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+
+        /** Android hides Wi-Fi names without location/neighbour permission — ask once. */
+        fun ensurePermissions() {
+            if (hasWifiPermission(context)) return
+            val act = context as? android.app.Activity ?: return
+            val perms = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, "android.permission.NEARBY_WIFI_DEVICES")
+            } else {
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+            androidx.core.app.ActivityCompat.requestPermissions(act, perms, 77)
+        }
 
         fun render(nets: List<Net>) {
             listHost.removeAllViews()
@@ -61,9 +74,25 @@ object WifiPickerSheet {
                 card.addView(context.label("No Wi-Fi found yet", 12.5f, Palette.INK).apply { typeface = typeBold() })
                 card.addView(context.vspace(4))
                 card.addView(context.label(
-                    "Turn on Wi-Fi and location, then tap Refresh. Nothing else is needed.",
+                    if (hasWifiPermission(context))
+                        "Turn on Wi-Fi, then tap Refresh. Nothing else is needed."
+                    else
+                        "Android hides Wi-Fi names until location permission is allowed — tap Allow, then Refresh.",
                     10.5f, Palette.INK2
                 ))
+                card.addView(context.vspace(10))
+                val allow = context.label(
+                    if (hasWifiPermission(context)) "Refresh" else "Allow and refresh",
+                    12f, Palette.INK, medium = true
+                )
+                allow.setPadding(context.dp(16f), context.dp(10f), context.dp(16f), context.dp(10f))
+                allow.background = com.ramin.modemglass.ui.GlassDrawable(context, 14f, Palette.ACCENT)
+                allow.tapFx()
+                allow.setOnClickListener {
+                    ensurePermissions()
+                    rescan()
+                }
+                card.addView(allow)
                 listHost.addView(card)
                 return
             }
@@ -109,8 +138,7 @@ object WifiPickerSheet {
                 }
             } else emptyList()
 
-            @Suppress("DEPRECATION")
-            val current = wm?.connectionInfo?.ssid?.replace("\"", "")?.trim().orEmpty()
+            val current = currentSsid(context)
 
             val nets = LinkedHashMap<String, Net>()
             for (r in results) {
@@ -184,6 +212,8 @@ object WifiPickerSheet {
             box.addView(cancel)
         }
 
+        rescan = { scan() }
+        ensurePermissions()
         scan()
         dialog = Sheets.show(context, box)
         if (!cancelable) {
@@ -202,6 +232,36 @@ object WifiPickerSheet {
     private fun signalText(level: Int): String {
         val pct = ((level + 100) * 2).coerceIn(0, 100)
         return "$pct% · $level dBm"
+    }
+
+    private fun hasWifiPermission(context: Context): Boolean {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!fine) return false
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val near = ContextCompat.checkSelfPermission(context, "android.permission.NEARBY_WIFI_DEVICES")
+            if (near != PackageManager.PERMISSION_GRANTED) return false
+        }
+        return true
+    }
+
+    /** The connected SSID, from every source Android exposes — never "<unknown ssid>". */
+    fun currentSsid(context: Context): String {
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        @Suppress("DEPRECATION")
+        val fromWifi = try { wm?.connectionInfo?.ssid } catch (_: Throwable) { null }
+        val sources = listOf(
+            fromWifi,
+            try { WifiSecrets.currentSsid(context) } catch (_: Throwable) { null },
+            Prefs.wifiSsid,
+            Prefs.modemSsid
+        )
+        for (raw in sources) {
+            if (raw == null) continue
+            val clean = raw.replace("\"", "").trim()
+            if (clean.isNotEmpty() && !clean.contains("unknown", true) && clean != "<unknown ssid>") return clean
+        }
+        return ""
     }
 
     fun currentName(): String = Prefs.modemSsid.ifEmpty { Prefs.modemModel }.ifEmpty { "D-Link DSL-2640U" }

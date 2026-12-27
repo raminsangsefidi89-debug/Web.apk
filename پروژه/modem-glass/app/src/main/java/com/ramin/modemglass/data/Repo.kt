@@ -2,7 +2,11 @@ package com.ramin.modemglass.data
 
 import android.content.Context
 import com.ramin.modemglass.App
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
@@ -17,8 +21,37 @@ object Repo {
     val lastRefresh = MutableStateFlow(0L)
     val message = MutableStateFlow("")
 
+    private var enrichJob: Job? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     fun init(context: Context) {
         RouterApi.configure(Prefs.routerUrl)
+    }
+
+    /**
+     * Names arrive while the list is already on screen: every device is resolved in
+     * parallel through NameResolver and each hit is merged immediately.
+     */
+    fun enrichNames() {
+        if (enrichJob?.isActive == true) return
+        val pending = devices.value.filter { d ->
+            Prefs.deviceNames[d.mac.uppercase()].isNullOrBlank() && d.name.isBlank()
+        }
+        if (pending.isEmpty()) return
+        enrichJob = scope.launch {
+            NameResolver.enrich(pending) { named ->
+                merge(listOf(named))
+            }
+        }
+    }
+
+    /** Same, but for everything (used after a deep scan). */
+    fun enrichAllNames() {
+        val list = devices.value
+        if (list.isEmpty()) return
+        scope.launch {
+            NameResolver.enrich(list) { named -> merge(listOf(named)) }
+        }
     }
 
     /** خواندن سریع وضعیت + دستگاه‌ها از پنل مودم */
@@ -35,7 +68,10 @@ object Repo {
             status.value = st
             if (st.reachable && st.loggedIn) {
                 val list = RouterApi.devices()
-                if (list.isNotEmpty()) merge(list)
+                if (list.isNotEmpty()) {
+                    merge(list)
+                    enrichNames()
+                }
             }
             lastRefresh.value = System.currentTimeMillis()
             message.value = when {
@@ -67,6 +103,7 @@ object Repo {
             val net = NetScan.currentNet(App.instance) ?: return 0
             val found = NetScan.sweep(net) { p -> scanProgress.value = p }
             merge(found)
+            enrichAllNames()
             Prefs.lastScanAt = System.currentTimeMillis()
             return found.size
         } catch (t: Throwable) {

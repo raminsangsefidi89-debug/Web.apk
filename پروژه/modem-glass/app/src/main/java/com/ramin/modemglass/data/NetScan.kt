@@ -172,7 +172,7 @@ object NetScan {
                 Device(
                     ip = ip,
                     mac = mac,
-                    name = resolveName(ip),
+                    name = NameResolver.cached(ip, mac),
                     vendor = Oui.vendorFor(mac),
                     online = true,
                     source = "scan"
@@ -183,7 +183,7 @@ object NetScan {
             if (!ip.startsWith(net.base + ".") || seen.contains(ip)) continue
             if (mac == "FF:FF:FF:FF:FF:FF") continue
             list.add(
-                Device(ip, mac, resolveName(ip), Oui.vendorFor(mac), true, "arp")
+                Device(ip, mac, NameResolver.cached(ip, mac), Oui.vendorFor(mac), true, "arp")
             )
         }
         // the modem is always worth showing, even when it hides its ports
@@ -194,11 +194,4 @@ object NetScan {
         list.sortedBy { it.ip.split(".").last().toIntOrNull() ?: 0 }
     }
 
-    private fun resolveName(ip: String): String = try {
-        val a = InetAddress.getByName(ip)
-        val h = a.canonicalHostName
-        if (h == null || h == ip) "" else h.substringBefore(".").ifEmpty { "" }
-    } catch (_: Throwable) {
-        ""
-    }
 }

@@ -123,6 +123,17 @@ class SettingsActivity : GlassActivity() {
         look.addView(toggleRow("Dark color shift on the panel", "Inverts the modem web UI to a dark theme", Prefs.darkPanel) { darkSwitch = it })
         look.addView(vspace(10))
         look.addView(toggleRow("Device notifications", "Alerts when a new device joins the network", Prefs.notifications) { notifySwitch = it })
+        look.addView(vspace(10))
+        look.addView(toggleRow(
+            "Smooth video model",
+            "Plays the rendered motion-graphic loop of the same modem instead of live 3D — best on weaker phones",
+            Prefs.heroVideo
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.heroVideo = on
+                setStatus(if (on) "Home will use the video loop" else "Home will use live 3D")
+            }
+        })
         look.addView(vspace(12))
         watchStatus = label("", 10.5f, Palette.INK3)
         look.addView(watchStatus)
