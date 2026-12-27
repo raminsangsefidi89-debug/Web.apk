@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="../../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.5.0/ModemGlass-1.5.0-universal.apk"><img src="../../docs/btn-universal.svg" width="215" alt="دانلود"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.5.0/ModemGlass-1.5.0-arm64-v8a.apk"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.5.0/ModemGlass-1.5.0-armeabi-v7a.apk"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../../docs/divider.svg" alt="" width="100%">
@@ -85,6 +85,7 @@
 | ۳۵ | اسکن سریع دستگاه‌ها | جاروی /۲۴ با ۴۸ اتصال هم‌زمان؛ لیست همیشه پر می‌شود |
 | ۳۶ | ژرفای شبکه | امنیت وای‌فای، شبکه‌های اطراف، MAC درگاه و گوشی، MTU، تأخیر درگاه و DNS |
 | ۳۷ | همیشه در پس‌زمینه | سرویس پیش‌زمینه با نوتیفیکیشن بی‌صدا هر ۶۰ ثانیه شبکه را می‌خواند، ورود/خروج دستگاه را خبر می‌دهد و پس از ری‌استارت برمی‌گردد |
+| ۳۸ | موشن‌گرافیک مدل | همان مش مودم به‌صورت لوپ WebM رندر شده (۹۶۰×۶۰۰، ۵ ثانیه)؛ روی گوشی ضعیف خودکار جای مدل زنده را می‌گیرد |
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
@@ -158,7 +159,7 @@
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.4.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا `ModemGlass-1.4.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
+**نصب:** فایل `ModemGlass-1.5.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا `ModemGlass-1.5.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
 
 > اگر هنگام نصب پیام **App not installed / package appears to be invalid** دیدید: ۱) نسخهٔ قبلی را حذف کنید (امضای نسخه‌های قدیمی‌تر متفاوت بوده)، ۲) مطمئن شوید فایل کامل دانلود شده (۱۴ یا ۴۴ مگابایت)، ۳) در تنظیمات، نصب از منابع نامشخص را برای مرورگر/فایل‌منیجر فعال کنید.
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
@@ -186,6 +187,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 
 | تگ | فایل‌ها | وضعیت |
 |---|---|---|
+| `v1.5.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
 | `v1.4.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
 | `v1.3.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
