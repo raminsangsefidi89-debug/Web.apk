@@ -85,6 +85,12 @@ pub fn run() -> Result<(), String> {
     }
     {
         let sender = sender.clone();
+        window.on_device_chosen(move |serial| {
+            let _ = sender.send(Command::SelectDevice(serial.to_string()));
+        });
+    }
+    {
+        let sender = sender.clone();
         let weak = window.as_weak();
         window.on_toggle_monitoring(move || {
             if let Some(window) = weak.upgrade() {
@@ -118,6 +124,10 @@ fn apply_event(window: &MainWindow, event: UiEvent) {
         UiEvent::Status(status) => window.set_status_text(status.into()),
         UiEvent::Log(message) => window.set_log_text(message.into()),
         UiEvent::Devices(devices) => {
+            let serials: Vec<slint::SharedString> = devices
+                .iter()
+                .map(|device| slint::SharedString::from(device.serial.clone()))
+                .collect();
             let items: Vec<StandardListViewItem> = devices
                 .into_iter()
                 .map(|device| {
@@ -128,6 +138,7 @@ fn apply_event(window: &MainWindow, event: UiEvent) {
                     )))
                 })
                 .collect();
+            window.set_device_serials(slint::ModelRc::from(serials.as_slice()));
             window.set_device_list(slint::ModelRc::from(items.as_slice()));
         }
         UiEvent::WindowsClip(clip) => {

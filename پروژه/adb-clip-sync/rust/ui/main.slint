@@ -5,7 +5,7 @@ import {
     Switch,
     TabWidget,
     VerticalBox,
-    HorizontalBox,
+    HorizontalBox
 } from "std-widgets.slint";
 
 export component MainWindow inherits Window {
@@ -28,6 +28,7 @@ export component MainWindow inherits Window {
     in-out property <bool> install_helper: true;
     in-out property <bool> monitoring: false;
     in-out property <[StandardListViewItem]> device_list;
+    in-out property <[string]> device_serials;
     in-out property <image> windows_image;
     in-out property <image> android_image;
 
@@ -36,6 +37,7 @@ export component MainWindow inherits Window {
     callback copy_to_windows(string);
     callback save_settings();
     callback select_device(string);
+    callback device_chosen(string);
     callback toggle_monitoring();
     callback quit_app();
 
@@ -107,6 +109,11 @@ export component MainWindow inherits Window {
                     }
                     StandardListView {
                         model: root.device_list;
+                        current-item-changed(index) => {
+                            if (index >= 0 && index < root.device_serials.length) {
+                                root.device_chosen(root.device_serials[index]);
+                            }
+                        }
                     }
                     Text {
                         text: root.android_preview;
