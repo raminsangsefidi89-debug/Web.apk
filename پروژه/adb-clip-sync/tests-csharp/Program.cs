@@ -129,7 +129,7 @@ internal static class Program
         Check(!deniedResult.Success && deniedResult.Error.Contains("Unknown package"), "binder error");
         Check(!ParcelCodec.ParseClipboardResponse(new byte[] { 0, 0, 0 }, 14).Success, "truncated parcel");
         var nonText = MakeClip(14, "label", "not plain text", "image/png");
-        Check(!ParcelCodec.ParseClipboardResponse(nonText, 14).Success, "non-text parcel rejected");
+        Check(!ParcelCodec.ParseClipboardResponse(nonText.ToArray(), 14).Success, "non-text parcel rejected");
         Check(!ParcelCodec.DecodeServiceOutput("Result: Parcel(0000000g 00000000 '........')", out _, out _), "bad dump rejected");
         Check(ParcelCodec.DecodeServiceOutput("Result: Parcel(00000000 00000000 '........')", out var singleLine, out _), "single line dump");
         Check(singleLine.Length == 8 && ParcelCodec.ParseClipboardResponse(singleLine, 14).Success, "single line parcel");
