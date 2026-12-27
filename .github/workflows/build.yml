@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  PROJECT_DIR: modem-glass
+  PROJECT_DIR: پروژه/modem-glass
 
 jobs:
   modem-glass:
@@ -104,21 +104,6 @@ jobs:
       - name: بررسی تعداد خروجی‌ها
         run: test "${{ steps.dist.outputs.count }}" -eq 5 || { echo "Expected 5 APKs"; exit 1; }
 
-      - name: Export APK to apk-export branch (انتقال فایل خروجی)
-        if: success()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          mkdir -p /tmp/export && cd /tmp/export
-          cp "$GITHUB_WORKSPACE"/dist/* .
-          git init -q -b apk-export
-          git add -A
-          git -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "APK build $GITHUB_RUN_ID from $GITHUB_REF_NAME (v${{ steps.v.outputs.version }})"
-          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/apk-export
-
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -144,7 +129,7 @@ jobs:
             | `*-x86_64.apk` / `*-x86.apk` | شبیه‌ساز و تبلت‌های اینتل |
 
             `SHA256SUMS.txt` برای بررسی سالم بودن فایل پیوست شده است.
-            راهنمای کامل: [`modem-glass/README.md`](https://github.com/${{ github.repository }}/blob/main/modem-glass/README.md)
+            راهنمای کامل: [`پروژه/modem-glass/README.md`](https://github.com/${{ github.repository }}/blob/main/پروژه/modem-glass/README.md)
           files: dist/*
           draft: false
           prerelease: false

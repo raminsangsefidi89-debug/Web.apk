@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""English phone mockups for the Modem Glass README (LTR layout, v1.1 UI).
+"""English phone mockups for the Modem Glass README (LTR layout, v1.2 UI).
 
 Generates:
-  modem-glass/docs/screen-home.svg
-  modem-glass/docs/screen-devices.svg
-  modem-glass/docs/screen-tools.svg
-  modem-glass/docs/screen-router.svg
-  modem-glass/docs/screen-connection.svg
-  modem-glass/docs/screen-about.svg
-  modem-glass/docs/features.svg
+  پروژه/modem-glass/docs/screen-home.svg
+  پروژه/modem-glass/docs/screen-devices.svg
+  پروژه/modem-glass/docs/screen-tools.svg
+  پروژه/modem-glass/docs/screen-router.svg
+  پروژه/modem-glass/docs/screen-connection.svg
+  پروژه/modem-glass/docs/screen-about.svg
+  پروژه/modem-glass/docs/features.svg
 """
 import os
 import base64
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROJ = os.path.join(ROOT, "modem-glass")
+PROJ = os.path.join(ROOT, "پروژه", "modem-glass")
 PDOCS = os.path.join(PROJ, "docs")
 FACE = os.path.join(PROJ, "app/src/main/res/drawable-nodpi/creator_face.jpg")
 MODEM = os.path.join(PDOCS, "3d-view.jpg")
@@ -41,7 +41,7 @@ def esc(s):
 
 def text(x, y, s, size=13, fill=INK, weight=600, anchor="start", opacity=1.0, ls=0):
     return ('<text x="%.1f" y="%.1f" font-family="Inter, DejaVu Sans, sans-serif" font-size="%.1f" '
-            'font-weight="%d" fill="%s" fill-opacity="%.2f" text-anchor="%s" letter-spacing="%.2f">%s</text>'
+            'font-weight="%d" direction="ltr" fill="%s" fill-opacity="%.2f" text-anchor="%s" letter-spacing="%.2f">%s</text>'
             % (x, y, size, weight, fill, opacity, anchor, ls, esc(s)))
 
 

@@ -1,0 +1,97 @@
+name: Build Car Builder Web APK
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["game-*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  car-builder-web:
+    name: Car Builder — ساخت APK وب
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PROJECT_DIR: پروژه/car-builder/android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/car-builder-release.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/car-builder-release.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/game-* ]]; then
+            echo "Release tag requires all four Car Builder keystore secrets."
+            exit 1
+          else
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || true
+            echo "Using debug signing for a non-release build."
+          fi
+
+      - name: Build release APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew --no-daemon assembleRelease --stacktrace
+
+      - name: Package APK and checksum
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/game-* ]]; then
+            V="${GITHUB_REF_NAME#game-}"
+          else
+            V=$(grep -oP 'versionName\s+"\K[^"]+' "$PROJECT_DIR/app/build.gradle" | head -1)
+          fi
+          test -n "$V"
+          DEST="dist/car-builder-web"
+          mkdir -p "$DEST"
+          cp "$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk" "$DEST/CarBuilder3D-$V.apk"
+          (cd "$DEST" && sha256sum ./*.apk > SHA256SUMS.txt)
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarBuilder3D-web-${{ github.run_id }}
+          path: dist/car-builder-web/*
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish stable Car Builder web release
+        if: startsWith(github.ref, 'refs/tags/game-')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ماشین‌ساز ۳D — نسخه ${{ github.ref_name }}
+          body: |
+            بازی سه‌بعدی ساخت ماشین و رانندگی — نسخهٔ وب/Android WebView.
+            مدل Toy Car (CC0) و Three.js (MIT) و فونت Vazirmatn (OFL) دارای notice هستند.
+            راهنما و مجوزها: https://github.com/${{ github.repository }}/blob/main/پروژه/car-builder/README.md
+          files: dist/car-builder-web/*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
