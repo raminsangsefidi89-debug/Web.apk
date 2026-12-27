@@ -840,7 +840,7 @@ object Toolkit {
                     "صفحه‌های خوانده‌شده" to "${PanelActions.scannedPages}",
                     "نمونه" to (list.take(3).joinToString(" · ") { it.label }.ifEmpty { "—" })
                 ),
-                note = PanelActions.lastError,
+                note = PanelActions.lastError.orEmpty(),
                 ok = list.isNotEmpty()
             )
         },

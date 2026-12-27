@@ -144,7 +144,7 @@ class RouterScreen(context: Context) : Screen(context) {
         shell.clipToOutline = true
         shell.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, context.dpf(22f))
+                outline.setRoundRect(0, 0, view.width, view.height, context.dp(22f).toFloat())
             }
         }
 
@@ -153,7 +153,7 @@ class RouterScreen(context: Context) : Screen(context) {
         web.clipToOutline = true
         web.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, context.dpf(20f))
+                outline.setRoundRect(0, 0, view.width, view.height, context.dp(20f).toFloat())
             }
         }
         web.settings.apply {
