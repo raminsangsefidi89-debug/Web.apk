@@ -24,7 +24,7 @@
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 📱 پروژه ۱ — DL2640 (DL2640)
+## 📱 پروژه ۱ — DL2640
 
 <img src="docs/card-modem-glass.svg" alt="DL2640" width="100%">
 
@@ -64,9 +64,9 @@
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 🚗 پروژه ۲ — ماشین‌ساز ۳D (Car Builder)
+## 🚗 پروژه ۲ — ماشین‌ساز سه‌بعدی (Car Builder)
 
-<img src="docs/card-car-sim.svg" alt="ماشین‌ساز ۳D" width="100%">
+<img src="docs/card-car-sim.svg" alt="ماشین‌ساز سه‌بعدی" width="100%">
 
 <table>
 <tr><td width="33%">
@@ -102,8 +102,8 @@
 |---|---|---|---|---|
 | DL2640 | `v1.0.0` | `ModemGlass-1.0.0-universal.apk` | ۱ مگابایت | ✅ پایدار |
 | DL2640 | `modemglass-latest` | آخرین بیلد خودکار | ۱ مگابایت | 🔄 در حال توسعه |
-| ماشین‌ساز ۳D | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
-| ماشین‌ساز ۳D | `godot-2.0.0` و نسخه‌های `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
+| ماشین‌ساز سه‌بعدی | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
+| ماشین‌ساز سه‌بعدی | `godot-2.0.0` و نسخه‌های `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
 
 <p>
   <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="230" alt="صفحهٔ ریلیزها"></a>

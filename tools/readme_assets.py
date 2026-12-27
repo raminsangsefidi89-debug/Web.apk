@@ -289,7 +289,7 @@ def hub_hero():
     b.append(glass(120, 130, 300, 160, 28, ACC))
     b.append(icon_badge(170, 180, 26, "router", ACC, 26))
     b.append(text(390, 190, "مودم من", 22, INK, 700))
-    b.append(text(390, 216, "Modem Glass — v1.0.0", 13, INK2, 500, rtl=False))
+    b.append(text(390, 216, "DL2640 — v1.4.0", 13, INK2, 500, rtl=False))
     for i, x in enumerate((196, 228, 260, 300, 332)):
         on = i != 3
         b.append('<circle cx="%s" cy="258" r="8" fill="%s" opacity="%s"/>'
@@ -302,7 +302,7 @@ def hub_hero():
     b.append('<g transform="rotate(5 360 300)">')
     b.append(glass(230, 240, 300, 150, 28, GREEN))
     b.append(icon_badge(280, 288, 26, "car", GREEN, 26))
-    b.append(text(500, 298, "ماشین‌ساز ۳D", 22, INK, 700))
+    b.append(text(500, 298, "ماشین‌ساز سه‌بعدی", 22, INK, 700))
     b.append(text(500, 324, "Car Builder — Godot 4", 13, INK2, 500, rtl=False))
     b.append(chip_s(500, 344, "v2.0.1", GREEN, 26, 12))
     b.append("</g>")
@@ -400,16 +400,16 @@ def project_hero():
     b.append(image(MODEM, 40, 110, 540, 400, 26))
     b.append(glass(40, 110, 540, 400, 26, ACC, 0.28, shadow=False))
 
-    b.append(chip_s(1160, 54, "نسخه ۱٫۱٫۰", GREEN, 38, 14))
+    b.append(chip_s(1160, 54, "نسخه ۱.۴.۰", GREEN, 38, 14))
     b.append(text(1160, 178, "مودم من", 60, INK, 800))
     b.append(text(1160, 214, "Modem Glass", 22, INK3, 500, rtl=False))
     b.append(text_multi(1160, 262, [
         "مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N",
         "طراحی شیشه‌ای، چراغ‌های زنده، ورود خودکار به پنل",
     ], 17, INK2, 500, 30))
-    b.append(chip_row(1160, 330, ["Kotlin", "اندروید ۸+", "۲۴ قابلیت", "بدون تبلیغ"], ACC, 9, 34, 13))
+    b.append(chip_row(1160, 330, ["Kotlin", "اندروید ۸+", "۳۷ قابلیت", "بدون تبلیغ"], ACC, 9, 34, 13))
 
-    stats = [("۲۴", "قابلیت"), ("۱۴ مگابایت", "حجم APK"), ("۴٬۳۸۰", "رأس مدل سه‌بعدی")]
+    stats = [("۳۷", "قابلیت"), ("۱۴ مگابایت", "حجم APK"), ("۳٬۰۲۰", "رأس مدل سه‌بعدی")]
     x = 1160
     for i, (val, lab) in enumerate(stats):
         bx = x - 178
@@ -645,7 +645,7 @@ def scr_about():
         y = 646 + i * 26
         b.append(icon(370, y - 11, 14, "check", GREEN, 2.2))
         b.append(text(354, y, f, 10.5, INK2, 500))
-    b.append(text(256, 778, "نسخه ۱٫۰٫۰ — Modem Glass", 9.5, INK3, 500, "middle", rtl=False))
+    b.append(text(256, 778, "نسخه ۱.۴.۰ — DL2640", 9.5, INK3, 500, "middle", rtl=False))
     nav_bar(b, 4)
     save(os.path.join(PDOCS, "screen-about.svg"), doc(PH_W, PH_H, "".join(b)))
 
@@ -666,7 +666,7 @@ def features_grid():
     ]
     b = [aurora(w, h, ((0.8, 0.1, ACC, 0.28), (0.2, 0.9, ACC2, 0.24)))]
     b.append(text(w - 60, 62, "قابلیت‌ها", 30, INK, 800))
-    b.append(text(w - 60, 92, "۸ قابلیت اصلی از ۲۳ قابلیت برنامه", 15, INK2, 500))
+    b.append(text(w - 60, 92, "۸ قابلیت اصلی از ۳۷ قابلیت برنامه", 15, INK2, 500))
     tw, th = 250, 260
     right = w - 56
     xs = [right - tw - (tw + 18) * i for i in range(4)]
@@ -743,7 +743,7 @@ def main():
     hub_hero()
     divider()
     button(os.path.join(DOCS, "btn-universal.svg"), "دانلود آخرین نسخه",
-           "همهٔ گوشی‌ها", "۱۴ مگابایت", ACC, "download", "v1.1.0 · universal")
+           "همهٔ گوشی‌ها", "۱۴ مگابایت", ACC, "download", "v1.4.0 · universal")
     button(os.path.join(DOCS, "btn-arm64.svg"), "نسخهٔ ۶۴ بیتی",
            "اکثر گوشی‌های امروزی", "", ACC2, "download", "arm64-v8a")
     button(os.path.join(DOCS, "btn-arm32.svg"), "نسخهٔ ۳۲ بیتی",
@@ -754,20 +754,20 @@ def main():
            "نسخهٔ پایدار برای اندروید", "۷۵ مگابایت", GREEN, "download", "v2.0.1")
 
     project_card(os.path.join(DOCS, "card-modem-glass.svg"),
-                 "مودم من — Modem Glass",
-                 "Android · Kotlin · v1.1.0",
+                 "مودم من",
+                 "DL2640 · Android · Kotlin · v1.4.0",
                  ["نمای سه‌بعدی بزرگ با چرخش خودکار و چراغ زنده",
                   "رابط انگلیسی، اسکنر MAC با دوربین و بکاپ واقعی",
                   "ورود خودکار به پنل + اجرای اکشن‌های واقعی مودم"],
-                 ["Kotlin", "۲۴ قابلیت", "۱۴ مگابایت", "اندروید ۸+"],
+                 ["Kotlin", "۳۷ قابلیت", "۱۴ مگابایت", "اندروید ۸+"],
                  image(MODEM, 68, 60, 400, 260, 24))
     project_card(os.path.join(DOCS, "card-car-sim.svg"),
-                 "ماشین‌ساز ۳D",
+                 "ماشین‌ساز سه‌بعدی",
                  "Car Builder · Godot 4 · Android · v2.0.1",
                  ["بازی مونتاژ و شخصی‌سازی خودرو در محیط سه‌بعدی",
                   "ساخته‌شده با موتور Godot 4 و رابط فارسی",
-                  "آخرین نسخهٔ پایدار: ۲٫۰٫۱"],
-                 ["Godot 4", "۳D", "۷۵ مگابایت", "اندروید"],
+                  "آخرین نسخهٔ پایدار: ۲.۰.۱"],
+                 ["Godot 4", "3D", "۷۵ مگابایت", "اندروید"],
                  car_art(68, 60, 400, 260), GREEN)
 
     project_hero()
