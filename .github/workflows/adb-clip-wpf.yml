@@ -7,12 +7,6 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      publish_stable:
-        description: "Publish ADB Clipboard Sync 2.0.0 to the existing stable release"
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -143,17 +137,6 @@ jobs:
 
       - name: Publish stable GitHub release
         if: github.ref == 'refs/tags/adb-clip-sync-v2.0.0'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISH_RELEASE: "1"
-        run: |
-          set -euo pipefail
-          cd "${{ env.PROJECT_DIR }}"
-          ./release-windows.sh 2.0.0
-
-      - name: Publish requested stable GitHub release
-        if: inputs.publish_stable == true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
