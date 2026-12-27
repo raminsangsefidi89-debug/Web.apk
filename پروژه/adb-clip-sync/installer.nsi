@@ -70,10 +70,10 @@ install_no_window:
   ; Do not delete settings.ini: upgrades retain ADB path and preferences.
   SetOutPath "$INSTDIR"
   File /r "${APP_PUBLISH}\*"
-  File "${APP_ROOT}/README.md"
-  File "${APP_ROOT}/tools/windows-x64/NOTICE.txt"
-  File "${APP_ROOT}/tools/windows-x64/CLIP-LICENSE.txt"
-  File "${APP_ROOT}/tools/windows-x64/NSIS-LICENSE.txt"
+  File "README.md"
+  File "tools/windows-x64/NOTICE.txt"
+  File "tools/windows-x64/CLIP-LICENSE.txt"
+  File "tools/windows-x64/NSIS-LICENSE.txt"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\ADBClipSync" "InstallDir" "$INSTDIR"
