@@ -60,36 +60,36 @@ jobs:
         run: |
           set -euo pipefail
           cd "${{ env.PROJECT_DIR }}"
-          set +e
-          output="$(./build-windows.sh 2>&1)"
-          status=$?
-          set -e
-          printf '%s\n' "$output"
-          if [[ $status -ne 0 ]]; then
-            diagnostic="$(printf '%s' "$output" | tail -40 | tr '\n' ' ')"
-            diagnostic="${diagnostic//%/%25}"
-            diagnostic="${diagnostic//$'\r'/%0D}"
-            echo "::error title=Windows ZIP build failed::${diagnostic}"
-            exit "$status"
-          fi
+          ./build-windows.sh
 
       - name: Build NSIS installer
         shell: bash
         run: |
           set -euo pipefail
           cd "${{ env.PROJECT_DIR }}"
-          set +e
-          output="$(./build-installer.sh 2>&1)"
-          status=$?
-          set -e
-          printf '%s\n' "$output"
-          if [[ $status -ne 0 ]]; then
-            diagnostic="$(printf '%s' "$output" | tail -40 | tr '\n' ' ')"
-            diagnostic="${diagnostic//%/%25}"
-            diagnostic="${diagnostic//$'\r'/%0D}"
-            echo "::error title=NSIS installer build failed::${diagnostic}"
-            exit "$status"
-          fi
+          ./build-installer.sh
+
+      - name: Smoke-test silent installer payload
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:GITHUB_WORKSPACE 'پروژه/adb-clip-sync/releases/ADB Clipboard Sync Installer.exe'
+          $installDir = Join-Path $env:TEMP 'adb-clip-wpf-smoke'
+          if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
+          $process = Start-Process -FilePath $installer -ArgumentList '/S', "/D=$installDir" -Wait -PassThru -NoNewWindow
+          if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
+          $required = @(
+            'ADB-Clipboard-Sync.exe',
+            'tools\windows-x64\adb.exe',
+            'tools\windows-x64\clip.jar',
+            'README.md',
+            'NOTICE.txt',
+            'CLIP-LICENSE.txt',
+            'NSIS-LICENSE.txt'
+          )
+          foreach ($relative in $required) {
+            if (-not (Test-Path (Join-Path $installDir $relative))) { throw "Missing installed payload: $relative" }
+          }
+          Write-Host 'Silent installer payload smoke test passed.'
 
       - name: Upload Windows installer and ZIP
         uses: actions/upload-artifact@v4

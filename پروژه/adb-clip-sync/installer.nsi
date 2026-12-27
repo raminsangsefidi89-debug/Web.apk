@@ -17,6 +17,15 @@ Unicode true
 !ifndef SETUP_OUTPUT
   !define SETUP_OUTPUT "releases\ADB Clipboard Sync Installer.exe"
 !endif
+!ifndef NOTICE_FILE
+  !define NOTICE_FILE "tools/windows-x64/NOTICE.txt"
+!endif
+!ifndef CLIP_LICENSE_FILE
+  !define CLIP_LICENSE_FILE "tools/windows-x64/CLIP-LICENSE.txt"
+!endif
+!ifndef NSIS_LICENSE_FILE
+  !define NSIS_LICENSE_FILE "tools/windows-x64/NSIS-LICENSE.txt"
+!endif
 
 ; WM_APP + 5 is handled by the WPF window hook. WM_CLOSE means hide-to-tray.
 !define WM_APP_EXIT 32773
@@ -71,9 +80,9 @@ install_no_window:
   SetOutPath "$INSTDIR"
   File /r "${APP_PUBLISH}\*"
   File "README.md"
-  File "tools\windows-x64\NOTICE.txt"
-  File "tools\windows-x64\CLIP-LICENSE.txt"
-  File "tools\windows-x64\NSIS-LICENSE.txt"
+  File "${NOTICE_FILE}"
+  File "${CLIP_LICENSE_FILE}"
+  File "${NSIS_LICENSE_FILE}"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\ADBClipSync" "InstallDir" "$INSTDIR"

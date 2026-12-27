@@ -33,6 +33,14 @@ run_makensis() {
   if [[ "$output" == "$project_root/"* ]]; then
     output_arg="${output#"$project_root"/}"
   fi
+  local notice_file="tools/windows-x64/NOTICE.txt"
+  local clip_license_file="tools/windows-x64/CLIP-LICENSE.txt"
+  local nsis_license_file="tools/windows-x64/NSIS-LICENSE.txt"
+  if [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* ]]; then
+    notice_file='tools\windows-x64\NOTICE.txt'
+    clip_license_file='tools\windows-x64\CLIP-LICENSE.txt'
+    nsis_license_file='tools\windows-x64\NSIS-LICENSE.txt'
+  fi
   (
     cd "$project_root"
     "$MAKENSIS" -NOCONFIG -WX \
@@ -40,6 +48,9 @@ run_makensis() {
       "-DAPP_ROOT=." \
       "-DAPP_VERSION=$APP_VERSION" \
       "-DSETUP_OUTPUT=$output_arg" \
+      "-DNOTICE_FILE=$notice_file" \
+      "-DCLIP_LICENSE_FILE=$clip_license_file" \
+      "-DNSIS_LICENSE_FILE=$nsis_license_file" \
       "installer.nsi"
   )
   (cd "$(dirname "$output")" && sha256sum "$(basename "$output")" > "$(basename "$output").sha256")
