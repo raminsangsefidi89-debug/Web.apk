@@ -13,7 +13,7 @@ import kotlin.math.max
  *
  * This is the guaranteed-smooth path: it costs one video decoder instead of a full
  * software 3D pipeline, so it keeps 30 fps even on phones where the live view drops
- * frames. Assets come from `assets/modem_motion.webm` (VP9, ~5 s loop).
+ * frames. Assets come from `assets/modem_motion.webm` (VP9, 960×600, 8 s loop).
  */
 class MotionHero(context: Context) : FrameLayout(context) {
 

@@ -56,25 +56,24 @@ class Modem3DView(context: Context) : View(context) {
 
     companion object {
         const val BUCKETS = 384
-        private const val LED_COUNT = 12
+        private const val LED_COUNT = 9
         private const val LED_AMBER = 0xFFFFB347.toInt()
         private const val LED_GREEN = 0xFF56ECAC.toInt()
     }
 
     private val leds = BooleanArray(LED_COUNT) { true }
+    // the nine indicator windows of the DSL-2640U (power · dsl · internet ·
+    // lan 1-4 · wlan · status), taken straight from the mesh long before it ships
     private val ledPos = floatArrayOf(
-        -0.2989f, 0.3286f, 0.3754f,
-        -0.2099f, 0.3286f, 0.3754f,
-        -0.1643f, 0.3286f, 0.3754f,
-        -0.1208f, 0.3286f, 0.3754f,
-        -0.0752f, 0.3286f, 0.3754f,
-        -0.0317f, 0.3286f, 0.3754f,
-        0.0139f, 0.3286f, 0.3754f,
-        0.0574f, 0.3286f, 0.3754f,
-        0.1029f, 0.3286f, 0.3754f,
-        0.1465f, 0.3286f, 0.3754f,
-        0.1920f, 0.3286f, 0.3754f,
-        0.2574f, 0.3118f, 0.3761f
+        -0.2568f, 0.0920f, 0.3874f,
+        -0.1894f, 0.0920f, 0.3874f,
+        -0.1220f, 0.0920f, 0.3874f,
+        -0.0625f, 0.0920f, 0.3874f,
+        -0.0070f, 0.0920f, 0.3874f,
+        0.0446f, 0.0920f, 0.3874f,
+        0.0961f, 0.0920f, 0.3874f,
+        0.1517f, 0.0920f, 0.3874f,
+        0.2468f, 0.0920f, 0.3874f
     )
 
     // per-vertex scratch
@@ -191,9 +190,6 @@ class Modem3DView(context: Context) : View(context) {
         for (i in 0 until 4) leds[3 + i] = i < lan
         leds[7] = wlan
         leds[8] = status
-        leds[9] = status
-        leds[10] = internet
-        leds[11] = power
         invalidate()
     }
 
@@ -536,12 +532,14 @@ class Modem3DView(context: Context) : View(context) {
             val s = focal / d
             val cx = w * 0.5f + x1 * s
             val cy = h * 0.5f - y2 * s
-            val r = max(1.6f, 0.0095f * s)
+            // the nine windows sit only ~5 % of the model width apart, so the halo
+            // has to stay tight or they merge into one smear
+            val r = max(1.4f, 0.0062f * s)
             val on = leds[i]
             val tint = if (i == 0) LED_AMBER else LED_GREEN
             if (on) {
                 glowPaint.shader = RadialGradient(
-                    cx, cy, r * 7f,
+                    cx, cy, r * 5f,
                     intArrayOf(
                         tint.alpha((120 * facing).toInt()),
                         tint.alpha((44 * facing).toInt()),
@@ -550,7 +548,7 @@ class Modem3DView(context: Context) : View(context) {
                     floatArrayOf(0f, 0.42f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                canvas.drawCircle(cx, cy, r * 7f, glowPaint)
+                canvas.drawCircle(cx, cy, r * 5f, glowPaint)
                 glowPaint.shader = null
                 glowPaint.color = tint.alpha((245 * facing).toInt())
                 canvas.drawCircle(cx, cy, r, glowPaint)
@@ -603,7 +601,7 @@ class Modem3DView(context: Context) : View(context) {
         fallbackPaint.style = Paint.Style.FILL
 
         val ledY = top + bh * 0.52f
-        var lx = left + bw * 0.16f
+        var lx = left + bw * 0.17f
         for (i in 0 until LED_COUNT) {
             if (leds[i]) {
                 glowPaint.shader = RadialGradient(
@@ -620,7 +618,7 @@ class Modem3DView(context: Context) : View(context) {
                 glowPaint.color = 0xFF463F33.toInt()
             }
             canvas.drawCircle(lx, ledY, 3.4f, glowPaint)
-            lx += bw * 0.082f
+            lx += bw * 0.075f
         }
     }
 

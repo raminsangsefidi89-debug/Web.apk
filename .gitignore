@@ -35,3 +35,7 @@ google_drive/
 پروژه/adb-clip-sync/releases/*.zip
 
 dist/
+
+# generated render previews / downloaded task bundles
+google_drive/
+tools/tex_preview/
