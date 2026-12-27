@@ -1,0 +1,52 @@
+name: ADB Clipboard Sync Rust
+
+on:
+  push:
+    branches: ["arena/*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_DIR: پروژه/adb-clip-sync
+
+jobs:
+  windows-rust:
+    name: Build and test Rust + Slint Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust tests
+        shell: bash
+        run: cargo test --manifest-path "${PROJECT_DIR}/rust/Cargo.toml"
+
+      - name: Build release executable
+        shell: bash
+        run: cargo build --release --manifest-path "${PROJECT_DIR}/rust/Cargo.toml"
+
+      - name: Verify executable
+        shell: bash
+        run: test -f "${PROJECT_DIR}/rust/target/release/ADB-Clipboard-Sync.exe"
+
+      - name: Upload compile-check artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-clip-sync-rust-windows-x64-compile-check
+          path: ${{ env.PROJECT_DIR }}/rust/target/release/ADB-Clipboard-Sync.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-clip-sync-rust-build-log-${{ github.run_id }}
+          path: ${{ env.PROJECT_DIR }}/rust/target/
+          if-no-files-found: ignore
+          retention-days: 7

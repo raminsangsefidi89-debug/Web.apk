@@ -1,0 +1,172 @@
+import {
+    Button,
+    LineEdit,
+    StandardListView,
+    Switch,
+    TabWidget,
+    VerticalBox,
+    HorizontalBox,
+} from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "ADB Clipboard Sync 3.0.0 — Rust + Slint";
+    preferred-width: 780px;
+    preferred-height: 590px;
+    width: 780px;
+    height: 590px;
+    background: #111827;
+    default-font-size: 14px;
+
+    in-out property <string> status_text: "Starting Rust worker…";
+    in-out property <string> log_text: "Ready";
+    in-out property <string> windows_preview: "Empty clipboard";
+    in-out property <string> android_preview: "No Android clip loaded";
+    in-out property <string> adb_path: "";
+    in-out property <string> interval_text: "2000";
+    in-out property <string> selected_serial: "";
+    in-out property <bool> sync_images: true;
+    in-out property <bool> install_helper: true;
+    in-out property <bool> monitoring: false;
+    in-out property <[StandardListViewItem]> device_list;
+    in-out property <image> windows_image;
+    in-out property <image> android_image;
+
+    callback refresh_devices();
+    callback sync_now(string);
+    callback copy_to_windows(string);
+    callback save_settings();
+    callback select_device(string);
+    callback toggle_monitoring();
+    callback quit_app();
+
+    VerticalBox {
+        padding: 18px;
+        spacing: 12px;
+
+        Text {
+            text: "ADB Clipboard Sync";
+            color: #f9fafb;
+            font-size: 25px;
+            font-weight: 700;
+        }
+        Text {
+            text: root.status_text;
+            color: #93c5fd;
+            wrap: word-wrap;
+        }
+
+        TabWidget {
+            Tab {
+                title: "Clipboard";
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 10px;
+                    Text { text: "Windows clipboard"; color: #e5e7eb; }
+                    Text {
+                        text: root.windows_preview;
+                        color: #d1d5db;
+                        wrap: word-wrap;
+                    }
+                    Image {
+                        source: root.windows_image;
+                        width: 100%;
+                        height: 190px;
+                        image-fit: contain;
+                    }
+                    Button {
+                        text: "Copy Android → Windows";
+                        clicked => { root.copy_to_windows(root.selected_serial); }
+                    }
+                }
+            }
+            Tab {
+                title: "Devices";
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 10px;
+                    HorizontalBox {
+                        spacing: 8px;
+                        Button {
+                            text: "Refresh";
+                            clicked => { root.refresh_devices(); }
+                        }
+                        Button {
+                            text: "Push Windows → Android";
+                            clicked => { root.sync_now(root.selected_serial); }
+                        }
+                        Switch {
+                            text: "Monitoring";
+                            checked <=> root.monitoring;
+                            toggled => { root.toggle_monitoring(); }
+                        }
+                    }
+                    LineEdit {
+                        text <=> root.selected_serial;
+                        placeholder-text: "Device serial (or select from the list)";
+                        accepted => { root.select_device(self.text); }
+                    }
+                    StandardListView {
+                        model: root.device_list;
+                    }
+                    Text {
+                        text: root.android_preview;
+                        color: #d1d5db;
+                        wrap: word-wrap;
+                    }
+                    Image {
+                        source: root.android_image;
+                        width: 100%;
+                        height: 130px;
+                        image-fit: contain;
+                    }
+                }
+            }
+            Tab {
+                title: "Settings";
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 10px;
+                    Text { text: "Path to adb.exe (optional)"; color: #e5e7eb; }
+                    LineEdit {
+                        text <=> root.adb_path;
+                        placeholder-text: "Auto-detect bundled ADB or Android SDK";
+                    }
+                    Text { text: "Polling interval in milliseconds (500–30000)"; color: #e5e7eb; }
+                    LineEdit {
+                        text <=> root.interval_text;
+                        placeholder-text: "2000";
+                    }
+                    Switch {
+                        text: "Install Android helper when needed";
+                        checked <=> root.install_helper;
+                    }
+                    Switch {
+                        text: "Synchronize images";
+                        checked <=> root.sync_images;
+                    }
+                    Button {
+                        text: "Save settings";
+                        clicked => { root.save_settings(); }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: root.log_text;
+            color: #9ca3af;
+            wrap: word-wrap;
+        }
+        HorizontalBox {
+            spacing: 10px;
+            Button {
+                text: "Quit";
+                clicked => { root.quit_app(); }
+            }
+            Text {
+                text: "Pure Rust core · Slint interface · worker-thread ADB";
+                color: #6b7280;
+            }
+        }
+    }
+}
