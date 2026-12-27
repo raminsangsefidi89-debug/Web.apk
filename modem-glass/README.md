@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-<img src="docs/hero.svg" alt="DL2640 — DL2640" width="100%">
+<img src="docs/hero.svg" alt="DL2640" width="100%">
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-2.0-7C6BFF?style=flat-square" alt="Kotlin">
@@ -11,7 +11,7 @@
 
 <p align="center">
 اپلیکیشن اندروید برای <b>مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N</b><br>
-طراحی <b>Liquid Glass</b>، چراغ‌های کهربایی زنده، ورود خودکار به پنل و ۲۳ قابلیت شبکه.
+طراحی <b>Liquid Glass</b>، چراغ‌های کهربایی زنده، ورود خودکار به پنل و ۳۷ قابلیت شبکه.
 </p>
 
 <p align="center">

@@ -18,13 +18,50 @@
 </p>
 
 <p align="center">
-اپلیکیشن‌ها و بازی‌های اندرویدی، هرکدام در پوشهٔ خودش با راهنمای کامل، تصاویر و ریلیز مرتب.<br>
+اپلیکیشن‌های اندروید و ویندوز و یک بازی، هرکدام در پوشهٔ خودش با راهنمای کامل، تصاویر و ریلیز مرتب.<br>
 برای دانلود، دکمهٔ گرافیکی همان پروژه را بزنید — نسخه‌های دیگر در صفحهٔ <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases">ریلیزها</a> هستند.
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 📱 پروژه ۱ — DL2640 (DL2640)
+## 🧷 پروژه ۱ — ADB Clipboard Sync
+
+<img src="docs/card-adb-clip-sync.svg" alt="ADB Clipboard Sync" width="100%">
+
+<table>
+<tr><td width="33%">
+
+**هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد گوشی و ویندوز**
+
+- برنامهٔ بومی ویندوز (Win32)؛ نصب یا اجرای مستقیم بدون نصب
+- انتقال دوطرفهٔ متن و تصویر بین گوشی اندروید و ویندوز روی ADB
+- شناسایی خودکار دستگاه، لاگ، tray در پس‌زمینه و تنظیمات کامل
+- فقط کلیپ غیرخالی و تغییرکرده فرستاده می‌شود — بدون echo loop
+- helper اندروید با fallback برای دستگاه‌های بدون دسترسی روت
+
+</td><td>
+
+**وضعیت نسخهٔ ۱.۶.۰**
+
+<p>
+  <a href="adb-clip-sync/releases/README.md"><img src="docs/btn-adb-installer.svg" width="230" alt="نصب‌کنندهٔ ویندوز"></a>
+  <a href="adb-clip-sync/releases/README.md"><img src="docs/btn-adb-portable.svg" width="230" alt="نسخهٔ قابل حمل"></a>
+</p>
+
+<p>
+  <a href="adb-clip-sync/releases/README.md"><img src="docs/btn-adb-releases.svg" width="230" alt="وضعیت نسخه‌ها"></a>
+  <a href="adb-clip-sync/README.md"><b>📖 راهنمای کامل پروژه ←</b></a>
+</p>
+
+</td></tr>
+</table>
+
+> ⏳ فایل‌های نصبی نسخهٔ ۱.۶.۰ پس از آزمون روی ویندوز واقعی در بخش Releases منتشر می‌شوند؛ تا آن زمان
+> وضعیت و checksumها در [راهنمای ریلیز پروژه](adb-clip-sync/releases/README.md) ثبت می‌شود.
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## 📱 پروژه ۲ — DL2640
 
 <img src="docs/card-modem-glass.svg" alt="DL2640" width="100%">
 
@@ -64,9 +101,9 @@
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 🚗 پروژه ۲ — ماشین‌ساز ۳D (Car Builder)
+## 🚗 پروژه ۳ — ماشین‌ساز سه‌بعدی (Car Builder)
 
-<img src="docs/card-car-sim.svg" alt="ماشین‌ساز ۳D" width="100%">
+<img src="docs/card-car-sim.svg" alt="ماشین‌ساز سه‌بعدی" width="100%">
 
 <table>
 <tr><td width="33%">
@@ -102,8 +139,9 @@
 |---|---|---|---|---|
 | DL2640 | `v1.0.0` | `ModemGlass-1.0.0-universal.apk` | ۱ مگابایت | ✅ پایدار |
 | DL2640 | `modemglass-latest` | آخرین بیلد خودکار | ۱ مگابایت | 🔄 در حال توسعه |
-| ماشین‌ساز ۳D | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
-| ماشین‌ساز ۳D | `godot-2.0.0` و نسخه‌های `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
+| ADB Clipboard Sync | `adb-clip-sync-v1.6.0` | installer ویندوز + ZIP قابل حمل | — | ⏳ در انتظار آزمون ویندوز |
+| ماشین‌ساز سه‌بعدی | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
+| ماشین‌ساز سه‌بعدی | `godot-2.0.0` و نسخه‌های `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
 
 <p>
   <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="230" alt="صفحهٔ ریلیزها"></a>
@@ -119,6 +157,7 @@ Web.apk/
 ├── AGENTS.md            ← قوانین افزودن پروژه، تصاویر و ریلیز
 ├── LICENSE              ← مجوز: فقط استفاده، بدون تغییر
 ├── docs/                ← تصاویر مشترک این صفحه (SVG)
+├── adb-clip-sync/       ← پروژهٔ ADB Clipboard Sync (ویندوز + helper)
 ├── modem-glass/         ← پروژهٔ DL2640
 │   ├── app/ gradle/ tools/
 │   ├── docs/            ← تصاویر و پیش‌نمای این پروژه
@@ -134,6 +173,8 @@ Web.apk/
 
 - ✅ استفادهٔ شخصی از فایل‌های APK روی دستگاه خودتان
 - ❌ تغییر، کپی، انتشار مجدد، فروش، استفادهٔ تجاری یا برداشتن کد و تصاویر در پروژهٔ دیگر
+
+پروژه‌ها: DL2640، ماشین‌ساز سه‌بعدی و ADB Clipboard Sync.
 
 شرح کامل: [LICENSE](LICENSE) — قوانین پروژه‌ها: [AGENTS.md](AGENTS.md)
 

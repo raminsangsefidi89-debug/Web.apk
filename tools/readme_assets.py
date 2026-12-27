@@ -12,6 +12,9 @@ import base64
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rtl_text import measure  # noqa: E402  (اندازه‌گیری عرض متن فارسی)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 PDOCS = os.path.join(ROOT, "modem-glass", "docs")
@@ -61,8 +64,18 @@ def esc(s):
 
 def text(x, y, s, size=16, fill=INK, weight=600, anchor="end", rtl=True,
          opacity=1.0, spacing=0):
+    """متن SVG. برای متن فارسی همیشه با anchor=middle نوشته می‌شود.
+
+    دلیل: مرورگرها «end» را برای متن RTL لبهٔ چپ می‌گیرند و resvg لبهٔ راست؛
+    پس همان تصویر در گیت‌هاب و در پیش‌نمای محلی دو جای مختلف می‌نشست. «middle»
+    به جهت متن وابسته نیست و در همهٔ رندرکننده‌ها یک‌جور است (tools/rtl_text.py).
+    """
     d = 'direction="rtl"' if rtl else 'direction="ltr"'
     ls = ' letter-spacing="%s"' % spacing if spacing else ""
+    if rtl and anchor in ("start", "end"):
+        w = measure(s, size, weight, spacing)
+        x = round(x - w / 2.0, 2) if anchor == "end" else round(x + w / 2.0, 2)
+        anchor = "middle"
     return ('<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="%s" '
             'fill="%s" fill-opacity="%s" text-anchor="%s" %s%s>%s</text>'
             % (x, y, FONT, size, weight, fill, opacity, anchor, d, ls, esc(s)))
@@ -274,11 +287,11 @@ def hub_hero():
     w, h = 1200, 440
     b = [aurora(w, h)]
     # بلوک متنی
-    pill = chip_s(1160, 46, "۲ پروژهٔ اندرویدی", ACC, 38, 14)
+    pill = chip_s(1160, 46, "۲ اندروید + ۱ ویندوز", ACC, 38, 14)
     b.append(pill)
     b.append(text(1160, 168, "پروژه‌های رامین", 52, INK, 800))
-    b.append(text(1160, 214, "اپلیکیشن‌ها و بازی‌های اندرویدی — یک‌جا، با یک کلیک دانلود", 19, INK2, 500))
-    b.append(chip_row(1160, 250, ["Liquid Glass", "اندروید", "دانلود مستقیم", "بدون تبلیغ"],
+    b.append(text(1160, 214, "اپلیکیشن‌های اندروید و ویندوز — یک‌جا، با یک کلیک دانلود", 19, INK2, 500))
+    b.append(chip_row(1160, 250, ["Liquid Glass", "اندروید و ویندوز", "دانلود مستقیم", "بدون تبلیغ"],
                       ACC, 10, 34, 13))
     b.append(text(1160, 336, "هر پروژه در پوشهٔ خودش، با ریدمی کامل، تصاویر و ریلیز مرتب",
                   14, INK3, 500))
@@ -289,7 +302,7 @@ def hub_hero():
     b.append(glass(120, 130, 300, 160, 28, ACC))
     b.append(icon_badge(170, 180, 26, "router", ACC, 26))
     b.append(text(390, 190, "مودم من", 22, INK, 700))
-    b.append(text(390, 216, "Modem Glass — v1.0.0", 13, INK2, 500, rtl=False))
+    b.append(text(390, 216, "DL2640 — v1.4.0", 13, INK2, 500, rtl=False))
     for i, x in enumerate((196, 228, 260, 300, 332)):
         on = i != 3
         b.append('<circle cx="%s" cy="258" r="8" fill="%s" opacity="%s"/>'
@@ -302,7 +315,7 @@ def hub_hero():
     b.append('<g transform="rotate(5 360 300)">')
     b.append(glass(230, 240, 300, 150, 28, GREEN))
     b.append(icon_badge(280, 288, 26, "car", GREEN, 26))
-    b.append(text(500, 298, "ماشین‌ساز ۳D", 22, INK, 700))
+    b.append(text(500, 298, "ماشین‌ساز سه‌بعدی", 22, INK, 700))
     b.append(text(500, 324, "Car Builder — Godot 4", 13, INK2, 500, rtl=False))
     b.append(chip_s(500, 344, "v2.0.1", GREEN, 26, 12))
     b.append("</g>")
@@ -400,16 +413,16 @@ def project_hero():
     b.append(image(MODEM, 40, 110, 540, 400, 26))
     b.append(glass(40, 110, 540, 400, 26, ACC, 0.28, shadow=False))
 
-    b.append(chip_s(1160, 54, "نسخه ۱٫۱٫۰", GREEN, 38, 14))
+    b.append(chip_s(1160, 54, "نسخه ۱.۴.۰", GREEN, 38, 14))
     b.append(text(1160, 178, "مودم من", 60, INK, 800))
     b.append(text(1160, 214, "Modem Glass", 22, INK3, 500, rtl=False))
     b.append(text_multi(1160, 262, [
         "مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N",
         "طراحی شیشه‌ای، چراغ‌های زنده، ورود خودکار به پنل",
     ], 17, INK2, 500, 30))
-    b.append(chip_row(1160, 330, ["Kotlin", "اندروید ۸+", "۲۴ قابلیت", "بدون تبلیغ"], ACC, 9, 34, 13))
+    b.append(chip_row(1160, 330, ["Kotlin", "اندروید ۸+", "۳۷ قابلیت", "بدون تبلیغ"], ACC, 9, 34, 13))
 
-    stats = [("۲۴", "قابلیت"), ("۱۴ مگابایت", "حجم APK"), ("۴٬۳۸۰", "رأس مدل سه‌بعدی")]
+    stats = [("۳۷", "قابلیت"), ("۱۴ مگابایت", "حجم APK"), ("۳٬۰۲۰", "رأس مدل سه‌بعدی")]
     x = 1160
     for i, (val, lab) in enumerate(stats):
         bx = x - 178
@@ -645,7 +658,7 @@ def scr_about():
         y = 646 + i * 26
         b.append(icon(370, y - 11, 14, "check", GREEN, 2.2))
         b.append(text(354, y, f, 10.5, INK2, 500))
-    b.append(text(256, 778, "نسخه ۱٫۰٫۰ — Modem Glass", 9.5, INK3, 500, "middle", rtl=False))
+    b.append(text(256, 778, "نسخه ۱.۴.۰ — DL2640", 9.5, INK3, 500, "middle", rtl=False))
     nav_bar(b, 4)
     save(os.path.join(PDOCS, "screen-about.svg"), doc(PH_W, PH_H, "".join(b)))
 
@@ -666,7 +679,7 @@ def features_grid():
     ]
     b = [aurora(w, h, ((0.8, 0.1, ACC, 0.28), (0.2, 0.9, ACC2, 0.24)))]
     b.append(text(w - 60, 62, "قابلیت‌ها", 30, INK, 800))
-    b.append(text(w - 60, 92, "۸ قابلیت اصلی از ۲۳ قابلیت برنامه", 15, INK2, 500))
+    b.append(text(w - 60, 92, "۸ قابلیت اصلی از ۳۷ قابلیت برنامه", 15, INK2, 500))
     tw, th = 250, 260
     right = w - 56
     xs = [right - tw - (tw + 18) * i for i in range(4)]
@@ -692,7 +705,7 @@ def architecture():
         ("رابط کاربری", "Screens · Widgets · Modem3DView · AuroraView", ACC),
         ("وضعیت مشترک", "Repo — StateFlow برای وضعیت، دستگاه‌ها و پیام‌ها", ACC2),
         ("دسترسی به مودم", "RouterApi · Html · NetScan · NetTools · SpeedTest", GREEN),
-        ("مودم و شبکهٔ محلی", "http://192.168.1.1 — DHCP، MAC Filter، خط ADSL", AMBER),
+        ("مودم و شبکهٔ محلی", "http://192.168.1.1 · DHCP · MAC Filter · ADSL · LAN", AMBER),
     ]
     y = 122
     for i, (title, sub, col) in enumerate(layers):
@@ -743,7 +756,7 @@ def main():
     hub_hero()
     divider()
     button(os.path.join(DOCS, "btn-universal.svg"), "دانلود آخرین نسخه",
-           "همهٔ گوشی‌ها", "۱۴ مگابایت", ACC, "download", "v1.1.0 · universal")
+           "همهٔ گوشی‌ها", "۱۴ مگابایت", ACC, "download", "v1.4.0 · universal")
     button(os.path.join(DOCS, "btn-arm64.svg"), "نسخهٔ ۶۴ بیتی",
            "اکثر گوشی‌های امروزی", "", ACC2, "download", "arm64-v8a")
     button(os.path.join(DOCS, "btn-arm32.svg"), "نسخهٔ ۳۲ بیتی",
@@ -754,20 +767,20 @@ def main():
            "نسخهٔ پایدار برای اندروید", "۷۵ مگابایت", GREEN, "download", "v2.0.1")
 
     project_card(os.path.join(DOCS, "card-modem-glass.svg"),
-                 "مودم من — Modem Glass",
-                 "Android · Kotlin · v1.1.0",
+                 "مودم من",
+                 "DL2640 · Android · Kotlin · v1.4.0",
                  ["نمای سه‌بعدی بزرگ با چرخش خودکار و چراغ زنده",
                   "رابط انگلیسی، اسکنر MAC با دوربین و بکاپ واقعی",
                   "ورود خودکار به پنل + اجرای اکشن‌های واقعی مودم"],
-                 ["Kotlin", "۲۴ قابلیت", "۱۴ مگابایت", "اندروید ۸+"],
+                 ["Kotlin", "۳۷ قابلیت", "۱۴ مگابایت", "اندروید ۸+"],
                  image(MODEM, 68, 60, 400, 260, 24))
     project_card(os.path.join(DOCS, "card-car-sim.svg"),
-                 "ماشین‌ساز ۳D",
+                 "ماشین‌ساز سه‌بعدی",
                  "Car Builder · Godot 4 · Android · v2.0.1",
                  ["بازی مونتاژ و شخصی‌سازی خودرو در محیط سه‌بعدی",
                   "ساخته‌شده با موتور Godot 4 و رابط فارسی",
-                  "آخرین نسخهٔ پایدار: ۲٫۰٫۱"],
-                 ["Godot 4", "۳D", "۷۵ مگابایت", "اندروید"],
+                  "آخرین نسخهٔ پایدار: ۲.۰.۱"],
+                 ["Godot 4", "3D", "۷۵ مگابایت", "اندروید"],
                  car_art(68, 60, 400, 260), GREEN)
 
     project_hero()

@@ -1,0 +1,3 @@
+c50a826e65489aacbf9fc574b55bd1510ca937d74e37a6473a590272276e62da  ADB-Clipboard-Sync.exe
+a2dba19c61cb952b162333908ded14e4efcf512d93d6cd243de8d6fb0ee6d426  ADB Clipboard Sync Installer.exe
+8657204618efd7678fc89f5efb385c87090eb62fa19cc968185f6c0ab132533d  ADB-Clipboard-Sync-Windows-x64.zip
