@@ -20,7 +20,6 @@ Unicode true
 Name "${APP_NAME} ${APP_VERSION}"
 OutFile "${SETUP_OUTPUT}"
 RequestExecutionLevel user
-SetShellVarContext current
 InstallDir "$LOCALAPPDATA\Programs\ADB Clipboard Sync"
 InstallDirRegKey HKCU "${REG_PATH}" "InstallDir"
 SetCompressor /SOLID lzma
@@ -46,6 +45,7 @@ VIAddVersionKey "LegalCopyright" "Ramin sangsefidi - https://github.com/raminsan
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install" SEC_MAIN
+  SetShellVarContext current
   ; Do not overwrite a running executable. The Rust window hides to tray on
   ; close, so this check also catches a hidden Slint window by its title.
   FindWindow $0 "" "ADB Clipboard Sync 3.0.0 — Rust + Slint"
@@ -98,6 +98,7 @@ install_files:
 SectionEnd
 
 Section "Uninstall"
+  SetShellVarContext current
   ; Remove only files owned by this installer. Do not recursively delete a
   ; user-selected directory or the separate settings/data directory.
   Delete "$INSTDIR\ADB-Clipboard-Sync.exe"
