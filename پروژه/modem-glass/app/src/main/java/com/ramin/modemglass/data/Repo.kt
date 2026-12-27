@@ -20,6 +20,10 @@ object Repo {
     val refreshing = MutableStateFlow(false)
     val lastRefresh = MutableStateFlow(0L)
     val message = MutableStateFlow("")
+    /** متن مرحلهٔ فعلی اسکن (برای انیمیشن مرحله‌به‌مرحله روی صفحهٔ دستگاه‌ها) */
+    val scanStep = MutableStateFlow("")
+    /** زمان سیستم که هر دستگاه برای آخرین بار واقعاً جواب داد */
+    val seenAt = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     private var enrichJob: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -112,6 +116,92 @@ object Repo {
         } finally {
             scanning.value = false
             scanProgress.value = 0f
+        }
+    }
+
+
+    /**
+     * اسکن «سخت‌گیرانه»: فقط دستگاهی که همین لحظه جواب می‌دهد.
+     *
+     *  • هیچ ردیفی از جدول ARP یا جدول اجارهٔ DHCP به‌عنوان «حاضر» پذیرفته نمی‌شود؛
+     *    آن دو فقط برای «نام» و «MAC» استفاده می‌شوند.
+     *  • هر دستگاهی که ICMP یا یکی از پورت‌های واقعی را جواب دهد، همان لحظه
+     *    به فهرست اضافه می‌شود (رادار یکی‌یکی روشن می‌شود).
+     *  • در پایان، فهرست به‌طور کامل جایگزین می‌شود؛ پس دستگاهی که در این اسکن
+     *    جواب نداده باشد از صفحه حذف می‌شود.
+     */
+    suspend fun liveScan(): Int = withContext(Dispatchers.IO) {
+        scanning.value = true
+        scanProgress.value = 0f
+        try {
+            val net = NetScan.currentNet(App.instance) ?: run {
+                message.value = "به وای‌فای وصل نیستی"
+                scanStep.value = ""
+                scanning.value = false
+                return@withContext 0
+            }
+            scanStep.value = "شبکهٔ محلی: ${net.base}.0/24"
+
+            // نام‌ها از پنل مودم خوانده می‌شوند — فقط برای نام، نه برای حضورداشتن
+            val panelNames = HashMap<String, Device>()
+            try {
+                if (RouterApi.status(false).reachable) {
+                    scanStep.value = "خواندن نام دستگاه‌ها از پنل مودم…"
+                    RouterApi.devices().forEach { panelNames[it.ip] = it }
+                }
+            } catch (_: Throwable) {
+            }
+
+            scanStep.value = "پینگ + تست پورت روی ۲۵۴ آدرس…"
+            val arp = NetScan.arpTable()
+            val found = LinkedHashMap<String, Device>()
+            val lock = Any()
+            val started = System.currentTimeMillis()
+            val seen = HashMap<String, Long>()
+
+            NetScan.sweepStrict(
+                net = net,
+                onProgress = { p -> scanProgress.value = p },
+                onFound = { ip ->
+                    val known = panelNames[ip]
+                    val mac = arp[ip] ?: known?.mac ?: ""
+                    val cachedName = NameResolver.cached(ip, mac)
+                    val d = Device(
+                        ip = ip,
+                        mac = mac,
+                        name = cachedName.ifEmpty { known?.name ?: "" },
+                        vendor = Oui.vendorFor(mac).ifEmpty { known?.vendor ?: "" },
+                        online = true,
+                        source = "live"
+                    )
+                    synchronized(lock) {
+                        found[ip] = d
+                        seen[ip] = System.currentTimeMillis()
+                        applyLive(found.values.toList())
+                        seenAt.value = HashMap(seen)
+                    }
+                }
+            )
+
+            scanStep.value = "حذف دستگاه‌هایی که جواب ندادند…"
+            applyLive(found.values.toList())
+            scanStep.value = ""
+            Prefs.lastScanAt = System.currentTimeMillis()
+            try {
+                DeviceStore.apply(App.instance, devices.value)
+            } catch (_: Throwable) {
+            }
+            enrichAllNames()
+            message.value = if (found.isEmpty()) "هیچ دستگاهی جواب نداد" else ""
+            scanning.value = false
+            scanProgress.value = 0f
+            found.size
+        } catch (t: Throwable) {
+            message.value = "اسکن نشد: " + (t.message ?: "")
+            scanStep.value = ""
+            scanning.value = false
+            scanProgress.value = 0f
+            0
         }
     }
 
