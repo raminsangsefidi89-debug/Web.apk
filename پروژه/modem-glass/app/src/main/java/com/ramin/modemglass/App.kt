@@ -34,7 +34,7 @@ class App : Application() {
         }
         // best effort: the user just opened the app, so a foreground start is allowed
         try {
-            if (Prefs.watchAlways) WatchService.start(this)
+            if (Prefs.watchAlways && !Prefs.watchOnlyForeground) WatchService.start(this)
         } catch (_: Throwable) {
         }
     }

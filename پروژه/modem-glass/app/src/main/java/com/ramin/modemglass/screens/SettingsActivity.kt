@@ -43,7 +43,6 @@ class SettingsActivity : GlassActivity() {
     private lateinit var wifiPassInput: EditText
     private lateinit var autoSwitch: SwitchView
     private lateinit var notifySwitch: SwitchView
-    private lateinit var darkSwitch: SwitchView
 
     private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) exportSettings(uri)
@@ -120,8 +119,6 @@ class SettingsActivity : GlassActivity() {
         content.addView(sectionHeader("Appearance & alerts"))
         content.addView(vspace(9))
         val look = glassCard(radiusDp = 24f, padDp = 15f, accent = Palette.ACCENT_2)
-        look.addView(toggleRow("Dark color shift on the panel", "Inverts the modem web UI to a dark theme", Prefs.darkPanel) { darkSwitch = it })
-        look.addView(vspace(10))
         look.addView(toggleRow("Device notifications", "Alerts when a new device joins the network", Prefs.notifications) { notifySwitch = it })
         look.addView(vspace(10))
         look.addView(toggleRow(
@@ -137,6 +134,19 @@ class SettingsActivity : GlassActivity() {
         look.addView(vspace(12))
         watchStatus = label("", 10.5f, Palette.INK3)
         look.addView(watchStatus)
+        look.addView(vspace(10))
+        look.addView(toggleRow(
+            "پایش فقط وقتی این صفحه باز است",
+            "سبک‌تر برای باتری: بدون سرویس پس‌زمینه؛ فقط تا وقتی صفحهٔ دستگاه‌ها باز است اسکن می‌شود",
+            Prefs.watchOnlyForeground
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.watchOnlyForeground = on
+                DeviceWatch.applyPreference(this)
+                refreshWatchStatus()
+                setStatus(if (on) "پایش فقط در صفحهٔ دستگاه‌ها" else "پایش پس‌زمینه آزاد شد")
+            }
+        })
         look.addView(vspace(10))
         look.addView(toggleRow(
             "Always watch in the background",
@@ -165,7 +175,6 @@ class SettingsActivity : GlassActivity() {
         })
         look.addView(vspace(12))
         look.addView(fullButton("Save preferences", R.drawable.ic_check) {
-            Prefs.darkPanel = darkSwitch.isOn()
             Prefs.notifications = notifySwitch.isOn()
             if (Prefs.notifications) DeviceWatch.schedule(this) else DeviceWatch.cancel(this)
             setStatus("Preferences saved.")

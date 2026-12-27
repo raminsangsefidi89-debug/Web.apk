@@ -75,6 +75,14 @@ object Prefs {
         get() = s().getBoolean("watch_always", true)
         set(v) = s().edit().putBoolean("watch_always", v).apply()
 
+    /**
+     * پیش‌فرض: پایش فقط تا وقتی صفحهٔ دستگاه‌ها باز است (سبک‌تر برای باتری).
+     * اگر خاموش شود، سرویس پس‌زمینه مثل قبل همیشه روشن می‌ماند.
+     */
+    var watchOnlyForeground: Boolean
+        get() = s().getBoolean("watch_only_foreground", true)
+        set(v) = s().edit().putBoolean("watch_only_foreground", v).apply()
+
     var notifications: Boolean
         get() = s().getBoolean("notifications", true)
         set(v) = s().edit().putBoolean("notifications", v).apply()

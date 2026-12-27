@@ -952,6 +952,19 @@ object Toolkit {
                 )
             )
         },
+        Tool("panel-audit", "پنل مودم", "ممیزی تنظیمات مودم", "خودِ پنل را می‌خواند و می‌گوید چه چیزی را خاموش/روشن کن") {
+            val r = PanelAudit.run()
+            var bad = 0
+            val rows = r.findings.map {
+                if (it.bad) bad++
+                it.label to (it.value + " — " + it.advice)
+            }
+            ToolResult(rows, note = r.note, ok = bad == 0, copy = r.findings.joinToString("\n") { "${it.label}: ${it.value}" })
+        },
+        Tool("panel-leases", "پنل مودم", "اجاره‌های DHCP پنل", "این‌که مودم چه چیزی را «مشتری» می‌داند") {
+            val (rows, note) = PanelAudit.leases()
+            ToolResult(rows, note = note + " · توجه: این جدول فقط نام می‌دهد، نه حضورداشتن", ok = rows.isNotEmpty())
+        },
         Tool("scan-now", "دستگاه", "اسکن شبکه", "فهرست تازه‌ی دستگاه‌های آنلاین") {
             Repo.deepScan()
             val list = Repo.devices.value

@@ -115,6 +115,37 @@ object RouterApi {
         result
     }
 
+    // ------------------------------------------------------- generic page probing
+    /**
+     * پنل این مودم صفحه‌هایش را با `var:menu` / `var:page` می‌دهد و اسم دقیق هر
+     * صفحه بین فرم‌ورها کمی فرق دارد. این تابع چند نام محتمل را امتحان می‌کند و
+     * اولین صفحه‌ای را برمی‌گرداند که یکی از کلیدواژه‌ها را داشته باشد.
+     */
+    data class PageHit(val menu: String, val page: String, val html: String)
+
+    suspend fun findPage(
+        keywords: List<String>,
+        candidates: List<Pair<String, String>>
+    ): PageHit? = withContext(Dispatchers.IO) {
+        for ((menu, page) in candidates) {
+            val path = "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html" +
+                "&var:menu=$menu&var:page=$page"
+            val res = try {
+                get(path)
+            } catch (_: Throwable) {
+                null
+            } ?: continue
+            if (res.first !in 200..399) continue
+            val html = res.second
+            if (html.length < 200) continue
+            if (looksLoggedOut(html)) continue
+            if (keywords.any { html.contains(it, ignoreCase = true) }) {
+                return@withContext PageHit(menu, page, html)
+            }
+        }
+        null
+    }
+
     suspend fun post(path: String, body: RequestBody, extraHeaders: Map<String, String> = emptyMap()): Pair<Int, String>? =
         withContext(Dispatchers.IO) {
             val url = if (path.startsWith("http")) path else baseUrl + path
