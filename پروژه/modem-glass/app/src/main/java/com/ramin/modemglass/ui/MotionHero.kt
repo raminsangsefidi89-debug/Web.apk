@@ -1,115 +1,173 @@
 package com.ramin.modemglass.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.SurfaceTexture
-import android.media.MediaPlayer
-import android.view.TextureView
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import kotlin.math.max
+import android.widget.ImageView
 
 /**
- * The pre-rendered motion graphic of the same modem model, played as a seamless loop.
+ * حلقه‌ی موشن‌گرافیک مودم، **بدون هیچ پس‌زمینه‌ای**.
  *
- * This is the guaranteed-smooth path: it costs one video decoder instead of a full
- * software 3D pipeline, so it keeps 30 fps even on phones where the live view drops
- * frames. Assets come from `assets/modem_motion.webm` (VP9, 960×600, 8 s loop).
+ * کلیپ ‎modem_motion.webm‎ با کانال آلفا (VP9 + yuva420p) رندر شده است، پس مودم و
+ * نام مدل روی گرادیان شیشه‌ای خودِ اپ می‌نشینند و هیچ کادر سیاه یا مستطیلی دیده
+ * نمی‌شود. برای پخش آلفا از WebView استفاده می‌شود (Chromium آلفای VP9 را
+ * ترکیب می‌کند) و اگر مرورگر داخلی نتوانست، تصویر ثابت شفاف همان کلیپ می‌آید.
  */
 class MotionHero(context: Context) : FrameLayout(context) {
 
-    private val texture = TextureView(context)
-    private var player: MediaPlayer? = null
-    private var released = false
-    private var ready = false
+    private val web = WebView(context)
+    private val still = ImageView(context)
+    private val handler = Handler(Looper.getMainLooper())
+    private var started = false
+    private var playing = false
+    private var failed = false
 
-    /** Called when the clip cannot be played, so the host can fall back to live 3D. */
+    /** Called when the clip cannot be played, so the host can show something else. */
     var onFail: (() -> Unit)? = null
 
     init {
-        // a still frame of the same clip behind the surface: no black flash while it decodes
-        try {
-            context.assets.open("modem_poster.jpg").use { input ->
-                val bmp = android.graphics.BitmapFactory.decodeStream(input)
-                if (bmp != null) {
-                    background = android.graphics.drawable.BitmapDrawable(resources, bmp).apply {
-                        setFilterBitmap(true)
-                    }
-                }
-            }
-        } catch (_: Throwable) {
-            setBackgroundColor(0x00000000)
-        }
-        addView(
-            texture,
-            LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        )
-        texture.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-            override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) = start()
-            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {}
-            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                stop()
-                return true
-            }
+        setBackgroundColor(Color.TRANSPARENT)
+        clipToOutline = true
 
-            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
-        }
+        still.setImageBitmap(poster())
+        still.scaleType = ImageView.ScaleType.CENTER_CROP
+        still.visibility = View.GONE
+        addView(still, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
+        web.isClickable = false
+        web.isFocusable = false
+        addView(web, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
+    private fun poster(): android.graphics.Bitmap? = try {
+        context.assets.open("modem_poster.png").use { BitmapFactory.decodeStream(it) }
+    } catch (_: Throwable) {
+        null
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
     private fun start() {
-        if (released || player != null) return
-        try {
-            val afd = context.assets.openFd("modem_motion.webm")
-            player = MediaPlayer().apply {
-                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                afd.close()
-                setSurface(android.view.Surface(texture.surfaceTexture))
-                isLooping = true
-                setVolume(0f, 0f)
-                setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT)
-                setOnPreparedListener {
-                    ready = true
-                    it.start()
-                }
-                setOnErrorListener { _, _, _ ->
-                    onFail?.invoke()
-                    true
-                }
-                prepareAsync()
+        if (started || failed) return
+        started = true
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = true
+            allowContentAccess = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                handler.postDelayed({ probe(0) }, 700)
             }
+        }
+        val html = """
+            <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>
+              html,body{margin:0;padding:0;background:transparent;overflow:hidden;height:100%;width:100%}
+              video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:transparent;
+                    outline:none;border:0;mix-blend-mode:normal}
+            </style></head><body>
+            <video id="v" src="modem_motion.webm" autoplay muted loop playsinline preload="auto"></video>
+            <script>
+              var v=document.getElementById('v');
+              v.muted=true;
+              function go(){ var p=v.play(); if(p&&p.catch){p.catch(function(){});} }
+              v.addEventListener('canplay',go); v.addEventListener('loadeddata',go); go();
+            </script></body></html>
+        """.trimIndent()
+        try {
+            web.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "utf-8", null)
         } catch (_: Throwable) {
-            onFail?.invoke()
+            fail()
         }
     }
 
-    private fun stop() {
+    /** Is the decoder actually painting? If not after a few tries, fall back. */
+    private fun probe(attempt: Int) {
+        if (playing || failed) return
         try {
-            player?.pause()
+            web.evaluateJavascript(
+                "(function(){var v=document.getElementById('v');" +
+                    "if(!v) return 'none';" +
+                    "return v.readyState+'|'+v.videoWidth+'|'+(v.paused?1:0)+'|'+v.currentTime;})()"
+            ) { raw ->
+                if (playing || failed) return@evaluateJavascript
+                val clean = raw?.replace("\"", "") ?: ""
+                val parts = clean.split("|")
+                val ready = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                val width = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                val time = parts.getOrNull(3)?.toDoubleOrNull() ?: 0.0
+                if (ready >= 2 && width > 0 && (time > 0.0 || parts.getOrNull(2) == "0")) {
+                    playing = true
+                    web.visibility = View.VISIBLE
+                    still.visibility = View.GONE
+                } else if (attempt >= 8) {
+                    fail()
+                } else {
+                    handler.postDelayed({ probe(attempt + 1) }, 500)
+                }
+            }
+        } catch (_: Throwable) {
+            fail()
+        }
+    }
+
+    private fun fail() {
+        if (failed) return
+        failed = true
+        try {
+            web.visibility = View.GONE
         } catch (_: Throwable) {
         }
+        still.visibility = if (still.drawable != null) View.VISIBLE else View.GONE
+        onFail?.invoke()
     }
 
     fun resume() {
-        if (released) return
+        if (failed || !started) {
+            start()
+            return
+        }
         try {
-            if (player == null) start() else if (ready) player?.start()
+            web.evaluateJavascript(
+                "(function(){var v=document.getElementById('v');if(v){v.play();}})()", null
+            )
         } catch (_: Throwable) {
         }
     }
 
     fun pause() {
         try {
-            player?.pause()
+            web.evaluateJavascript(
+                "(function(){var v=document.getElementById('v');if(v){v.pause();}})()", null
+            )
         } catch (_: Throwable) {
         }
     }
 
     fun release() {
-        released = true
+        handler.removeCallbacksAndMessages(null)
         try {
-            player?.release()
+            web.loadUrl("about:blank")
+            web.destroy()
         } catch (_: Throwable) {
         }
-        player = null
     }
 
     override fun onAttachedToWindow() {
@@ -122,18 +180,10 @@ class MotionHero(context: Context) : FrameLayout(context) {
         super.onDetachedFromWindow()
     }
 
-    /**
-     * Centre-crops the clip inside the card without stretching it.
-     * Called from the host after layout so the scale always matches the card.
-     */
+    /** Kept for the host: the clip is rendered at 960×600 and simply fits the card. */
     fun fitTo(widthPx: Int, heightPx: Int) {
         if (widthPx <= 0 || heightPx <= 0) return
-        val scale = max(widthPx / VIDEO_W.toFloat(), heightPx / VIDEO_H.toFloat())
-        texture.layoutParams = LayoutParams(
-            (VIDEO_W * scale).toInt().coerceAtLeast(1),
-            (VIDEO_H * scale).toInt().coerceAtLeast(1)
-        ).apply { gravity = android.view.Gravity.CENTER }
-        texture.requestLayout()
+        requestLayout()
     }
 
     companion object {

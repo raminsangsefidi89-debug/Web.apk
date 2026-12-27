@@ -382,6 +382,66 @@ object RouterApi {
         return false
     }
 
+
+    // --------------------------------------------------------- router backup
+
+    /**
+     * گرفتن فایل بکاپ مستقیم از پنل.
+     *
+     * روی فریم‌ور DSL-2640U دکمهٔ «Backup» یک POST به ‎/cgi-bin/webproc‎ می‌فرستد و
+     * پاسخ با ‎Content-Disposition: attachment‎ برمی‌گردد. همان درخواست‌ها اینجا
+     * امتحان می‌شوند و هر پاسخی که «صفحهٔ HTML» نباشد به‌عنوان فایل بکاپ ذخیره
+     * می‌شود. اگر مدل/فریم‌ور جواب ندهد، مسیر WebView (دانلود از خود صفحه) کار را
+     * انجام می‌دهد.
+     */
+    suspend fun backupConfig(context: android.content.Context): BackupEntry? = withContext(Dispatchers.IO) {
+        configure(Prefs.routerUrl)
+        try {
+            login()
+        } catch (_: Throwable) {
+        }
+        val candidates = listOf(
+            listOf("getpage" to "html/index.html", "errorpage" to "html/main.html", "var:menu" to "maintenance", "var:page" to "backup", "obj-action" to "backup"),
+            listOf("getpage" to "html/index.html", "errorpage" to "html/main.html", "var:menu" to "tools", "var:page" to "backup", "obj-action" to "backup"),
+            listOf("getpage" to "html/index.html", "errorpage" to "html/main.html", "var:menu" to "system", "var:page" to "config", "obj-action" to "backup"),
+            listOf("getpage" to "html/backup.html", "errorpage" to "html/main.html", "var:menu" to "maintenance", "var:page" to "backup"),
+            listOf("var:menu" to "maintenance", "var:page" to "backup", "obj-action" to "backup"),
+        )
+        for (fields in candidates) {
+            val body = FormBody.Builder().apply { fields.forEach { (k, v) -> add(k, v) } }.build()
+            val url = baseUrl + "/cgi-bin/webproc"
+            val request = Request.Builder()
+                .url(url)
+                .post(body)
+                .header("User-Agent", UA)
+                .header("Referer", baseUrl + "/cgi-bin/webproc")
+                .header("Origin", baseUrl)
+                .header("Accept", "*/*")
+                .build()
+            try {
+                client.newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use
+                    val type = resp.header("Content-Type") ?: ""
+                    val disp = resp.header("Content-Disposition")
+                    val looksFile = disp?.contains("attachment", true) == true ||
+                        !type.contains("html", true)
+                    if (!looksFile) return@use
+                    val bytes = resp.body?.bytes() ?: return@use
+                    if (bytes.size < 64 || bytes.size > Backup_MAX) return@use
+                    val name = PanelDownload.nameFrom(disp) ?: "config.xml"
+                    val entry = Backups.saveStream(
+                        context, name, "router", bytes.inputStream()
+                    )
+                    if (entry != null) return@withContext entry
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        null
+    }
+
+    private const val Backup_MAX = 25 * 1024 * 1024
+
     private const val UA =
         "Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
 }

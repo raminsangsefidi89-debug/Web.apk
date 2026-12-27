@@ -3,6 +3,8 @@ package com.ramin.modemglass.screens
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Outline
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Handler
@@ -10,6 +12,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.webkit.HttpAuthHandler
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -22,15 +25,18 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.ramin.modemglass.R
+import com.ramin.modemglass.data.Backups
+import com.ramin.modemglass.data.Gateway
+import com.ramin.modemglass.data.PanelDownload
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.RouterApi
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.ProgressLineView
 import com.ramin.modemglass.ui.Screen
-import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.SwitchView
 import com.ramin.modemglass.ui.column
+import com.ramin.modemglass.ui.dot
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
@@ -41,16 +47,27 @@ import com.ramin.modemglass.ui.label
 import com.ramin.modemglass.ui.pageHeader
 import com.ramin.modemglass.ui.progressLine
 import com.ramin.modemglass.ui.row
+import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.sectionHeader
 import com.ramin.modemglass.ui.textInput
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
 
-/** The modem web panel inside the glass frame, with auto-login and a dark color-shift. */
+/**
+ * پنل وب مودم، داخل قاب شیشه‌ای.
+ *
+ *  • آدرس پنل از gateway واقعیِ شبکه خوانده می‌شود (نه ۱۹۲٫۱۶۸٫۱٫۱ِ ثابت) و همان
+ *    لحظه با انیمیشن نشان داده می‌شود: هر مرحله از تشخیص روی نوار دیده می‌شود.
+ *  • گوشه‌های خودِ سایت گرد می‌شوند (clipToOutline روی خود WebView).
+ *  • هر فایلی که از این صفحه دانلود شود، همان لحظه به‌عنوان فایل بکاپ ذخیره می‌شود.
+ *  • شیفت رنگ تیره کاملاً حذف شده است؛ پنل با رنگ واقعی خودش نمایش داده می‌شود.
+ */
 class RouterScreen(context: Context) : Screen(context) {
 
     private lateinit var web: WebView
     private lateinit var urlLabel: TextView
+    private lateinit var gatewayLabel: TextView
+    private lateinit var gatewayDot: View
     private lateinit var bar: ProgressLineView
     private var injectedCount = 0
     private val retryHandler = Handler(Looper.getMainLooper())
@@ -59,6 +76,7 @@ class RouterScreen(context: Context) : Screen(context) {
     private var targetUrl = ""
     private lateinit var stopBtn: View
     private var stopRequested = false
+    private var detecting = false
 
     init {
         build()
@@ -71,13 +89,13 @@ class RouterScreen(context: Context) : Screen(context) {
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Prefs.routerUrl)))
             } catch (_: Throwable) {
-                toast("No browser available")
+                toast("مرورگری پیدا نشد")
             }
         }
         val reloadBtn = iconCircle(R.drawable.ic_refresh, 38f, Palette.INK, Palette.ACCENT)
         reloadBtn.setOnClickOnce {
             stopRequested = false
-            load(Prefs.routerUrl)
+            detectThenLoad(force = true)
         }
         stopBtn = iconCircle(R.drawable.ic_close, 38f, Palette.INK, Palette.AMBER)
         stopBtn.alpha = 0f
@@ -91,9 +109,25 @@ class RouterScreen(context: Context) : Screen(context) {
         actions.addView(hspace(8))
         actions.addView(stopBtn)
 
-        content.addView(pageHeader("Modem panel", Prefs.routerUrl, action = actions))
-        content.addView(vspace(8))
-        urlLabel = label("Loading the panel…", 10.5f, Palette.INK2)
+        content.addView(pageHeader("پنل مودم", "تشخیص خودکار دروازهٔ شبکه", action = actions))
+        content.addView(vspace(10))
+
+        // ---- نوار تشخیص gateway، همان چیزی که با انیمیشن نشان داده می‌شود
+        val strip = glassCard(radiusDp = 20f, padDp = 13f, accent = Palette.GREEN, vertical = false)
+        strip.gravity = Gravity.CENTER_VERTICAL
+        gatewayDot = dot(Palette.AMBER, 9f)
+        strip.addView(gatewayDot)
+        strip.addView(hspace(10))
+        strip.addView(column {
+            gatewayLabel = label("در حال تشخیص دروازهٔ شبکه…", 11.5f, Palette.INK, medium = true)
+            addView(gatewayLabel)
+            addView(vspace(3))
+            addView(label("مسیر پیش‌فرض اندروید → DHCP → جدول مسیرها → تست پورت", 9.5f, Palette.INK2))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        content.addView(strip)
+        content.addView(vspace(10))
+
+        urlLabel = label("", 10.5f, Palette.INK2)
         content.addView(urlLabel)
         content.addView(vspace(8))
 
@@ -105,10 +139,23 @@ class RouterScreen(context: Context) : Screen(context) {
         val shell = FrameLayout(context)
         shell.background = GlassDrawable(context, 24f, Palette.ACCENT)
         shell.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, context.dp(560f))
-        shell.setPadding(context.dp(6f), context.dp(6f), context.dp(6f), context.dp(6f))
+        shell.setPadding(context.dp(4f), context.dp(4f), context.dp(4f), context.dp(4f))
+        // گوشه‌های گردِ خودِ سایت: خود ویو بریده می‌شود، نه فقط قابِ دور آن
+        shell.clipToOutline = true
+        shell.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, context.dpf(22f))
+            }
+        }
 
         web = WebView(context)
-        web.setBackgroundColor(0xFF0B1018.toInt())
+        web.setBackgroundColor(Color.WHITE)
+        web.clipToOutline = true
+        web.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, context.dpf(20f))
+            }
+        }
         web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -127,19 +174,16 @@ class RouterScreen(context: Context) : Screen(context) {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 bar.setProgress(1f)
-                urlLabel.text = url ?: Prefs.routerUrl
+                urlLabel.text = url ?: targetUrl
                 if (view == null) return
-                // the panel is slow: keep trying until something real is on screen
-                // loaded = the site's own HTML is there, not just "onPageFinished"
                 view.evaluateJavascript(
                     "(function(){var d=document, h=d.documentElement?d.documentElement.outerHTML:'';" +
                         "return (d.body?(d.body.innerHTML||'').length:0)+'|'+h.length})()"
                 ) { value ->
                     val raw = value?.replace("\"", "") ?: ""
-                    val bodyLength = raw.substringBefore("|").toIntOrNull() ?: 0
                     val htmlLength = raw.substringAfter("|").toIntOrNull() ?: 0
                     if (htmlLength < 400 && !pageReady) {
-                        scheduleRetry("Waiting for the panel's HTML")
+                        scheduleRetry("منتظر HTML پنل…")
                     } else {
                         markLoaded(url)
                     }
@@ -148,7 +192,6 @@ class RouterScreen(context: Context) : Screen(context) {
                     injectedCount++
                     injectLogin(view)
                 }
-                applyTheme(view)
             }
 
             override fun onReceivedError(
@@ -158,7 +201,7 @@ class RouterScreen(context: Context) : Screen(context) {
             ) {
                 super.onReceivedError(view, request, error)
                 if (request?.isForMainFrame == true && !pageReady) {
-                    scheduleRetry("The modem did not answer")
+                    scheduleRetry("مودم جواب نداد")
                 }
             }
 
@@ -180,36 +223,35 @@ class RouterScreen(context: Context) : Screen(context) {
                 bar.setProgress(newProgress / 100f)
             }
         }
+        // هر دانلودی از پنل = فایل بکاپ
+        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            urlLabel.text = "فایلی از پنل در حال ذخیره به‌عنوان بکاپ…"
+            launchJob {
+                val name = PanelDownload.nameFrom(contentDisposition)
+                val entry = PanelDownload.capture(context, url, userAgent, mimeType, name)
+                if (entry != null) {
+                    urlLabel.text = "بکاپ ذخیره شد: ${entry.name} (${entry.prettySize})"
+                    toast("در بخش بکاپ ذخیره شد: ${entry.name}")
+                } else {
+                    urlLabel.text = "دانلود پنل ذخیره نشد — دوباره تلاش کن"
+                }
+            }
+        }
         shell.addView(web, FrameLayout.LayoutParams(-1, -1))
         content.addView(shell)
+        content.addView(vspace(8))
+        content.addView(label(
+            "هر فایلی که از این صفحه دانلود شود، خودکار در بخش «بکاپ» ذخیره می‌شود.",
+            10f, Palette.INK3
+        ))
         content.addView(vspace(14))
 
-        // ---- appearance + login
-        content.addView(sectionHeader("Panel appearance"))
-        content.addView(vspace(9))
-        val look = glassCard(24f, 14f, Palette.ACCENT_2)
-        val darkRow = row { }
-        darkRow.addView(column {
-            addView(label("Dark color shift", 13f, Palette.INK).apply { typeBold() })
-            addView(vspace(3))
-            addView(label("Inverts the panel's colors and hue so it becomes a full dark theme.", 10.5f, Palette.INK2))
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val darkSwitch = SwitchView(context, Prefs.darkPanel)
-        darkSwitch.setOnToggle { on ->
-            Prefs.darkPanel = on
-            applyTheme(web)
-        }
-        darkRow.addView(darkSwitch)
-        look.addView(darkRow)
-        content.addView(look)
-        content.addView(vspace(14))
-
-        content.addView(sectionHeader("Auto-login credentials"))
+        content.addView(sectionHeader("ورود خودکار"))
         content.addView(vspace(9))
         val creds = glassCard(24f, 14f, Palette.AMBER)
-        val urlInput = textInput("Modem address", Prefs.routerUrl)
-        val userInput = textInput("Username", Prefs.username)
-        val passInput = textInput("Password", Prefs.password, password = true)
+        val urlInput = textInput("آدرس پنل (خالی = تشخیص خودکار)", Prefs.routerUrlOverride.ifEmpty { "" })
+        val userInput = textInput("نام کاربری", Prefs.username)
+        val passInput = textInput("رمز عبور", Prefs.password, password = true)
         creds.addView(urlInput)
         creds.addView(vspace(8))
         creds.addView(userInput)
@@ -217,19 +259,19 @@ class RouterScreen(context: Context) : Screen(context) {
         creds.addView(passInput)
         creds.addView(vspace(10))
         val autoRow = row { }
-        autoRow.addView(label("Sign in automatically", 13f, Palette.INK, medium = true))
+        autoRow.addView(label("ورود خودکار", 13f, Palette.INK, medium = true))
         autoRow.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
         val sw = SwitchView(context, Prefs.autoLogin)
         autoRow.addView(sw)
         creds.addView(autoRow)
         creds.addView(vspace(6))
         creds.addView(label(
-            "Factory default is admin / admin. If you changed it, type the real password here. " +
-                "It is stored encrypted in the Android Keystore and survives app updates.",
+            "کارخانه‌ای admin / admin است. اگر عوض کرده‌ای، رمز واقعی را همین‌جا بگذار. " +
+                "رمز با کلید سخت‌افزاری Android Keystore رمزنگاری می‌شود.",
             10.5f, Palette.INK3
         ))
         creds.addView(vspace(10))
-        creds.addView(fullButton("Save and reload the panel", R.drawable.ic_lock) {
+        creds.addView(fullButton("ذخیره و بارگذاری دوبارهٔ پنل", R.drawable.ic_lock) {
             Prefs.routerUrl = urlInput.text.toString()
             Prefs.username = userInput.text.toString().ifEmpty { "admin" }
             Prefs.password = passInput.text.toString().ifEmpty { "admin" }
@@ -237,70 +279,87 @@ class RouterScreen(context: Context) : Screen(context) {
             RouterApi.configure(Prefs.routerUrl)
             urlLabel.text = Prefs.routerUrl
             injectedCount = 0
-            toast("Saved — reloading the panel")
-            load(Prefs.routerUrl)
+            toast("ذخیره شد — پنل دوباره بارگذاری می‌شود")
+            detectThenLoad(force = true)
         })
         content.addView(creds)
         content.addView(vspace(14))
 
-        content.addView(sectionHeader("Panel shortcuts"))
+        content.addView(sectionHeader("میان‌بُرهای پنل"))
         content.addView(vspace(9))
         val shortcuts = glassCard(24f, 14f, Palette.ACCENT)
         val pages = listOf(
-            "Status page" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=devstatus",
-            "DHCP clients" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=stats&var:page=dhcpclients",
-            "Wireless settings" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=setup&var:page=wlan_config",
-            "DSL line" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=adslstatus"
+            "وضعیت دستگاه" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=devstatus",
+            "کلاینت‌های DHCP" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=stats&var:page=dhcpclients",
+            "تنظیمات بی‌سیم" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=setup&var:page=wlan_config",
+            "خط DSL" to "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html&var:menu=status&var:page=adslstatus"
         )
         for ((title, path) in pages) {
             val r = row { }
             r.setPadding(0, context.dp(7f), 0, context.dp(7f))
             r.addView(label(title, 12.5f, Palette.INK, medium = true))
             r.addView(View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
-            val go = label("Open", 11.5f, Palette.ACCENT, medium = true, gravity = Gravity.END or Gravity.CENTER_VERTICAL)
+            val go = label("باز کن", 11.5f, Palette.ACCENT, medium = true, gravity = Gravity.END or Gravity.CENTER_VERTICAL)
             go.setPadding(context.dp(8f), 0, 0, 0)
             go.setOnClickOnce {
                 injectedCount = 0
-                load(Prefs.routerUrl + path)
+                load(targetUrl.ifEmpty { Prefs.routerUrl } + path)
             }
             r.addView(go)
             shortcuts.addView(r)
             shortcuts.addView(hairline())
         }
         content.addView(shortcuts)
+        content.addView(vspace(14))
+        content.addView(label(
+            "این مدل (D-Link DSL-2640U) پنلش را با فرم ‎/cgi-bin/webproc‎ و کوکی ‎sessionid‎ سرو می‌کند؛ " +
+                "همان درخواستی که خود مرورگر می‌فرستد. فایل بکاپ هم دقیقاً همان چیزی است که دکمهٔ Backup پنل می‌دهد.",
+            10f, Palette.INK3
+        ))
     }
 
-    /** افکت معکوس‌سازی رنگ روی صفحه‌ی پنل */
-    private fun applyTheme(view: WebView) {
-        val css = """
-            (function(){
-              var id='mg-dark';
-              var old=document.getElementById(id);
-              if(old){ old.remove(); }
-              if(!${Prefs.darkPanel}){ return; }
-              var s=document.createElement('style');
-              s.id=id;
-              s.innerHTML='html{filter:invert(1) hue-rotate(180deg)!important;background:#0b0f16!important}'+
-                'body{background:#0b0f16!important;color:#e8eef7!important}'+
-                'img,video,canvas,svg,iframe,picture,embed,object{filter:invert(1) hue-rotate(180deg)!important}'+
-                'input,select,textarea,button{color-scheme:dark}'+
-                '::-webkit-scrollbar{width:0}';
-              (document.head||document.documentElement).appendChild(s);
-            })();
-        """.trimIndent()
-        try {
-            view.evaluateJavascript(css, null)
-        } catch (_: Throwable) {
+    /** تشخیص دروازهٔ واقعی با نمایش مرحله‌به‌مرحله، بعد باز کردن سایت. */
+    private fun detectThenLoad(force: Boolean) {
+        if (detecting) return
+        detecting = true
+        pageReady = false
+        gatewayDot.setBackgroundColor(Palette.AMBER)
+        animateStep(0)
+        launchJob {
+            val info = Gateway.detect(context, force = true)
+            applyGateway(info)
+            detecting = false
+            if (!force) load(info.url)
+            else load(Prefs.routerUrl)
         }
     }
 
-    override fun onShow() {
-        // loaded once is enough: never keep refreshing behind the user's back
-        if (pageReady) return
-        if (web.url.isNullOrEmpty()) load(Prefs.routerUrl)
+    private fun animateStep(index: Int) {
+        val steps = Gateway.steps.value
+        if (steps.isEmpty() || index >= steps.size) return
+        val text = steps[index]
+        gatewayLabel.animate().cancel()
+        gatewayLabel.alpha = 0.15f
+        gatewayLabel.text = text
+        gatewayLabel.animate().alpha(1f).setDuration(220).start()
+        retryHandler.postDelayed({ animateStep(index + 1) }, 420)
     }
 
-    /** Starts a fresh load and resets the retry counter. */
+    private fun applyGateway(info: Gateway.Info) {
+        gatewayLabel.text = if (info.reachable)
+            "دروازهٔ شبکه: ${info.ip} · ${info.source}"
+        else
+            "دروازهٔ شبکه: ${info.ip} — به پورت‌های ۸۰/۴۴۳ جواب نداد"
+        gatewayLabel.setTextColor(if (info.reachable) Palette.GREEN else Palette.AMBER)
+        gatewayDot.setBackgroundColor(if (info.reachable) Palette.GREEN else Palette.AMBER)
+        urlLabel.text = info.url
+    }
+
+    override fun onShow() {
+        if (pageReady || detecting) return
+        if (web.url.isNullOrEmpty()) detectThenLoad(force = false) else pageReady = true
+    }
+
     private fun load(url: String) {
         targetUrl = url
         retries = 0
@@ -308,7 +367,7 @@ class RouterScreen(context: Context) : Screen(context) {
         injectedCount = 0
         retryHandler.removeCallbacksAndMessages(null)
         stopRequested = false
-        urlLabel.text = "Loading the panel…"
+        urlLabel.text = url
         setBusy(true)
         try {
             web.loadUrl(url)
@@ -316,19 +375,15 @@ class RouterScreen(context: Context) : Screen(context) {
         }
     }
 
-    /**
-     * Up to 20 quiet retries, 1.2 s apart, while the panel wakes up. Everything runs
-     * on the WebView's own threads, so the app stays usable the whole time.
-     */
     private fun scheduleRetry(reason: String) {
         if (retries >= 20 || pageReady) {
             if (retries >= 20 && !pageReady) {
-                urlLabel.text = "No page after 20 tries — tap reload, or check the modem's address"
+                urlLabel.text = "بعد از ۲۰ تلاش صفحه‌ای نیامد — دکمهٔ تازه‌سازی را بزن یا آدرس را بررسی کن"
             }
             return
         }
         retries++
-        urlLabel.text = "$reason · retry $retries of 20…"
+        urlLabel.text = "$reason · تلاش $retries از ۲۰…"
         setBusy(true)
         retryHandler.removeCallbacksAndMessages(null)
         retryHandler.postDelayed({
@@ -341,17 +396,15 @@ class RouterScreen(context: Context) : Screen(context) {
         }, 1200L)
     }
 
-    /** The panel's HTML is on screen: stop every timer, no more refreshing. */
     private fun markLoaded(url: String?) {
         pageReady = true
         retries = 0
         retryHandler.removeCallbacksAndMessages(null)
         bar.setProgress(1f)
-        urlLabel.text = url ?: Prefs.routerUrl
+        urlLabel.text = url ?: targetUrl
         setBusy(false)
     }
 
-    /** Manual stop: cancels the pending retries and the current load. */
     private fun stopRefreshing() {
         stopRequested = true
         pageReady = true
@@ -361,9 +414,9 @@ class RouterScreen(context: Context) : Screen(context) {
             bar.setProgress(1f)
         } catch (_: Throwable) {
         }
-        urlLabel.text = "Refresh stopped — the page stays as it is"
+        urlLabel.text = "تازه‌سازی متوقف شد — صفحه همان‌طور می‌ماند"
         setBusy(false)
-        toast("Auto refresh stopped")
+        toast("تازه‌سازی خودکار متوقف شد")
     }
 
     private fun setBusy(busy: Boolean) {
@@ -381,7 +434,6 @@ class RouterScreen(context: Context) : Screen(context) {
         }
     }
 
-    /** Fills and submits the modem login form inside the WebView. */
     private fun injectLogin(view: WebView) {
         val user = esc(Prefs.username)
         val pass = esc(Prefs.password)

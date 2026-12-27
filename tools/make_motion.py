@@ -29,11 +29,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "پروژه/modem-glass/app/src/main/assets")
 OUT_WEBM = os.path.join(ASSETS, "modem_motion.webm")
 OUT_POSTER = os.path.join(ASSETS, "modem_poster.jpg")
+OUT_POSTER_PNG = os.path.join(ASSETS, "modem_poster.png")
 
 W, H = 960, 600
 SS = 2
-FPS = 30
-FRAMES = 240          # 8 s loop
+FPS = int(os.environ.get("MM_FPS", "24"))
+FRAMES = int(os.environ.get("MM_FRAMES", "240"))    # 10 s loop at 24 fps
+# no background at all: the clip is rendered with a real alpha channel so the app can
+# lay it over its own glass gradient
+TRANSPARENT = os.environ.get("MM_TRANSPARENT", "1") == "1"
+TITLE_BIG = "DSL-2640U"
+TITLE_SMALL = os.environ.get("MM_TITLE_SMALL", "D-Link")
+FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 BG_TOP = np.array([15, 19, 26], dtype=np.float64)
 BG_BOT = np.array([3, 4, 6], dtype=np.float64)
@@ -184,16 +191,18 @@ def project(P, cam, Wp, Hp, fov_deg):
     return Wp * 0.5 + f * (d @ right) / zc, Hp * 0.5 - f * (d @ upv) / zc, zc
 
 
-TARGET = np.array([0.0, 0.30, 0.0])
+TARGET = np.array([0.0, 0.265, 0.0])
 FOV = 30.0
 
 
 def camera_path(t):
     """One slow sway + a small dolly, all from harmonics so frame 0 == frame N."""
     th = 2 * np.pi * t
-    yaw = -0.45 + th
-    pitch = 0.205 + 0.062 * np.sin(2 * th + 0.5)
-    dist = 2.62 + 0.18 * np.cos(th)
+    # one slow sway per loop: the front of the modem never leaves the camera, and
+    # because it is a harmonic of t frame 0 and the last frame still match exactly
+    yaw = -0.35 + 1.02 * np.sin(th)
+    pitch = 0.200 + 0.050 * np.sin(th + 1.1) + 0.016 * np.sin(2 * th)
+    dist = 2.26 + 0.09 * np.cos(th)
     if os.environ.get("MM_YAW"):
         yaw = float(os.environ["MM_YAW"])
     if os.environ.get("MM_PITCH"):
@@ -207,6 +216,26 @@ def camera_path(t):
     if os.environ.get("MM_POS"):
         pos = np.array([float(v) for v in os.environ["MM_POS"].split(",")])
     return look_at(pos, target), dist
+
+
+def title_layer(Wp, Hp, t):
+    """The model name, drawn big and *behind* the modem (occluded by the mesh).
+
+    It parallaxes a little against the camera so it reads as depth, not as a caption.
+    """
+    try:
+        from PIL import ImageDraw, ImageFont
+        big = ImageFont.truetype(FONT_BOLD, int(Hp * 0.185))
+        small = ImageFont.truetype(FONT_BOLD, int(Hp * 0.055))
+    except Exception:
+        return None
+    layer = Image.new("L", (Wp, Hp), 0)
+    d = ImageDraw.Draw(layer)
+    shift = -0.055 * Wp * np.sin(2 * np.pi * t)
+    d.text((Wp * 0.5 + shift, Hp * 0.545), TITLE_BIG, font=big, fill=255, anchor="mm")
+    d.text((Wp * 0.5 + shift * 1.9, Hp * 0.315), TITLE_SMALL, font=small, fill=190, anchor="mm")
+    layer = layer.filter(ImageFilter.GaussianBlur(1.2))
+    return np.asarray(layer, dtype=np.float64) / 255.0
 
 
 def render(P, N, UV, F, M, surfaces, leds, t, Wout=W, Hout=H, ss=SS):
@@ -225,8 +254,11 @@ def render(P, N, UV, F, M, surfaces, leds, t, Wout=W, Hout=H, ss=SS):
     # the bezel / indicator plane is pushed a hair proud of the front lip so the
     # printing stays visible; from behind that sliver would peek around the body,
     # so hide the two decal surfaces whenever the front faces away
+    # fwd points from the camera into the scene: fwd[2] < 0 means the camera is on the
+    # front (LED) side. Only when it swings round to the back must the proud decal
+    # plane be dropped, otherwise it peeks around the silhouette.
     _, _, _, bwd = cam
-    if bwd[2] < 0.12:
+    if bwd[2] > -0.10:
         for si, sf in enumerate(surfaces):
             if sf.name in ("Bezel_GlossBlack_PearlStrip", "LED_Emission"):
                 keep[M == si] = False
@@ -238,9 +270,22 @@ def render(P, N, UV, F, M, surfaces, leds, t, Wout=W, Hout=H, ss=SS):
     spec_soft = np.clip(vn @ HALF, 0, 1) ** 9
     sky = np.clip(vn[:, 1], 0, 1)
 
-    img = background(Wp, Hp)
+    if TRANSPARENT:
+        img = np.zeros((Hp, Wp, 3), dtype=np.float64)   # nothing behind the model
+        alpha = np.zeros((Hp, Wp), dtype=np.float64)
+    else:
+        img = background(Wp, Hp)
+        alpha = None
     zb = np.full((Hp, Wp), 1e9)
     mid = np.full((Hp, Wp), -1, dtype=np.int16)     # which surface is on top
+
+    tt = title_layer(Wp, Hp, t)
+    if tt is not None:
+        # the printing sits in the same 3D space: it is laid down first, so every
+        # triangle of the housing that lands on top of it simply covers it
+        img = img + (tt * 0.42)[..., None] * np.array([0.60, 0.76, 1.0])
+        if TRANSPARENT:
+            alpha = np.maximum(alpha, tt * 0.42)
 
     tri_z = (pz[F[:, 0]] + pz[F[:, 1]] + pz[F[:, 2]]) / 3.0
     order = np.argsort(-tri_z)
@@ -298,11 +343,15 @@ def render(P, N, UV, F, M, surfaces, leds, t, Wout=W, Hout=H, ss=SS):
             vv = (a * UV[i0, 1] / pz[i0] + b * UV[i1, 1] / pz[i1] + c * UV[i2, 1] / pz[i2]) * zc
             em = sample_bilinear(surf.emissive_map, uu, vv)
             sub[upd] = np.clip(sub[upd] + em[upd] * 0.85, 0, 1)
+            if TRANSPARENT:
+                alpha[ymin:ymax + 1, xmin:xmax + 1][upd] = 1.0
             continue
 
         sub[upd] = np.clip(col, 0, 1)[upd]
         zs[upd] = zc[upd]
         mid[ymin:ymax + 1, xmin:xmax + 1][upd] = M[ti]
+        if TRANSPARENT:
+            alpha[ymin:ymax + 1, xmin:xmax + 1][upd] = 1.0
 
     mask = zb < 1e8
 
@@ -362,6 +411,19 @@ def render(P, N, UV, F, M, surfaces, leds, t, Wout=W, Hout=H, ss=SS):
     vx = (xx - Wp / 2) / (Wp / 2)
     vy = (yy - Hp / 2) / (Hp / 2)
     img *= np.clip(1 - 0.40 * (vx ** 2 + vy ** 2), 0, 1)[..., None]
+    if TRANSPARENT:
+        # premultiplied resize, then un-premultiply: no dark fringe on the edges
+        grad = np.clip(img, 0, 1) ** 0.93
+        pm = np.dstack([grad * alpha[..., None], alpha[..., None]])
+        im = Image.fromarray((np.clip(pm, 0, 1) * 255).astype(np.uint8), "RGBA")
+        im = im.resize((Wout, Hout), Image.LANCZOS)
+        arr = np.asarray(im, dtype=np.float64) / 255.0
+        a = arr[..., 3:4]
+        rgb = np.where(a > 0.004, arr[..., :3] / np.maximum(a, 0.004), 0.0)
+        return Image.fromarray(
+            np.dstack([np.clip(rgb, 0, 1) * 255, a * 255]).astype(np.uint8), "RGBA"
+        )
+
     img = img * 0.97 + 0.010
     img = np.clip(img, 0, 1) ** 0.93
 
@@ -390,7 +452,7 @@ def main():
         im = render(P, N, UV, F, M, surfaces, leds, f / FRAMES)
         im.save(os.path.join(tmp, f"f{f:04d}.png"))
         if f == 0:
-            im.save(OUT_POSTER, quality=94)
+            im.save(OUT_POSTER.split(".")[0] + ".png")
         if f % 10 == 0:
             print("frame", f, flush=True)
 
@@ -399,11 +461,17 @@ def main():
         ff = imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
         ff = "ffmpeg"
+    pix = "yuva420p" if TRANSPARENT else "yuv420p"
     cmd = [
         ff, "-y", "-framerate", str(FPS), "-i", os.path.join(tmp, "f%04d.png"),
-        "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30", "-pix_fmt", "yuv420p",
-        "-row-mt", "1", "-tile-columns", "2", "-an", OUT_WEBM,
+        "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30", "-pix_fmt", pix,
+        "-row-mt", "1", "-tile-columns", "2", "-an",
     ]
+    if TRANSPARENT:
+        # VP9 keeps the alpha channel as its own stream; the hint below is what
+        # browsers/WebView look at to composite it transparently
+        cmd += ["-auto-alt-ref", "0", "-metadata:s:v:0", "alpha_mode=1"]
+    cmd += [OUT_WEBM]
     subprocess.run(cmd, check=True)
     print("wrote", OUT_WEBM, os.path.getsize(OUT_WEBM), "bytes")
 

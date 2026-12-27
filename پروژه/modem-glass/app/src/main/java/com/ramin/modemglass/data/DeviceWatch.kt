@@ -59,7 +59,8 @@ object DeviceWatch {
         }
     }
 
-    fun alert(context: Context, title: String, text: String) {
+    /** [id] keeps repeated alerts of the same kind from stacking up. */
+    fun alert(context: Context, title: String, text: String, id: Int = 0) {
         try {
             ensureChannels(context)
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -71,7 +72,8 @@ object DeviceWatch {
                 .setAutoCancel(true)
                 .setContentIntent(openDevices(context, 3))
                 .build()
-            nm.notify((System.currentTimeMillis() % 100000).toInt() + 10, n)
+            val safeId = if (id > 0) id else (System.currentTimeMillis() % 100000).toInt() + 10
+            nm.notify(safeId, n)
         } catch (_: Throwable) {
         }
     }

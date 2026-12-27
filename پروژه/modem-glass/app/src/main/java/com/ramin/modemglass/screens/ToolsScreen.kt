@@ -57,7 +57,24 @@ class ToolsScreen(context: Context) : Screen(context) {
     }
 
     private fun build() {
-        content.addView(pageHeader("Tools", "Diagnostics, OCR scanning, panel actions and backups"))
+        content.addView(pageHeader("ابزارها", "جعبه‌ابزار، اسکن MAC، کارهای پنل و بکاپ"))
+        content.addView(vspace(16))
+
+        content.addView(sectionHeader("جعبه‌ابزار · ${com.ramin.modemglass.data.Toolkit.count()} ابزار"))
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_tools,
+            title = "جعبه‌ابزار کامل",
+            subtitle = "شبکه، MAC، آی‌پی، امنیت، دستگاه و پنل — همه واقعی و همین‌جا",
+            accent = Palette.ACCENT
+        ) { context.startActivity(Intent(context, ToolboxActivity::class.java)) })
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_router,
+            title = "کنترل پنل بدون مرورگر",
+            subtitle = "همان درخواست‌های واقعی فرم‌های مودم + بکاپ از پنل",
+            accent = Palette.AMBER
+        ) { context.startActivity(Intent(context, ActionsActivity::class.java)) })
         content.addView(vspace(16))
 
         content.addView(sectionHeader("Speed test"))
