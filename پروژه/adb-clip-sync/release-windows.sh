@@ -11,6 +11,7 @@ TAG="adb-clip-sync-v${VERSION}"
 ZIP="$ROOT/dist/ADB-Clipboard-Sync-Windows-x64.zip"
 INSTALLER="$ROOT/releases/ADB Clipboard Sync Installer.exe"
 SIDECAR="$INSTALLER.sha256"
+RELEASE_SIDECAR="$ROOT/releases/ADB.Clipboard.Sync.Installer.exe.sha256"
 
 for required in "$ZIP" "$INSTALLER" "$SIDECAR"; do
   if [[ ! -f "$required" ]]; then
@@ -34,6 +35,8 @@ dist = root / "dist"
 zip_path = dist / "ADB-Clipboard-Sync-Windows-x64.zip"
 installer = releases / "ADB Clipboard Sync Installer.exe"
 sidecar = Path(str(installer) + ".sha256")
+installer_release_name = "ADB.Clipboard.Sync.Installer.exe"
+release_sidecar = releases / f"{installer_release_name}.sha256"
 notes_path = releases / "RELEASE-NOTES.md"
 sums_path = releases / "SHA256SUMS.txt"
 
@@ -59,17 +62,26 @@ sidecar_fields = sidecar.read_text(encoding="utf-8").split()
 if not sidecar_fields or sidecar_fields[0] != installer_digest:
     raise SystemExit("Installer sidecar does not match the installer payload")
 
+# GitHub normalizes spaces in release asset names to dots. Keep the local
+# sidecar unchanged, but generate the sidecar and checksums with download names.
+release_sidecar.write_text(
+    f"{installer_digest}  {installer_release_name}\n", encoding="utf-8"
+)
+
 notes = f"""# ADB Clipboard Sync {version}
 
 C# + WPF / MVVM release for Windows 10/11 x64.
 
 ## Download assets
 
-- `ADB Clipboard Sync Installer.exe` — per-user NSIS installer
+- `ADB.Clipboard.Sync.Installer.exe` — per-user NSIS installer
 - `ADB-Clipboard-Sync-Windows-x64.zip` — portable self-contained application
-- `ADB Clipboard Sync Installer.exe.sha256` — installer checksum sidecar
+- `ADB.Clipboard.Sync.Installer.exe.sha256` — installer checksum sidecar
 - `SHA256SUMS.txt` — checksums for the release assets
 - `RELEASE-NOTES.md` — this file
+
+GitHub normalizes spaces in asset names to dots. The local build output is named
+`ADB Clipboard Sync Installer.exe`; use the asset names above after download.
 
 ## Verification
 
@@ -87,19 +99,25 @@ CI: {ci_url}
 """
 notes_path.write_text(notes, encoding="utf-8")
 
-assets = [zip_path, installer, sidecar, notes_path]
+# (local path, name used by the downloaded GitHub asset)
+assets = [
+    (zip_path, zip_path.name),
+    (installer, installer_release_name),
+    (release_sidecar, release_sidecar.name),
+    (notes_path, notes_path.name),
+]
 lines = [
     f"# ADB Clipboard Sync {version}",
     f"# Guide: {guide_url}",
     f"# License: {license_url}",
     "# Paths are relative to the directory containing the downloaded assets.",
 ]
-for path in assets:
-    lines.append(f"{digest(path)}  {path.name}")
+for path, download_name in assets:
+    lines.append(f"{digest(path)}  {download_name}")
 with sums_path.open("w", encoding="utf-8", newline="\n") as stream:
     stream.write("\n".join(lines) + "\n")
 
-expected = {path.name: digest(path) for path in assets}
+expected = {download_name: digest(path) for path, download_name in assets}
 for line in sums_path.read_text(encoding="utf-8").splitlines():
     if not line or line.startswith("#"):
         continue
@@ -117,7 +135,7 @@ if [[ "${PUBLISH_RELEASE:-0}" == "1" ]]; then
   : "${GH_TOKEN:?GH_TOKEN is required}"
   assets=(
     "$ZIP"
-    "$SIDECAR"
+    "$RELEASE_SIDECAR"
     "$ROOT/releases/SHA256SUMS.txt"
     "$ROOT/releases/RELEASE-NOTES.md"
     "$INSTALLER"
