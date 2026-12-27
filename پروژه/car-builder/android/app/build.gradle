@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+// امضای واقعی release: اگر Secretهای گیت‌هاب تنظیم شده باشند استفاده می‌شود
+// (KEYSTORE_FILE از مرحله Decode در ورکفلو می‌آید) — وگرنه امضای debug.
+def keystoreFileEnv = System.getenv("KEYSTORE_FILE")
+def hasReleaseKs = keystoreFileEnv != null && !keystoreFileEnv.isEmpty() && file(keystoreFileEnv).exists()
+
+android {
+    namespace 'com.cargame.builder3d'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.cargame.builder3d"
+        minSdk 26
+        targetSdk 34
+        versionCode 5
+        versionName "1.4"
+    }
+
+    // محتوای بازی (پوشه game داخل پروژه) مستقیم به assets اپ کپی می‌شود
+    sourceSets {
+        main {
+            assets.srcDirs += ['../../game']
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseKs) {
+            release {
+                storeFile file(keystoreFileEnv)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseKs) {
+                signingConfig signingConfigs.release
+            } else {
+                // تا وقتی Secretها تنظیم شوند، بیلد سبز بماند
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

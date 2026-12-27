@@ -1,0 +1,107 @@
+name: Build Arena Web APK
+
+on:
+  push:
+    branches: [main, "arena/*"]
+    tags: ["arena-web-v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  arena-web:
+    name: Arena Web — ساخت ۵ فایل APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PROJECT_DIR: پروژه/arena-web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: خواندن شماره نسخه
+        id: version
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' "$PROJECT_DIR/app/build.gradle.kts" | head -1)
+          test -n "$V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/arena-web-release.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/arena-web-release.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/arena-web-v* ]]; then
+            echo "Release tag requires all four Arena Web keystore secrets."
+            exit 1
+          else
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1 || true
+            echo "Using debug signing for a non-release build."
+          fi
+
+      - name: Build five release APKs
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle --no-daemon assembleRelease --stacktrace
+
+      - name: Package APKs and checksums
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.version }}"
+          OUT="$PROJECT_DIR/app/build/outputs/apk/release"
+          DEST="dist/arena-web"
+          mkdir -p "$DEST"
+          cp "$OUT/app-universal-release.apk"   "$DEST/ArenaWeb-$V-universal.apk"
+          cp "$OUT/app-arm64-v8a-release.apk"   "$DEST/ArenaWeb-$V-arm64-v8a.apk"
+          cp "$OUT/app-armeabi-v7a-release.apk" "$DEST/ArenaWeb-$V-armeabi-v7a.apk"
+          cp "$OUT/app-x86_64-release.apk"      "$DEST/ArenaWeb-$V-x86_64.apk"
+          cp "$OUT/app-x86-release.apk"         "$DEST/ArenaWeb-$V-x86.apk"
+          (cd "$DEST" && sha256sum ./*.apk > SHA256SUMS.txt)
+          test "$(find "$DEST" -maxdepth 1 -name '*.apk' | wc -l)" -eq 5
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArenaWeb-APK-${{ github.run_id }}
+          path: dist/arena-web/*
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish stable Arena Web release
+        if: startsWith(github.ref, 'refs/tags/arena-web-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Arena Web — نسخه ${{ steps.version.outputs.version }}
+          body: |
+            Arena Web — اپ Android/WebView برای arena.ai.
+            پنج فایل APK و SHA256SUMS.txt پیوست شده است.
+            راهنما: https://github.com/${{ github.repository }}/blob/main/پروژه/arena-web/README.md
+            مجوز محتوای اصلی: CC BY-ND 4.0؛ مجوزهای dependentها حفظ می‌شوند.
+          files: dist/arena-web/*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

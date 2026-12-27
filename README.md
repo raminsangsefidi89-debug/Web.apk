@@ -1,63 +1,35 @@
 <div dir="rtl">
 
-<img src="docs/hero.svg" alt="پروژه‌های رامین" width="100%">
+<img src="docs/hero.svg" alt="پروژه‌های Ramin sangsefidi" width="100%">
 
 <h1 align="center">پروژه‌های رامین</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Liquid%20Glass-%2337B6FF?style=flat-square" alt="Liquid Glass">
-  <img src="https://img.shields.io/badge/Android%20%2B%20Windows-34D399?style=flat-square" alt="Android and Windows">
-  <img src="https://img.shields.io/badge/license-Use%20Only%20(no%20modify)-FFB347?style=flat-square" alt="License">
-  <img src="https://img.shields.io/badge/build-GitHub%20Actions-7C6BFF?style=flat-square" alt="CI">
+  <img src="https://img.shields.io/badge/Liquid%20Glass-static%20SVG-34D399?style=flat-square" alt="Liquid Glass">
+  <img src="https://img.shields.io/badge/Android%20%26%20Windows-x64-37B6FF?style=flat-square" alt="Android and Windows">
+  <img src="https://img.shields.io/badge/license-CC%20BY--ND%204.0-7C6BFF?style=flat-square" alt="CC BY-ND 4.0">
+  <img src="https://img.shields.io/badge/build-GitHub%20Actions-FFB347?style=flat-square" alt="CI">
 </p>
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases">📦 ریلیزها</a> ·
-<a href="AGENTS.md">📜 قوانین مخزن</a> ·
-<a href="LICENSE">⚖️ مجوز</a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases">📦 ریلیزها</a> ·
+  <a href="AGENTS.md">📜 قوانین مخزن</a> ·
+  <a href="LICENSE">⚖️ مجوز</a> ·
+  <a href="THIRD-PARTY-NOTICES.md">🤝 مجوزهای شخص ثالث</a>
 </p>
 
 <p align="center">
-اپلیکیشن‌های اندروید و ویندوز و یک بازی، هرکدام در پوشهٔ خودش با راهنمای کامل، تصاویر و ریلیز مرتب.<br>
-برای دانلود، دکمهٔ گرافیکی همان پروژه را بزنید — نسخه‌های دیگر در صفحهٔ <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases">ریلیزها</a> هستند.
+  چهار پروژهٔ اندروید و ویندوز، هرکدام در پوشهٔ خودش داخل <code>پروژه/</code>، با راهنمای کامل، تصاویر و ریلیز مرتب.<br>
+  برای دانلود، دکمهٔ گرافیکی پروژه‌های منتشرشده را بزنید؛ وضعیت build محلی ADB در راهنمای آن ثبت شده است. کارت‌ها و دکمه‌ها گرافیک طراحی‌اند؛ رابط واقعی برنامه در سورس و README پروژه حفظ شده است.
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 🧷 پروژه ۱ — ADB Clipboard Sync
+## پروژهٔ ۱ — مودم من (Modem Glass)
 
-<img src="docs/card-adb-clip-sync.svg" alt="ADB Clipboard Sync" width="100%">
+<img src="docs/card-modem-glass.svg" alt="مودم من — Modem Glass" width="100%">
 
-**هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد گوشی و ویندوز**
-
-- برنامهٔ بومی ویندوز (Win32) — با installer یا اجرای مستقیم بدون نصب
-- انتقال دوطرفهٔ متن و تصویر بین گوشی اندروید و ویندوز روی ADB
-- شناسایی خودکار دستگاه، لاگ زنده، tray در پس‌زمینه و تنظیمات کامل
-- فقط کلیپ غیرخالی و تغییرکرده فرستاده می‌شود — بدون echo loop
-- helper اندروید با fallback برای دستگاه‌های بدون دسترسی روت
-
-<p align="center"><b>نسخهٔ ۱.۶.۰ — در انتظار آزمون روی ویندوز</b></p>
-
-<p align="center">
-  <a href="adb-clip-sync/releases/README.md"><img src="docs/btn-adb-installer.svg" width="230" alt="نصب‌کنندهٔ ویندوز"></a>
-  <a href="adb-clip-sync/releases/README.md"><img src="docs/btn-adb-portable.svg" width="230" alt="نسخهٔ قابل حمل"></a>
-</p>
-
-<p align="center">
-  <a href="adb-clip-sync/releases/README.md"><img src="docs/btn-adb-releases.svg" width="230" alt="وضعیت نسخه‌ها و checksum"></a>
-  <a href="adb-clip-sync/README.md"><b>📖 راهنمای کامل پروژه ←</b></a>
-</p>
-
-> ⏳ فایل‌های نصبی نسخهٔ ۱.۶.۰ پس از آزمون روی ویندوز واقعی در بخش Releases منتشر می‌شوند؛ تا آن زمان
-> وضعیت و checksumها در [راهنمای ریلیز پروژه](adb-clip-sync/releases/README.md) ثبت می‌شود.
-
-<img src="docs/divider.svg" alt="" width="100%">
-
-## 📱 پروژه ۲ — DL2640
-
-<img src="docs/card-modem-glass.svg" alt="DL2640" width="100%">
-
-**مدیریت و نمایش سه‌بعدی مودم دی‌لینک**
+**مدیریت و نمایش سه‌بعدی مودم D-Link با طراحی Liquid Glass**
 
 - رابط کاملاً **انگلیسی** با فونت Inter، مدل سه‌بعدی چرخان و چراغ‌های زنده
 - ورود خودکار به پنل `192.168.1.1` + اجرای اکشن‌های واقعی (ری‌استارت، وای‌فای، WPS، DHCP)
@@ -65,100 +37,129 @@
 - فهرست دستگاه‌ها، تست سرعت، پینگ، DNS، اسکن پورت و QR وای‌فای
 - بکاپ واقعی تا ۲۰ مگابایت + بازگردانی تنظیمات
 
-<p align="center"><b>دانلود نسخهٔ ۱.۴.۰</b></p>
-
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="docs/btn-universal.svg" width="230" alt="دانلود یونیورسال"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="230" alt="دانلود ۶۴ بیتی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-universal.apk"><img src="docs/btn-universal.svg" width="240" alt="دانلود Modem Glass universal"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-arm64-v8a.apk"><img src="docs/btn-arm64.svg" width="240" alt="دانلود Modem Glass arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="240" alt="دانلود Modem Glass arm32"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.4.0/ModemGlass-1.4.0-armeabi-v7a.apk"><img src="docs/btn-arm32.svg" width="230" alt="دانلود ۳۲ بیتی"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0"><img src="docs/btn-all.svg" width="230" alt="همهٔ فایل‌ها و SHA256"></a>
-</p>
-
-<p align="center">
-  <a href="modem-glass/README.md"><b>📖 راهنمای کامل پروژه ←</b></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0"><img src="docs/btn-all.svg" width="240" alt="ریلیز Modem Glass"></a>
+  <a href="پروژه/modem-glass/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 🚗 پروژه ۳ — ماشین‌ساز سه‌بعدی (Car Builder)
+## پروژهٔ ۲ — ماشین‌ساز ۳D (Car Builder)
 
-<img src="docs/card-car-sim.svg" alt="ماشین‌ساز سه‌بعدی" width="100%">
+<img src="docs/card-car-builder.svg" alt="ماشین‌ساز ۳D — Car Builder" width="100%">
 
-**بازی مونتاژ و شخصی‌سازی خودرو**
+**بازی مونتاژ، شخصی‌سازی و رانندگی خودرو با دو مسیر وب/Android و Godot**
 
-- محیط سه‌بعدی با موتور Godot 4
-- انتخاب قطعات، رنگ و رینگ
-- رابط فارسی و کنترل لمسی
-- آخرین نسخهٔ پایدار: ۲.۰.۱
-- سورس این بازی در این مخزن نیست؛ فقط نسخهٔ نصبی منتشر شده است
-
-<p align="center"><b>دانلود نسخهٔ ۲.۰.۱</b></p>
+- انتخاب قطعات، رنگ، چرخ و بال در گاراژ سه‌بعدی
+- پیست، دروازه، امتیاز، رکورد محلی و کنترل لمسی/کیبورد
+- سورس وب، Godot و پوستهٔ Android بازیابی و داخل پروژه قرار گرفته است
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/godot-2.0.1/CarBuilder3D-2.0.1.apk"><img src="docs/btn-car.svg" width="230" alt="دانلود بازی"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/godot-2.0.1/CarBuilder3D-2.0.1.apk"><img src="docs/btn-godot.svg" width="300" alt="دانلود نسخهٔ Godot ماشین‌ساز"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/game-1.4.0/CarBuilder3D-1.4.0.apk"><img src="docs/btn-car-builder.svg" width="300" alt="دانلود نسخهٔ وب ماشین‌ساز"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.1"><b>📄 توضیحات نسخه ←</b></a>
-</p>
-
-<img src="docs/divider.svg" alt="" width="100%">
-
-## 📦 همهٔ ریلیزها
-
-| پروژه | نسخه | فایل | حجم | وضعیت |
-|---|---|---|---|---|
-| DL2640 | `v1.4.0` | سه APK + `universal` + `SHA256SUMS.txt` | — | ✅ پایدار (آخرین) |
-| DL2640 | `v1.3.0` / `v1.2.0` / `v1.1.0` / `v1.0.0` | APKهای معماری‌ها + checksum | ۱۴ مگابایت | 🗄 آرشیو |
-| DL2640 | `modemglass-latest` | آخرین بیلد خودکار | — | 🔄 در حال توسعه |
-| ماشین‌ساز سه‌بعدی | `godot-2.0.1` | `CarBuilder3D-2.0.1.apk` | ۷۵ مگابایت | ✅ پایدار |
-| ماشین‌ساز سه‌بعدی | `godot-2.0.0` و `game-1.x` | آرشیو نسخه‌های قدیمی | — | 🗄 آرشیو |
-| ADB Clipboard Sync | `adb-clip-sync-v1.6.0` | installer ویندوز + ZIP قابل حمل | — | ⏳ در انتظار آزمون ویندوز |
-
-<p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="230" alt="صفحهٔ ریلیزها"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.1"><b>📄 نسخهٔ Godot ←</b></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/game-1.4.0"><b>📄 نسخهٔ وب ←</b></a>
+  <a href="پروژه/car-builder/README.md"><b>🗄 راهنما و آرشیو ←</b></a>
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
 
-## 🗂 ساختار مخزن
+## پروژهٔ ۳ — Arena Web
 
-```
+<img src="docs/card-arena-web.svg" alt="Arena Web — Android WebView" width="100%">
+
+**اپلیکیشن سبک Kotlin/WebView برای arena.ai**
+
+- Splash طلایی، آیکون Adaptive و انیمیشن Ramin
+- Preconnect، Pull-to-Refresh، صفحهٔ آفلاین و Custom Tab
+- پنج خروجی APK در workflow؛ انتشار پایدار پس از بیلد CI انجام می‌شود
+
+<p align="center">
+  <a href="پروژه/arena-web/README.md"><img src="docs/btn-arena-web.svg" width="300" alt="راهنمای Arena Web و بیلد CI"></a>
+  <a href=".github/workflows/arena-web.yml"><b>⚙️ workflow بیلد ←</b></a>
+</p>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## پروژهٔ ۴ — ADB Clipboard Sync
+
+<img src="docs/card-adb-clip-sync.svg" alt="ADB Clipboard Sync — Emerald Neon" width="100%">
+
+**هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد اندروید و ویندوز با Emerald Neon**
+
+- پنجرهٔ اصلی، لیست دستگاه‌ها، لاگ، تنظیمات، About و نوتیف گرافیکی
+- installer واحد برای نصب تازه و آپگرید؛ نسخهٔ ZIP قابل حمل
+- فقط کلیپ‌های متن غیرخالی و تغییرکرده، با جلوگیری از echo loop
+
+<p align="center">
+  <b>Windows x64:</b> installer، ZIP و EXE به‌صورت محلی ساخته می‌شوند؛ انتشار GitHub بعد از آزمون واقعی Windows انجام می‌شود.<br>
+  بستن پنجره به tray minimize می‌شود و هم‌گام‌سازی در پس‌زمینه ادامه دارد؛ برای خروج، راست‌کلیک روی tray و <b>Exit</b> را انتخاب کنید.
+</p>
+
+<p align="center">
+  <a href="پروژه/adb-clip-sync/releases/README.md"><b>📦 وضعیت artifactها و checksum ADB ←</b></a>
+  <a href="پروژه/adb-clip-sync/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
+</p>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## همهٔ ریلیزها
+
+| پروژه | نسخه / تگ | فایل‌ها | وضعیت |
+|---|---|---|---|
+| مودم من / Modem Glass | `v1.4.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| مودم من / Modem Glass | `v1.3.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `v1.0.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
+| مودم من / Modem Glass | `modemglass-latest` | بیلدهای خودکار و checksum | 🔄 آزمایشی |
+| ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
+| ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |
+| Arena Web | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
+| ADB Clipboard Sync | `adb-clip-sync-v1.6.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
+
+<p align="center">
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="300" alt="صفحهٔ همهٔ ریلیزها"></a>
+</p>
+
+<img src="docs/divider.svg" alt="" width="100%">
+
+## ساختار مخزن
+
+```text
 Web.apk/
-├── README.md            ← همین صفحه (نمای کلی پروژه‌ها)
-├── AGENTS.md            ← قوانین افزودن پروژه، تصاویر و ریلیز
-├── LICENSE              ← مجوز: فقط استفاده، بدون تغییر
-├── docs/                ← تصاویر مشترک این صفحه (SVG با متن outline)
-├── adb-clip-sync/       ← پروژهٔ ADB Clipboard Sync (ویندوز + helper)
-├── modem-glass/         ← پروژهٔ DL2640
-│   ├── app/ gradle/ tools/
-│   ├── docs/            ← تصاویر و پیش‌نمای این پروژه
-│   └── README.md        ← راهنمای کامل پروژه
-├── tools/               ← سازنده‌های SVG + outline کردن متن
-└── .github/workflows/   ← بیلد خودکار APK
+├── README.md                 ویترین پروژه‌ها
+├── AGENTS.md                 قوانین افزودن پروژه، تصاویر و ریلیز
+├── LICENSE                   CC BY-ND 4.0
+├── THIRD-PARTY-NOTICES.md    شاخص مجوزهای شخص ثالث
+├── docs/                     تصاویر مشترک و دکمه‌های شیشه‌ای
+├── tools/                    سازنده‌های SVG
+├── .github/workflows/        بیلد خودکار پروژه‌ها
+└── پروژه/
+    ├── modem-glass/          سورس و تصاویر Modem Glass
+    ├── car-builder/          game + godot + android + راهنما
+    ├── arena-web/            سورس و تصاویر Arena Web
+    └── adb-clip-sync/        سورس و راهنمای Windows
 ```
 
-<img src="docs/divider.svg" alt="" width="100%">
+## مجوز
 
-## 📜 مجوز
+برای محتوای اصلی مخزن **CC BY-ND 4.0** اعمال شده است: استفاده، کپی و اشتراک بدون تغییر با ذکر **Ramin sangsefidi** مجاز است؛ انتشار نسخهٔ تغییر یافته یا اثر مشتق ممنوع است. مجوزهای شخص ثالث در noticeها باقی می‌مانند.
 
-این مخزن **فقط برای استفاده** منتشر شده است:
-
-- ✅ استفادهٔ شخصی از فایل‌های نصبی روی دستگاه خودتان
-- ❌ تغییر، کپی، انتشار مجدد، فروش، استفادهٔ تجاری یا برداشتن کد و تصاویر در پروژهٔ دیگر
-
-پروژه‌ها: DL2640، ماشین‌ساز سه‌بعدی و ADB Clipboard Sync.
-
-شرح کامل: [LICENSE](LICENSE) — قوانین پروژه‌ها: [AGENTS.md](AGENTS.md)
-
-<img src="docs/divider.svg" alt="" width="100%">
+شرح کامل: [LICENSE](LICENSE) — قوانین پروژه‌ها و تصاویر: [AGENTS.md](AGENTS.md) — [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 
 <p align="center">
-<b>Ramin sangsefidi</b><br>
-<sub>طراحی و توسعه — ۱۴۰۴</sub>
+  <b>Ramin sangsefidi</b><br>
+  <sub>طراحی و توسعه — 2026</sub>
 </p>
 
 </div>
