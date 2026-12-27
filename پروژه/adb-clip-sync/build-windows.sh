@@ -27,7 +27,7 @@ if [[ ! -f "$PUBLISH/ADB-Clipboard-Sync.exe" ]]; then
   exit 1
 fi
 
-python3 - "$ROOT" "$PUBLISH" <<'PY'
+PYTHONIOENCODING=utf-8 python3 - "$ROOT" "$PUBLISH" <<'PY'
 from pathlib import Path
 import hashlib
 import sys
