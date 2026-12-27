@@ -20,6 +20,7 @@ import com.ramin.modemglass.data.isKnown
 import com.ramin.modemglass.data.toRate
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Modem3DView
+import com.ramin.modemglass.ui.MotionHero
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
 import com.ramin.modemglass.ui.setOnClickOnce
@@ -53,6 +54,8 @@ class HomeScreen(
 ) : Screen(context) {
 
     private lateinit var model: Modem3DView
+    private var motion: MotionHero? = null
+    private lateinit var heroStage: FrameLayout
     private lateinit var statusChip: LinearLayout
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
@@ -149,11 +152,14 @@ class HomeScreen(
             dp(402f)
         )
 
+        heroStage = frame
         model = Modem3DView(context)
+        model.onTooSlow = { switchToMotion() }
         frame.addView(
             model,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
+        if (Prefs.heroVideo) showMotion()
 
         // transparent catcher: dragging anywhere inside the card rotates the model
         val catcher = View(context)
@@ -191,7 +197,14 @@ class HomeScreen(
             addView(label("LEDs show live power, DSL, internet, LAN and Wi-Fi", 10.5f, Palette.INK2),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val reset = iconCircle(R.drawable.ic_refresh, 34f, Palette.INK, Palette.ACCENT)
-            reset.setOnClickOnce { model.resetView() }
+            reset.setOnClickOnce {
+                val m = motion
+                if (m != null && m.visibility == View.VISIBLE) {
+                    m.resume()
+                } else {
+                    model.resetView()
+                }
+            }
             addView(reset)
         }
         frame.addView(
@@ -202,6 +215,45 @@ class HomeScreen(
         )
 
         return frame
+    }
+
+    /** The GPU is dropping frames: play the rendered loop of the same model instead. */
+    private fun switchToMotion() {
+        if (!Prefs.heroVideo) {
+            Prefs.heroVideo = true
+            toast("Smooth video mode on — same model, lighter on this phone")
+        }
+        showMotion()
+    }
+
+    private fun showMotion() {
+        if (motion == null) {
+            val m = MotionHero(context)
+            m.onFail = {
+                // no decoder for the clip: go back to the live view rather than a blank card
+                Prefs.heroVideo = false
+                motion?.visibility = View.GONE
+                model.visibility = View.VISIBLE
+                heroBadge.text = "3D"
+            }
+            motion = m
+            heroStage.addView(
+                m,
+                0,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+            m.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                m.fitTo(v.width, v.height)
+            }
+        }
+        val m = motion ?: return
+        m.visibility = View.VISIBLE
+        m.resume()
+        model.visibility = View.GONE
+        if (::heroBadge.isInitialized) heroBadge.text = "SMOOTH"
     }
 
     private fun modemLine(): String {
@@ -424,9 +476,14 @@ class HomeScreen(
 
     private fun LinearLayout.children(): List<View> = (0 until childCount).map { getChildAt(it) }
 
+    override fun onHide() {
+        motion?.pause()
+    }
+
     override fun onShow() {
         startCollectors()
-        if (::model.isInitialized) model.nudge()
+        if (::model.isInitialized && !Prefs.heroVideo) model.nudge()
+        motion?.resume()
         if (::modemSubtitle.isInitialized) modemSubtitle.text = modemLine()
         renderInfo(Repo.status.value)
         refresh(false)

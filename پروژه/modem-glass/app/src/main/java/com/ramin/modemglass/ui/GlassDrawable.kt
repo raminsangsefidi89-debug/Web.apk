@@ -20,7 +20,9 @@ class GlassDrawable(
     private val radiusDp: Float = 26f,
     private val accent: Int = 0,
     private val circle: Boolean = false,
-    private val tint: Int = Color.WHITE
+    private val tint: Int = Color.WHITE,
+    /** 0 = normal translucent glass, 255 = fully opaque surface in [tint]. */
+    private val solidAlpha: Int = 0
 ) : Drawable() {
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -52,17 +54,30 @@ class GlassDrawable(
         canvas.drawPath(path, shadow)
         canvas.restore()
 
-        // بدنه
-        fill.shader = LinearGradient(
-            rect.left, rect.top, rect.left, rect.bottom,
-            intArrayOf(
-                tint.alpha(15),
-                tint.alpha(6),
-                tint.alpha(11)
-            ),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP
-        )
+        // بدنه: شیشهٔ نیمه‌شفاف یا سطح کامل (solidAlpha) وقتی شفافیت لازم نیست
+        if (solidAlpha > 0) {
+            fill.shader = LinearGradient(
+                rect.left, rect.top, rect.left, rect.bottom,
+                intArrayOf(
+                    tint.alpha(solidAlpha),
+                    tint.alpha((solidAlpha * 0.97f).toInt()),
+                    tint.alpha((solidAlpha * 0.94f).toInt())
+                ),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            fill.shader = LinearGradient(
+                rect.left, rect.top, rect.left, rect.bottom,
+                intArrayOf(
+                    tint.alpha(15),
+                    tint.alpha(6),
+                    tint.alpha(11)
+                ),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
         canvas.drawPath(path, fill)
 
         // هاله‌ی رنگ تأکید در گوشه
@@ -79,7 +94,7 @@ class GlassDrawable(
         // براقی بالای سطح
         sheen.shader = LinearGradient(
             rect.left, rect.top, rect.left + rect.width() * 0.35f, rect.bottom,
-            intArrayOf(Color.WHITE.alpha(16), Color.WHITE.alpha(0), Color.WHITE.alpha(6)),
+            intArrayOf(Color.WHITE.alpha(if (solidAlpha > 0) 8 else 16), Color.WHITE.alpha(0), Color.WHITE.alpha(if (solidAlpha > 0) 4 else 6)),
             floatArrayOf(0f, 0.5f, 1f),
             Shader.TileMode.CLAMP
         )

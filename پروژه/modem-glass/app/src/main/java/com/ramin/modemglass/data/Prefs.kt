@@ -42,6 +42,11 @@ object Prefs {
         get() = s().getBoolean("auto_login", true)
         set(v) = s().edit().putBoolean("auto_login", v).apply()
 
+    /** Prefer the pre-rendered motion-graphic loop over the live 3D view. */
+    var heroVideo: Boolean
+        get() = s().getBoolean("hero_video", false)
+        set(v) = s().edit().putBoolean("hero_video", v).apply()
+
     /** Keep watching the network in the background all the time. */
     var watchAlways: Boolean
         get() = s().getBoolean("watch_always", true)

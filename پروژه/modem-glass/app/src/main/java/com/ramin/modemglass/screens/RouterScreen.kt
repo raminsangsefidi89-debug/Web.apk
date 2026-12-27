@@ -57,6 +57,8 @@ class RouterScreen(context: Context) : Screen(context) {
     private var retries = 0
     private var pageReady = false
     private var targetUrl = ""
+    private lateinit var stopBtn: View
+    private var stopRequested = false
 
     init {
         build()
@@ -73,12 +75,21 @@ class RouterScreen(context: Context) : Screen(context) {
             }
         }
         val reloadBtn = iconCircle(R.drawable.ic_refresh, 38f, Palette.INK, Palette.ACCENT)
-        reloadBtn.setOnClickOnce { web.reload() }
+        reloadBtn.setOnClickOnce {
+            stopRequested = false
+            load(Prefs.routerUrl)
+        }
+        stopBtn = iconCircle(R.drawable.ic_close, 38f, Palette.INK, Palette.AMBER)
+        stopBtn.alpha = 0f
+        stopBtn.visibility = View.GONE
+        stopBtn.setOnClickOnce { stopRefreshing() }
 
         val actions = row { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT) }
         actions.addView(openBtn)
         actions.addView(hspace(8))
         actions.addView(reloadBtn)
+        actions.addView(hspace(8))
+        actions.addView(stopBtn)
 
         content.addView(pageHeader("Modem panel", Prefs.routerUrl, action = actions))
         content.addView(vspace(8))
@@ -119,16 +130,18 @@ class RouterScreen(context: Context) : Screen(context) {
                 urlLabel.text = url ?: Prefs.routerUrl
                 if (view == null) return
                 // the panel is slow: keep trying until something real is on screen
+                // loaded = the site's own HTML is there, not just "onPageFinished"
                 view.evaluateJavascript(
-                    "(function(){var b=document.body;return b?(b.innerText||'').trim().length:0})()"
+                    "(function(){var d=document, h=d.documentElement?d.documentElement.outerHTML:'';" +
+                        "return (d.body?(d.body.innerHTML||'').length:0)+'|'+h.length})()"
                 ) { value ->
-                    val length = value?.replace("\"", "")?.toIntOrNull() ?: 0
-                    if (length < 24 && !pageReady) {
-                        scheduleRetry("The page came back empty")
+                    val raw = value?.replace("\"", "") ?: ""
+                    val bodyLength = raw.substringBefore("|").toIntOrNull() ?: 0
+                    val htmlLength = raw.substringAfter("|").toIntOrNull() ?: 0
+                    if (htmlLength < 400 && !pageReady) {
+                        scheduleRetry("Waiting for the panel's HTML")
                     } else {
-                        pageReady = true
-                        retries = 0
-                        urlLabel.text = url ?: Prefs.routerUrl
+                        markLoaded(url)
                     }
                 }
                 if (Prefs.autoLogin && injectedCount < 6) {
@@ -144,7 +157,7 @@ class RouterScreen(context: Context) : Screen(context) {
                 error: WebResourceError?
             ) {
                 super.onReceivedError(view, request, error)
-                if (request?.isForMainFrame == true) {
+                if (request?.isForMainFrame == true && !pageReady) {
                     scheduleRetry("The modem did not answer")
                 }
             }
@@ -282,6 +295,8 @@ class RouterScreen(context: Context) : Screen(context) {
     }
 
     override fun onShow() {
+        // loaded once is enough: never keep refreshing behind the user's back
+        if (pageReady) return
         if (web.url.isNullOrEmpty()) load(Prefs.routerUrl)
     }
 
@@ -292,7 +307,9 @@ class RouterScreen(context: Context) : Screen(context) {
         pageReady = false
         injectedCount = 0
         retryHandler.removeCallbacksAndMessages(null)
+        stopRequested = false
         urlLabel.text = "Loading the panel…"
+        setBusy(true)
         try {
             web.loadUrl(url)
         } catch (_: Throwable) {
@@ -312,15 +329,47 @@ class RouterScreen(context: Context) : Screen(context) {
         }
         retries++
         urlLabel.text = "$reason · retry $retries of 20…"
+        setBusy(true)
         retryHandler.removeCallbacksAndMessages(null)
         retryHandler.postDelayed({
-            if (isAttachedToWindow) {
+            if (isAttachedToWindow && !stopRequested && !pageReady) {
                 try {
                     web.loadUrl(targetUrl.ifEmpty { Prefs.routerUrl })
                 } catch (_: Throwable) {
                 }
             }
         }, 1200L)
+    }
+
+    /** The panel's HTML is on screen: stop every timer, no more refreshing. */
+    private fun markLoaded(url: String?) {
+        pageReady = true
+        retries = 0
+        retryHandler.removeCallbacksAndMessages(null)
+        bar.setProgress(1f)
+        urlLabel.text = url ?: Prefs.routerUrl
+        setBusy(false)
+    }
+
+    /** Manual stop: cancels the pending retries and the current load. */
+    private fun stopRefreshing() {
+        stopRequested = true
+        pageReady = true
+        retryHandler.removeCallbacksAndMessages(null)
+        try {
+            web.stopLoading()
+            bar.setProgress(1f)
+        } catch (_: Throwable) {
+        }
+        urlLabel.text = "Refresh stopped — the page stays as it is"
+        setBusy(false)
+        toast("Auto refresh stopped")
+    }
+
+    private fun setBusy(busy: Boolean) {
+        if (!::stopBtn.isInitialized) return
+        stopBtn.visibility = if (busy) View.VISIBLE else View.GONE
+        stopBtn.alpha = if (busy) 1f else 0f
     }
 
     fun release() {

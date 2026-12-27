@@ -233,6 +233,16 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         listHost.animateIn(delay = 30, offsetDp = 10f)
     }
 
+    /** Custom name → discovered name → vendor → a readable IP based label. */
+    private fun displayName(d: Device, vendor: String): String {
+        val custom = Prefs.deviceNames[d.mac.uppercase()]
+        if (!custom.isNullOrBlank()) return custom
+        if (d.name.isNotBlank()) return d.name
+        if (vendor.isNotBlank()) return vendor
+        val last = d.ip.substringAfterLast('.', "")
+        return if (last.isNotEmpty()) "Device .$last" else "Device"
+    }
+
     private fun deviceCard(d: Device): LinearLayout {
         val accent = accentFor(d)
         val card = glassCard(radiusDp = 20f, padDp = 14f, accent = accent, vertical = false)
@@ -240,11 +250,19 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         card.addView(iconCircle(iconFor(d), 40f, accent, accent))
         card.addView(hspace(12))
         val col = column {
-            val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
+            val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
+            val name = displayName(d, vendor)
             addView(label(name, 13.5f, Palette.INK, medium = true))
             addView(vspace(4))
-            val line = if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}"
+            val line = buildString {
+                append(d.ip)
+                if (vendor.isNotBlank() && !name.contains(vendor, true)) append(" · ").append(vendor)
+            }
             addView(label(line, 10.5f, Palette.INK2))
+            if (d.mac.isNotEmpty()) {
+                addView(vspace(2))
+                addView(label(d.mac.uppercase(), 9.5f, Palette.INK3))
+            }
         }
         card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val badge = dot(if (d.online) Palette.GREEN else Palette.INK3, 8f)
@@ -278,7 +296,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
 
     private fun showSheet(d: Device) {
         val box = column { }
-        val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
+        val name = displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
         box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
         box.addView(vspace(6))
         box.addView(label(if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))

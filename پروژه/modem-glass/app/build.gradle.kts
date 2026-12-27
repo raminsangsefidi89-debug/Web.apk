@@ -11,8 +11,8 @@ android {
         applicationId = "com.ramin.modemglass"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "1.5.0"
         resourceConfigurations += listOf("en")
     }
 

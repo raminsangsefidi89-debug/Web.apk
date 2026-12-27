@@ -33,6 +33,10 @@ import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.typeMedium
 
+private const val NAV_BAR_TINT = 0xFFF8FAFC.toInt()
+private const val NAV_ACTIVE_TINT = 0xFF0C1016.toInt()
+private const val NAV_ICON_IDLE = 0xFF3B4450.toInt()
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var container: FrameLayout
@@ -107,28 +111,32 @@ class MainActivity : AppCompatActivity() {
         navBar = LinearLayout(this)
         navBar.orientation = LinearLayout.HORIZONTAL
         navBar.gravity = Gravity.CENTER
-        navBar.background = GlassDrawable(this, 28f, Palette.ACCENT)
-        navBar.setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+        // fully opaque white glass dock: nothing shows through from underneath
+        navBar.background = GlassDrawable(this, 30f, 0, false, NAV_BAR_TINT, solidAlpha = 252)
+        navBar.setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
+        navBar.elevation = dp(8f).toFloat()
         navBar.layoutDirection = LinearLayout.LAYOUT_DIRECTION_LTR
         for (i in navIcons.indices) {
             val item = LinearLayout(this)
             item.orientation = LinearLayout.VERTICAL
-            item.gravity = Gravity.CENTER
-            item.setPadding(dp(4f), dp(6f), dp(4f), dp(6f))
+            item.gravity = Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL
+            item.setPadding(dp(4f), dp(9f), dp(4f), dp(9f))
             item.isClickable = true
             val iv = ImageView(this)
             iv.setImageResource(navIcons[i])
-            val s = dp(21f)
+            val s = dp(20f)
             iv.layoutParams = LinearLayout.LayoutParams(s, s)
             item.addView(iv)
             val tv = TextView(this)
             tv.text = navTitles[i]
             tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 9.5f)
-            tv.typeface = typeMedium()
+            tv.typeface = android.graphics.Typeface.DEFAULT_BOLD
             tv.includeFontPadding = false
-            tv.setPadding(0, dp(3f), 0, 0)
-            item.addView(tv)
+            tv.gravity = Gravity.CENTER
+            tv.setPadding(0, dp(4f), 0, 0)
+            item.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            lp.setMargins(dp(3f), 0, dp(3f), 0)
             navBar.addView(item, lp)
             navViews.add(item)
             item.tapFx(scale = 0.93f)
@@ -196,12 +204,15 @@ class MainActivity : AppCompatActivity() {
             val iv = item.getChildAt(0) as ImageView
             val tv = item.getChildAt(1) as TextView
             val active = i == selected
-            iv.setColorFilter(if (active) Palette.ACCENT else Palette.INK3)
-            tv.setTextColor(if (active) Palette.INK else Palette.INK3)
             if (active) {
-                item.background = GlassDrawable(this, 20f, Palette.ACCENT)
+                // its own button: solid dark pill on the white dock, centred bold label
+                item.background = GlassDrawable(this, 22f, Palette.ACCENT, false, NAV_ACTIVE_TINT, solidAlpha = 255)
+                iv.setColorFilter(Palette.INK)
+                tv.setTextColor(Palette.INK)
             } else {
                 item.background = null
+                iv.setColorFilter(NAV_ICON_IDLE)
+                tv.setTextColor(NAV_ICON_IDLE)
             }
         }
     }
