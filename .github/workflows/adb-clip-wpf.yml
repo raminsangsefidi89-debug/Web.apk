@@ -1,0 +1,50 @@
+name: ADB Clipboard Sync WPF
+
+on:
+  push:
+    branches: ["arena/*"]
+    tags: ["adb-clip-sync-v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_DIR: پروژه/adb-clip-sync
+
+jobs:
+  build-wpf:
+    name: Build C# + WPF win-x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run core protocol and sync tests
+        run: dotnet run --project "${{ env.PROJECT_DIR }}/tests-csharp/ADBClipboardSync.CoreTests.csproj" -c Release
+
+      - name: Publish self-contained WPF app
+        run: dotnet publish "${{ env.PROJECT_DIR }}/wpf/ADBClipboardSync.csproj" -c Release -r win-x64 --self-contained true -o "${{ env.PROJECT_DIR }}/dist/wpf-publish" /p:EnableWindowsTargeting=true
+
+      - name: Verify apphost and bundled ADB payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "${{ env.PROJECT_DIR }}/dist/wpf-publish/ADB-Clipboard-Sync.exe"
+          test -f "${{ env.PROJECT_DIR }}/dist/wpf-publish/tools/windows-x64/adb.exe"
+          test -f "${{ env.PROJECT_DIR }}/dist/wpf-publish/tools/windows-x64/clip.jar"
+
+      - name: Upload WPF publish artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-clip-sync-wpf-win-x64
+          path: ${{ env.PROJECT_DIR }}/dist/wpf-publish/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,5 +1,4 @@
-; Per-user Windows installer for ADB Clipboard Sync.
-; One package handles both a fresh installation and an upgrade.
+; Per-user Windows installer for the C# + WPF ADB Clipboard Sync application.
 Unicode true
 !include "MUI2.nsh"
 
@@ -7,10 +6,10 @@ Unicode true
   !define APP_NAME "ADB Clipboard Sync"
 !endif
 !ifndef APP_VERSION
-  !define APP_VERSION "1.6.0"
+  !define APP_VERSION "2.0.0"
 !endif
-!ifndef APP_EXE
-  !define APP_EXE "dist\ADB-Clipboard-Sync.exe"
+!ifndef APP_PUBLISH
+  !define APP_PUBLISH "dist\wpf-publish"
 !endif
 !ifndef APP_ROOT
   !define APP_ROOT "."
@@ -19,8 +18,7 @@ Unicode true
   !define SETUP_OUTPUT "releases\ADB Clipboard Sync Installer.exe"
 !endif
 
-; WM_APP + 5 in the Win32 application. Unlike WM_CLOSE, this deliberately
-; exits a hidden tray instance so an upgrade cannot time out waiting for it.
+; WM_APP + 5 is handled by the WPF window hook. WM_CLOSE means hide-to-tray.
 !define WM_APP_EXIT 32773
 
 Name "${APP_NAME}"
@@ -32,7 +30,7 @@ SetCompressor /SOLID lzma
 SetOverwrite on
 ShowInstDetails show
 ShowUninstDetails show
-BrandingText "Ramin sangsefidi  |  Clay Mint"
+BrandingText "Ramin sangsefidi  |  C# + WPF"
 VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "FileDescription" "${APP_NAME} Windows installer and upgrade"
@@ -51,16 +49,14 @@ VIAddVersionKey "LegalCopyright" "Ramin sangsefidi - https://github.com/raminsan
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install" SEC_MAIN
-  ; Exit an existing per-user instance before replacing its executable.
-  ; WM_CLOSE now means hide-to-tray, so upgrades must use the explicit exit
-  ; message instead of waiting for a window that intentionally stays hidden.
-  FindWindow $0 "ADBClipSyncWindow" "${APP_NAME}"
+  ; Find the WPF top-level window by its title, including a hidden tray window.
+  FindWindow $0 "" "${APP_NAME}"
   StrCmp $0 0 install_no_window
   SendMessage $0 ${WM_APP_EXIT} 0 0
   StrCpy $1 0
 install_wait_for_close:
   IntOp $1 $1 + 1
-  FindWindow $0 "ADBClipSyncWindow" "${APP_NAME}"
+  FindWindow $0 "" "${APP_NAME}"
   StrCmp $0 0 install_closed
   IntCmp $1 100 install_close_timeout install_wait_for_close install_wait_for_close
   Sleep 100
@@ -73,7 +69,7 @@ install_no_window:
 
   ; Do not delete settings.ini: upgrades retain ADB path and preferences.
   SetOutPath "$INSTDIR"
-  File /oname=ADB-Clipboard-Sync.exe "${APP_EXE}"
+  File /r "${APP_PUBLISH}\*"
   File /oname=README.md "${APP_ROOT}/README.md"
   File /oname=NOTICE.txt "${APP_ROOT}/tools/windows-x64/NOTICE.txt"
   File /oname=CLIP-LICENSE.txt "${APP_ROOT}/tools/windows-x64/CLIP-LICENSE.txt"
@@ -81,7 +77,6 @@ install_no_window:
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\ADBClipSync" "InstallDir" "$INSTDIR"
-
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ADBClipSync" "DisplayName" "${APP_NAME}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ADBClipSync" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ADBClipSync" "DisplayIcon" "$INSTDIR\ADB-Clipboard-Sync.exe"
@@ -99,21 +94,12 @@ install_no_window:
 SectionEnd
 
 Section "Uninstall"
-  Delete "$INSTDIR\ADB-Clipboard-Sync.exe"
-  Delete "$INSTDIR\README.md"
-  Delete "$INSTDIR\NOTICE.txt"
-  Delete "$INSTDIR\CLIP-LICENSE.txt"
-  Delete "$INSTDIR\NSIS-LICENSE.txt"
-  Delete "$INSTDIR\settings.ini"
   Delete "$INSTDIR\Uninstall.exe"
-  RMDir /r "$INSTDIR\tools"
-  RMDir "$INSTDIR"
-
+  RMDir /r "$INSTDIR"
   Delete "$SMPROGRAMS\ADB Clipboard Sync\ADB Clipboard Sync.lnk"
   Delete "$SMPROGRAMS\ADB Clipboard Sync\Uninstall.lnk"
   RMDir "$SMPROGRAMS\ADB Clipboard Sync"
   Delete "$DESKTOP\ADB Clipboard Sync.lnk"
-
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ADBClipSync"
   DeleteRegKey HKCU "Software\ADBClipSync"
 SectionEnd

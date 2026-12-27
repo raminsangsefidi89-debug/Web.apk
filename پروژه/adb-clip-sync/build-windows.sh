@@ -2,28 +2,56 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ZIG="${ZIG:-zig}"
-CXX="${CXX:-g++}"
-OUT="${1:-$ROOT/dist/ADB-Clipboard-Sync.exe}"
-BUILD="$ROOT/build/native"
+DOTNET="${DOTNET:-dotnet}"
+PROJECT="$ROOT/wpf/ADBClipboardSync.csproj"
+TEST_PROJECT="$ROOT/tests-csharp/ADBClipboardSync.CoreTests.csproj"
+PUBLISH="${1:-$ROOT/dist/wpf-publish}"
 
-mkdir -p "$BUILD" "$(dirname "$OUT")"
+if ! command -v "$DOTNET" >/dev/null 2>&1; then
+  printf 'The .NET 8 SDK is required. Install it or set DOTNET to its executable.\n' >&2
+  exit 1
+fi
+
+mkdir -p "$PUBLISH" "$ROOT/dist"
+PUBLISH="$(cd "$PUBLISH" && pwd)"
 cd "$ROOT"
 
-# Protocol and synchronization tests are host-side and do not require Windows
-# or an Android device.  Runtime USB/image tests still require real hardware.
-for test_source in tests/parcel_reader_test.cpp tests/clipboard_models_test.cpp; do
-  test_name="$(basename "$test_source" .cpp)"
-  "$CXX" -std=c++17 -Wall -Wextra -pedantic \
-    "$test_source" -o "$BUILD/$test_name"
-  "$BUILD/$test_name"
-done
+# Core protocol and synchronization tests are host-side and do not require
+# Windows or an Android device. Runtime USB/image tests still require hardware.
+"$DOTNET" run --project "$TEST_PROJECT" -c Release
+"$DOTNET" publish "$PROJECT" -c Release -r win-x64 --self-contained true \
+  -o "$PUBLISH" /p:EnableWindowsTargeting=true
 
-"$ZIG" rc resources.rc "$BUILD/resources.obj"
-"$ZIG" c++ -std=c++17 -target x86_64-windows-gnu -municode \
-  src/main.cpp "$BUILD/resources.obj" -o "$OUT" \
-  -Wl,/subsystem:windows \
-  -luser32 -lgdi32 -lgdiplus -ldwmapi -lcomctl32 -lshell32 -lole32 -ladvapi32 -lcomdlg32
-rm -f "${OUT%.exe}.pdb"
+if [[ ! -f "$PUBLISH/ADB-Clipboard-Sync.exe" ]]; then
+  printf 'Expected WPF apphost was not produced: %s\n' "$PUBLISH/ADB-Clipboard-Sync.exe" >&2
+  exit 1
+fi
 
-printf 'Built %s\n' "$OUT"
+python3 - "$ROOT" "$PUBLISH" <<'PY'
+from pathlib import Path
+import hashlib
+import sys
+import zipfile
+
+root = Path(sys.argv[1])
+publish = Path(sys.argv[2])
+dist = root / "dist"
+zip_path = dist / "ADB-Clipboard-Sync-Windows-x64.zip"
+with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    for file in sorted(publish.rglob("*")):
+        if file.is_file():
+            archive.write(file, file.relative_to(publish).as_posix())
+
+lines = []
+for file in sorted(publish.rglob("*")):
+    if file.is_file():
+        digest = hashlib.sha256(file.read_bytes()).hexdigest()
+        lines.append(f"{digest}  wpf-publish/{file.relative_to(publish).as_posix()}")
+digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+lines.append(f"{digest}  {zip_path.name}")
+(dist / "SHA256SUMS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+print(f"Packaged {zip_path}")
+print(f"Checksums: {dist / 'SHA256SUMS.txt'}")
+PY
+
+printf 'Built WPF publish folder: %s\n' "$PUBLISH"
