@@ -60,7 +60,18 @@ jobs:
         run: |
           set -euo pipefail
           cd "${{ env.PROJECT_DIR }}"
-          ./build-windows.sh
+          set +e
+          output="$(./build-windows.sh 2>&1)"
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [[ $status -ne 0 ]]; then
+            diagnostic="$(printf '%s' "$output" | tail -40 | tr '\n' ' ')"
+            diagnostic="${diagnostic//%/%25}"
+            diagnostic="${diagnostic//$'\r'/%0D}"
+            echo "::error title=Windows ZIP build failed::${diagnostic}"
+            exit "$status"
+          fi
 
       - name: Build NSIS installer
         shell: bash
