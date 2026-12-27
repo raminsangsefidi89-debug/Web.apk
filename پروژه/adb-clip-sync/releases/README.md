@@ -1,15 +1,16 @@
 # ADB Clipboard Sync — releases
 
-## کاندید بازطراحی WPF
+## انتشار پایدار WPF
 
-نسخهٔ کاندید: **`2.0.0` / C# + WPF** — publish، ZIP و installer در [CI run 52080283309](https://github.com/raminsangsefidi89-debug/Web.apk/actions/runs/52080283309) با موفقیت ساخته شدند و smoke test نصب silent موفق بود. بااین‌حال validation بصری، USB و نوشتن دوطرفهٔ متن/تصویر روی دستگاه واقعی انجام نشده و GitHub release جدیدی ایجاد نشده است.
+نسخهٔ **`2.0.0` / C# + WPF** — [GitHub Release و دانلود](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0) با تگ `adb-clip-sync-v2.0.0`.
 
-- `dist/wpf-publish/` — پوشهٔ کامل self-contained برای `win-x64`
-- `dist/ADB-Clipboard-Sync-Windows-x64.zip` — نسخهٔ قابل حمل
-- `dist/SHA256SUMS.txt` — checksum فایل‌های build
-- `releases/ADB Clipboard Sync Installer.exe` و `.sha256` — installer و checksum آن
+- `ADB Clipboard Sync Installer.exe` — NSIS installer پرکاربر
+- `ADB-Clipboard-Sync-Windows-x64.zip` — نسخهٔ قابل حمل self-contained
+- `SHA256SUMS.txt` — checksum assetهای release
+- `ADB Clipboard Sync Installer.exe.sha256` — checksum sidecar installer
+- `RELEASE-NOTES.md` — یادداشت نسخه، لینک راهنما و مجوز
 
-این artifactها از [Actions run](https://github.com/raminsangsefidi89-debug/Web.apk/actions/runs/52080283309) با نام‌های `adb-clip-sync-wpf-win-x64` و `adb-clip-sync-wpf-installer-win-x64` دانلود می‌شوند و تا ۳۰ روز نگهداری می‌شوند. فایل‌های نصبی نهایی برای انتشار public در GitHub Releases قرار می‌گیرند و در Git commit نمی‌شوند. برای انتشار، نسخه، tag، assetها و `SHA256SUMS.txt` باید با [AGENTS.md](../../../AGENTS.md) همخوان باشند.
+فایل‌های نصبی در GitHub Releases هستند و در Git commit نمی‌شوند. [CI run 52082595755](https://github.com/raminsangsefidi89-debug/Web.apk/actions/runs/52082595755) build، ZIP integrity، checksum و smoke test نصب silent را pass کرده است. validation بصری، USB و نوشتن دوطرفهٔ متن/تصویر روی دستگاه واقعی هنوز انجام نشده است.
 
 ## artifactهای قدیمی
 

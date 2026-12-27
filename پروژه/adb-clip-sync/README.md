@@ -1,12 +1,12 @@
 <div dir="rtl">
 
-> **وضعیت کاری فعلی:** بازطراحی کامل با **C# + WPF / MVVM** و نسخهٔ کاندید **2.0.0** داخل `wpf/` قرار دارد. این نسخه هنوز برای انتشار پایدار تأیید نشده است. فایل‌های Win32/C++ قدیمی داخل `src/` فقط به‌عنوان مرجع رفتار نگه داشته شده‌اند و build استاندارد دیگر آن‌ها را کامپایل نمی‌کند.
+> **وضعیت کاری فعلی:** بازطراحی کامل با **C# + WPF / MVVM** و نسخهٔ **2.0.0** داخل `wpf/` قرار دارد. تگ انتشار: `adb-clip-sync-v2.0.0`. فایل‌های Win32/C++ قدیمی داخل `src/` فقط به‌عنوان مرجع رفتار نگه داشته شده‌اند و build استاندارد دیگر آن‌ها را کامپایل نمی‌کند.
 
 <img src="docs/hero.svg" alt="ADB Clipboard Sync — WPF redesign (پیش‌نمای تاریخی طراحی)" width="100%">
 
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%2F11%20x64-34D399?style=flat-square" alt="Windows x64">
-  <img src="https://img.shields.io/badge/Version-2.0.0-candidate-5B5FEF?style=flat-square" alt="Version 2.0.0 candidate">
+  <img src="https://img.shields.io/badge/Version-2.0.0-stable-5B5FEF?style=flat-square" alt="Version 2.0.0 stable">
   <img src="https://img.shields.io/badge/UI-C%23%20%2B%20WPF-0EA98F?style=flat-square" alt="C# WPF">
   <img src="https://img.shields.io/badge/protocol-ADB_CLIP_V2-37B6FF?style=flat-square" alt="ADB_CLIP_V2">
 </p>
@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0"><b>📥 دانلود Windows 2.0.0 ←</b></a>
   <a href="releases/README.md"><b>📦 وضعیت artifactها و checksum ←</b></a>
   <a href="../../README.md"><b>🏠 ویترین پروژه‌ها ←</b></a>
 </p>
@@ -123,11 +124,11 @@ Android ممکن است دسترسی ADB shell به کلیپ‌بورد را م�
 
 ## وضعیت validation و ریلیز
 
-- آزمون‌های core parser/protocol/sync در `tests-csharp` روی `windows-latest` با موفقیت اجرا شدند: [GitHub Actions run 52080283309](https://github.com/raminsangsefidi89-debug/Web.apk/actions/runs/52080283309).
-- publish self-contained، ZIP و NSIS installer در همان CI ساخته شدند و smoke test نصب silent و بررسی payload نیز موفق بود.
-- artifactهای CI با نام `adb-clip-sync-wpf-win-x64` و `adb-clip-sync-wpf-installer-win-x64` تا ۳۰ روز در دسترس هستند؛ این‌ها public GitHub release نیستند.
+- آزمون‌های core parser/protocol/sync در `tests-csharp` روی `windows-latest` با موفقیت اجرا شدند: [GitHub Actions run 52082595755](https://github.com/raminsangsefidi89-debug/Web.apk/actions/runs/52082595755).
+- publish self-contained، ZIP و NSIS installer ساخته شدند؛ ZIP integrity، checksumها و smoke test نصب silent نیز موفق بود.
+- [GitHub Release پایدار `adb-clip-sync-v2.0.0`](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0) شامل installer، ZIP، release notes و checksumها است.
 - **interactive Windows rendering، USB discovery و bidirectional text/image write روی دستگاه واقعی هنوز تأیید نشده‌اند؛ مشکل بصری را ثابت‌شده نمی‌دانیم.**
-- هیچ tag یا GitHub release جدیدی برای نسخهٔ 2.0.0 ایجاد نشده است. artifactهای قدیمی در `releases/` دست‌نخورده باقی مانده‌اند.
+- artifactهای قدیمی در `releases/` دست‌نخورده باقی مانده‌اند.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 

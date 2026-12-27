@@ -111,6 +111,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0"><b>📥 دانلود Windows 2.0.0 ←</b></a>
   <a href="پروژه/adb-clip-sync/releases/README.md"><b>📦 وضعیت artifactها و checksum ADB ←</b></a>
   <a href="پروژه/adb-clip-sync/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
 </p>
@@ -130,7 +131,7 @@
 | ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
 | ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |
 | Arena Web | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| ADB Clipboard Sync | `adb-clip-sync-v1.6.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
+| ADB Clipboard Sync | [adb-clip-sync-v2.0.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0) | installer، ZIP و checksumها | ✅ پایدار |
 
 <p align="center">
   <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="300" alt="صفحهٔ همهٔ ریلیزها"></a>
