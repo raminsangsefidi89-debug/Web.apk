@@ -20,7 +20,7 @@ cd "$ROOT"
 # Windows or an Android device. Runtime USB/image tests still require hardware.
 "$DOTNET" run --project "$TEST_PROJECT" -c Release
 "$DOTNET" publish "$PROJECT" -c Release -r win-x64 --self-contained true \
-  -o "$PUBLISH" /p:EnableWindowsTargeting=true
+  -o "$PUBLISH" -p:EnableWindowsTargeting=true
 
 if [[ ! -f "$PUBLISH/ADB-Clipboard-Sync.exe" ]]; then
   printf 'Expected WPF apphost was not produced: %s\n' "$PUBLISH/ADB-Clipboard-Sync.exe" >&2
