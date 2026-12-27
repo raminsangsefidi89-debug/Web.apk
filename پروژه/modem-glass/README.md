@@ -224,7 +224,8 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 
 | تگ | فایل‌ها | وضعیت |
 |---|---|---|
-| `v1.6.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| `v1.7.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
+| `v1.6.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | `v1.5.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
 | `v1.4.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
 | `v1.3.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
@@ -270,7 +271,7 @@ GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `mo
 شرح کامل: [LICENSE](../../LICENSE) — قوانین مخزن: [AGENTS.md](../../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.4.0">📦 ریلیز نسخهٔ ۱.۴.۰</a> ·
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.7.0">📦 ریلیز نسخهٔ ۱.۷.۰</a> ·
 <a href="../../README.md">🏠 صفحهٔ پروژه‌ها</a>
 </p>
 
