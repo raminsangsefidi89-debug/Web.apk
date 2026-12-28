@@ -264,7 +264,18 @@
 
 ## 🚀 نصب و ساخت
 
-**نصب:** فایل `ModemGlass-1.6.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا `ModemGlass-1.6.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
+**نصب (نسخهٔ ۱٫۹٫۰):** فایل `ModemGlass-1.9.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا
+`ModemGlass-1.9.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
+
+### دانلود مستقیم از Google Drive
+
+| فایل | حجم | لینک مستقیم (دانلود) | صفحهٔ فایل |
+|---|---|---|---|
+| universal (پیشنهادی) | ۴۶٫۹ MB | [دانلود](https://drive.google.com/uc?export=download&id=160d2cPV0BFuPZB2z8QMBbXC5jHe7_HMp) | [بازکردن](https://drive.google.com/file/d/160d2cPV0BFuPZB2z8QMBbXC5jHe7_HMp/view) |
+| arm64-v8a | ۱۶٫۹ MB | [دانلود](https://drive.google.com/uc?export=download&id=1RHnHb0hJhr385mAlxEFCSV_GgVeb2Zct) | [بازکردن](https://drive.google.com/file/d/1RHnHb0hJhr385mAlxEFCSV_GgVeb2Zct/view) |
+| armeabi-v7a | ۱۲٫۶ MB | [دانلود](https://drive.google.com/uc?export=download&id=1ZfukEgqoCF9WE47MuZomxgKq3zIpWr9g) | [بازکردن](https://drive.google.com/file/d/1ZfukEgqoCF9WE47MuZomxgKq3zIpWr9g/view) |
+
+هر سه فایل برای «هر کسی که لینک را دارد» قابل خواندن‌اند (بدون ورود به حساب).
 
 > اگر هنگام نصب پیام **App not installed / package appears to be invalid** دیدید: ۱) نسخهٔ قبلی را حذف کنید (امضای نسخه‌های قدیمی‌تر متفاوت بوده)، ۲) مطمئن شوید فایل کامل دانلود شده (۱۴ یا ۴۴ مگابایت)، ۳) در تنظیمات، نصب از منابع نامشخص را برای مرورگر/فایل‌منیجر فعال کنید.
 برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
