@@ -138,7 +138,7 @@
 | ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
 | ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |
 | Arena Web | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| ADB Clipboard Sync | [adb-clip-sync-rust-v3.1.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0) | NSIS installer + SHA256 | 🔄 در انتظار build CI |
+| ADB Clipboard Sync | [adb-clip-sync-rust-v3.1.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0) | NSIS installer + SHA256 | ✅ منتشر شد |
 | ADB Clipboard Sync | [adb-clip-sync-v2.0.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0) | WPF reference: installer، ZIP و checksumها | 🗄 مرجع تاریخی |
 
 <p align="center">

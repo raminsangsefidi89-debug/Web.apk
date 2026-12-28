@@ -12,7 +12,7 @@
 | [ماشین‌ساز ۳D / Godot](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/godot-2.0.0) | `godot-2.0.0` | `CarBuilder3D-2.0.0.apk` | 🗄 آرشیو |
 | [ماشین‌ساز ۳D / وب](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/game-1.4.0) | `game-1.4.0` تا `game-1.0.0` | هفت APK از نسخه‌های ۱٫۰٫۰ تا ۱٫۴٫۰ | 🗄 آرشیو |
 | [Arena Web](../پروژه/arena-web/README.md) | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| [ADB Clipboard Sync](../پروژه/adb-clip-sync/README.md) | [adb-clip-sync-rust-v3.1.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0) | NSIS installer + SHA256 | 🔄 در انتظار build CI |
+| [ADB Clipboard Sync](../پروژه/adb-clip-sync/README.md) | [adb-clip-sync-rust-v3.1.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0) | NSIS installer + SHA256 | ✅ منتشر شد |
 
 لینک اصلی: <https://github.com/raminsangsefidi89-debug/Web.apk/releases>
 
