@@ -366,7 +366,7 @@ class HomeScreen(
             val r = row { }
             for ((i, item) in listOf(a, b).withIndex()) {
                 r.addView(
-                    quick(item.first, item.second) { runCli(item.third) },
+                    quick(item.first, item.second, onClick = { runCli(item.third) }),
                     LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 )
                 if (i == 0) r.addView(hspace(9))
