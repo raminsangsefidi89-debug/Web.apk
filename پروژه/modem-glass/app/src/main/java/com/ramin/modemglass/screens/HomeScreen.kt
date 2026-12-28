@@ -2,6 +2,7 @@ package com.ramin.modemglass.screens
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -17,11 +18,14 @@ import com.ramin.modemglass.data.Repo
 import com.ramin.modemglass.data.NetInfo
 import com.ramin.modemglass.data.RouterStatus
 import com.ramin.modemglass.data.isKnown
+import com.ramin.modemglass.data.Cli
+import com.ramin.modemglass.data.CliAction
 import com.ramin.modemglass.data.toRate
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Modem3DView
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.Sheets
 import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.alpha
 import com.ramin.modemglass.ui.animateIn
@@ -53,6 +57,7 @@ class HomeScreen(
 ) : Screen(context) {
 
     private lateinit var model: Modem3DView
+    private lateinit var heroStage: FrameLayout
     private lateinit var statusChip: LinearLayout
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
@@ -149,49 +154,58 @@ class HomeScreen(
             dp(402f)
         )
 
-        model = Modem3DView(context)
+        heroStage = frame
+
+        // The hero is a lit cut-out render: glow behind the case and a warm floor line, so a
+        // nearly black router still reads on the dark glass card. No decoder, no video, no
+        // WebView — the picture is on screen from the first frame on every phone.
+        val still = ImageView(context)
+        still.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        still.setImageBitmap(heroBitmap())
+        still.visibility = if (still.drawable != null) View.VISIBLE else View.GONE
         frame.addView(
-            model,
+            still,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
 
-        // transparent catcher: dragging anywhere inside the card rotates the model
-        val catcher = View(context)
-        catcher.isClickable = true
-        catcher.setOnTouchListener { v, ev ->
-            val moved = ev.actionMasked == android.view.MotionEvent.ACTION_MOVE
-            model.feed(ev)
-            if (!moved) v.performClick()
-            true
-        }
-        frame.addView(catcher, FrameLayout.LayoutParams(-1, -1))
-
-        val top = row {
-            background = null
-            isClickable = false
-            setPadding(dp(18f), dp(16f), dp(18f), 0)
-            addView(column {
-                addView(label("Live 3D model", 12.5f, Palette.INK, medium = true))
-                addView(vspace(3))
-                addView(label("Drag to spin · pinch to zoom", 10.5f, Palette.INK2))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            heroBadge = label("AUTO", 9.5f, Palette.ACCENT, medium = true).apply {
-                background = GlassDrawable(context, 12f, Palette.ACCENT)
-                setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+        // Live 3D is optional (Settings → Battery), because it costs frames and battery.
+        if (Prefs.live3d && still.drawable != null) {
+            model = Modem3DView(context)
+            frame.addView(
+                model,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+            still.visibility = View.GONE
+            // transparent catcher: dragging anywhere inside the card rotates the model
+            val catcher = View(context)
+            catcher.isClickable = true
+            catcher.setOnTouchListener { v, ev ->
+                val moved = ev.actionMasked == android.view.MotionEvent.ACTION_MOVE
+                model.feed(ev)
+                if (!moved) v.performClick()
+                true
             }
-            addView(heroBadge)
+            frame.addView(catcher, FrameLayout.LayoutParams(-1, -1))
+        } else if (Prefs.live3d) {
+            model = Modem3DView(context)
+            frame.addView(
+                model,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
         }
-        frame.addView(
-            top,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        )
 
         val bottom = row {
-            setPadding(dp(18f), 0, dp(18f), dp(16f))
-            addView(label("LEDs show live power, DSL, internet, LAN and Wi-Fi", 10.5f, Palette.INK2),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            setPadding(dp(18f), 0, dp(18f), dp(14f))
+            heroBadge = label("", 9f, Palette.INK2, medium = true)
+            addView(heroBadge, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val reset = iconCircle(R.drawable.ic_refresh, 34f, Palette.INK, Palette.ACCENT)
-            reset.setOnClickOnce { model.resetView() }
+            reset.setOnClickOnce {
+                if (::model.isInitialized) {
+                    model.resetView()
+                } else {
+                    toast("Still render — turn on the live 3D view in Settings → Battery")
+                }
+            }
             addView(reset)
         }
         frame.addView(
@@ -202,6 +216,13 @@ class HomeScreen(
         )
 
         return frame
+    }
+
+    /** The staged cut-out, decoded once per screen. */
+    private fun heroBitmap(): android.graphics.Bitmap? = try {
+        context.assets.open("modem_hero.webp").use { BitmapFactory.decodeStream(it) }
+    } catch (t: Throwable) {
+        null
     }
 
     private fun modemLine(): String {
@@ -310,7 +331,120 @@ class HomeScreen(
                 "Backup" to (R.drawable.ic_share to { context.startActivity(Intent(context, BackupActivity::class.java)) })
             )
         )
+        col.addView(vspace(16))
+        col.addView(modemCommands())
         return col
+    }
+
+    /**
+     * Telnet commands straight from the home screen — no panel, no browser.
+     * Wi-Fi off deliberately lives only in the Tunnel screen danger zone: it would cut the
+     * phone's own link and leave you needing a cable.
+     */
+    private fun modemCommands(): LinearLayout {
+        val col = column {
+            addView(sectionHeader("Modem commands"))
+            addView(vspace(4))
+            addView(label("Real BCM96338 CLI over telnet — the same commands the router's help lists", 10.5f, Palette.INK3))
+            addView(vspace(9))
+        }
+        fun pair(
+            a: Triple<String, Int, String>,
+            b: Triple<String, Int, String>
+        ): LinearLayout {
+            val r = row { }
+            for ((i, item) in listOf(a, b).withIndex()) {
+                r.addView(
+                    quick(item.first, item.second, onClick = { runCli(item.third) }),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                )
+                if (i == 0) r.addView(hspace(9))
+            }
+            return r
+        }
+        col.addView(pair(
+            Triple("DSL stats", R.drawable.ic_ping, "adsl_stats"),
+            Triple("ARP devices", R.drawable.ic_devices, "arp")
+        ))
+        col.addView(vspace(9))
+        col.addView(pair(
+            Triple("Save config", R.drawable.ic_check, "save"),
+            Triple("Reboot", R.drawable.ic_power, "reboot")
+        ))
+        return col
+    }
+
+    private fun runCli(id: String) {
+        val action = Cli.actions.firstOrNull { it.id == id } ?: return
+        if (action.danger == 0) executeCli(action) else confirmCli(action, second = action.danger > 1)
+    }
+
+    private fun confirmCli(action: CliAction, second: Boolean) {
+        val box = column {
+            addView(
+                label(
+                    if (second) "Are you sure? — " + action.label else action.label,
+                    15f, if (second) Palette.RED else Palette.INK
+                ).apply { typeBold() }
+            )
+            addView(vspace(6))
+            addView(label(action.hint, 11f, Palette.INK2))
+            addView(vspace(12))
+        }
+        val ref = arrayOfNulls<android.app.Dialog>(1)
+        box.addView(row {
+            addView(
+                fullButton(if (second) "Yes, run it" else "Continue", R.drawable.ic_check, accent = false) {
+                    ref[0]?.dismiss()
+                    if (second) confirmCli(action, second = false) else executeCli(action)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            addView(hspace(8))
+            addView(
+                fullButton("Cancel", R.drawable.ic_close, accent = true) { ref[0]?.dismiss() },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+        })
+        ref[0] = Sheets.show(context, box)
+    }
+
+    private fun executeCli(action: CliAction) {
+        val wait = column {
+            addView(label(action.label, 15f, Palette.INK).apply { typeBold() })
+            addView(vspace(6))
+            addView(label("Running…", 11.5f, Palette.ACCENT))
+        }
+        val dialog = Sheets.show(context, wait)
+        launchJob {
+            val text = io {
+                try {
+                    Cli.ensureOpen()
+                    val outcome = Cli.runAction(action)
+                    (outcome.command.ifEmpty { "—" }) + "\n" + outcome.output.trim().ifEmpty { "[empty output]" }
+                } catch (t: Throwable) {
+                    "[error] " + (t.message ?: "failed")
+                }
+            }
+            dialog.dismiss()
+            val box = column {
+                addView(label(action.label, 15f, Palette.INK).apply { typeBold() })
+                addView(vspace(8))
+                addView(label(text.take(1800), 10.5f, Palette.INK2, gravity = Gravity.START or Gravity.TOP))
+                addView(vspace(12))
+            }
+            box.addView(fullButton("Copy output", R.drawable.ic_copy, accent = false) { copyText(text) })
+            Sheets.show(context, box)
+        }
+    }
+
+    private fun copyText(text: String) {
+        try {
+            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("DL2640", text))
+            toast("Copied")
+        } catch (_: Throwable) {
+        }
     }
 
     private fun quick(title: String, icon: Int, onClick: () -> Unit, accent: Int = Palette.ACCENT): LinearLayout {
@@ -395,11 +529,18 @@ class HomeScreen(
         }
         statusChip.background = GlassDrawable(context, 18f, color)
         rebuildKpis(st)
-        heroBadge.text = if (online) "LIVE" else "AUTO"
-        heroBadge.setTextColor(if (online) Palette.GREEN else Palette.ACCENT)
+        // the badge under the card only reports the modem state; it never sits on
+        // top of the model any more
+        heroBadge.text = when {
+            Prefs.live3d && online -> "Live 3D · online"
+            Prefs.live3d -> "Live 3D view"
+            online -> "Modem online · still render"
+            else -> "Still render · no background"
+        }
+        heroBadge.setTextColor(if (online) Palette.GREEN else Palette.INK2)
         renderInfo(st)
         launchJob { refreshConnection() }
-        model.setLedStates(
+        if (::model.isInitialized) model.setLedStates(
             power = st.reachable,
             dsl = st.reachable,
             internet = st.online,
@@ -423,6 +564,9 @@ class HomeScreen(
         }
 
     private fun LinearLayout.children(): List<View> = (0 until childCount).map { getChildAt(it) }
+
+    override fun onHide() {
+    }
 
     override fun onShow() {
         startCollectors()

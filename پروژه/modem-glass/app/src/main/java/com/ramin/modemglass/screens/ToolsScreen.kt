@@ -57,7 +57,31 @@ class ToolsScreen(context: Context) : Screen(context) {
     }
 
     private fun build() {
-        content.addView(pageHeader("Tools", "Diagnostics, OCR scanning, panel actions and backups"))
+        content.addView(pageHeader("Tools", "Toolbox, MAC scan, panel actions and backup"))
+        content.addView(vspace(16))
+
+        content.addView(sectionHeader("Toolbox · ${com.ramin.modemglass.data.Toolkit.count()} tools"))
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_tools,
+            title = "Full toolbox",
+            subtitle = "Network, MAC, IP, security, devices and the panel — all real, all here",
+            accent = Palette.ACCENT
+        ) { context.startActivity(Intent(context, ToolboxActivity::class.java)) })
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_router,
+            title = "Panel control without a browser",
+            subtitle = "The same real modem form requests + backup from the panel",
+            accent = Palette.AMBER
+        ) { context.startActivity(Intent(context, ActionsActivity::class.java)) })
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_ping,
+            title = "Tunnel and CLI",
+            subtitle = "Talk to the modem over telnet/SSH — through a tunnel too, without opening the panel",
+            accent = Palette.GREEN
+        ) { context.startActivity(Intent(context, TunnelActivity::class.java)) })
         content.addView(vspace(16))
 
         content.addView(sectionHeader("Speed test"))

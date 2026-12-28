@@ -3,126 +3,190 @@ package com.ramin.modemglass.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.ramin.modemglass.R
 import com.ramin.modemglass.data.Device
 import com.ramin.modemglass.data.DeviceKind
 import com.ramin.modemglass.data.DeviceStore
-import com.ramin.modemglass.data.WatchService
 import com.ramin.modemglass.data.NetScan
 import com.ramin.modemglass.data.NetTools
 import com.ramin.modemglass.data.Oui
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.Repo
-import com.ramin.modemglass.ui.GlassDrawable
+import com.ramin.modemglass.data.WatchService
 import com.ramin.modemglass.ui.Palette
+import com.ramin.modemglass.ui.RadarSweepView
+import com.ramin.modemglass.ui.RingAvatarView
 import com.ramin.modemglass.ui.Screen
-import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.Sheets
-import com.ramin.modemglass.ui.alpha
 import com.ramin.modemglass.ui.animateIn
 import com.ramin.modemglass.ui.column
-import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.dot
+import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
-import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.hairline
+import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.iconCircle
 import com.ramin.modemglass.ui.label
-import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.pageHeader
 import com.ramin.modemglass.ui.progressLine
 import com.ramin.modemglass.ui.row
 import com.ramin.modemglass.ui.sectionHeader
+import com.ramin.modemglass.ui.setOnClickOnce
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.textInput
 import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.typeMedium
 import com.ramin.modemglass.ui.vspace
-import com.ramin.modemglass.ui.hspace
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Screen(context) {
 
-    private lateinit var listHost: LinearLayout
+    private lateinit var gridHost: LinearLayout
     private lateinit var countLabel: TextView
-    private lateinit var subtitle: TextView
+    private lateinit var stepLabel: TextView
+    private lateinit var lastLabel: TextView
+    private lateinit var radar: RadarSweepView
+    private lateinit var radarStage: FrameLayout
+    private lateinit var radarText: TextView
     private lateinit var progress: View
-    private lateinit var watchLine: TextView
     private lateinit var feedHost: LinearLayout
-    private var selfIp: String = ""
+    private lateinit var watchLine: TextView
 
+    private val rings = HashMap<String, RingAvatarView>()
     private var collecting = false
+    private var autoLoop: Job? = null
 
     init {
         build()
         startCollectors()
-        refresh()
+        refresh(force = true)
     }
 
+    // ------------------------------------------------------------------ collectors
     private fun startCollectors() {
         if (collecting) return
         collecting = true
-        launchJob { Repo.devices.collect { renderList(it) } }
-        launchJob { Repo.scanProgress.collect { progress.visibility = if (it > 0f && it < 1f) View.VISIBLE else View.GONE } }
+        launchJob { Repo.devices.collect { renderGrid(it) } }
+        launchJob {
+            Repo.scanning.collect { on ->
+                radar.glow = if (on) 1f else 0f
+                radarStage.visibility = if (on) View.VISIBLE else View.GONE
+                progress.visibility = if (on) View.VISIBLE else View.GONE
+                if (on) scanButtonSpin(true) else scanButtonSpin(false)
+            }
+        }
+        launchJob {
+            Repo.scanProgress.collect { p ->
+                (progress as? com.ramin.modemglass.ui.ProgressLineView)?.setProgress(p)
+            }
+        }
+        launchJob {
+            Repo.scanStep.collect { text ->
+                stepLabel.text = text
+                stepLabel.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+            }
+        }
         launchJob { DeviceStore.events.collect { renderFeed(it) } }
         launchJob { DeviceStore.lastCheckAt.collect { refreshWatchLine(it) } }
-        launchJob { DeviceStore.records.collect { refreshWatchLine(DeviceStore.lastCheckAt.value) } }
     }
 
     override fun onShow() {
         startCollectors()
-        refresh()
+        refresh(force = false)
+        startAutoLoop()
     }
 
-    private fun build() {
-        val refreshBtn = iconCircle(R.drawable.ic_refresh, 38f, Palette.INK, Palette.ACCENT)
-        refreshBtn.setOnClickOnce { refresh() }
-        content.addView(
-            pageHeader("Connected devices", "Live from the modem's DHCP table", action = refreshBtn)
-        )
-        content.addView(vspace(4))
-        subtitle = label("Scanning…", 11.5f, Palette.INK2)
-        content.addView(subtitle)
-        content.addView(vspace(12))
+    override fun onHide() {
+        autoLoop?.cancel()
+        autoLoop = null
+        super.onHide()
+    }
 
-        countLabel = label("0 devices online", 12.5f, Palette.INK, medium = true)
+    private fun startAutoLoop() {
+        autoLoop?.cancel()
+        if (!Prefs.watchOnlyForeground) return
+        if (!Prefs.autoScanOn()) return
+        autoLoop = uiScope.launch {
+            while (isActive) {
+                delay(Prefs.scanEveryMs())
+                if (!Repo.scanning.value) Repo.liveScan()
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------------- build
+    private lateinit var scanBtn: View
+    private var scanningShown = false
+
+    private fun build() {
+        scanBtn = iconCircle(R.drawable.ic_scan, 40f, Palette.INK, Palette.GREEN)
+        scanBtn.setOnClickOnce { refresh(force = true) }
+
+        content.addView(pageHeader("Devices", "Only devices answering right now", action = scanBtn))
+        content.addView(vspace(10))
+
         val summary = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.GREEN)
+        countLabel = label("0 live devices", 15f, Palette.INK, medium = true)
+        stepLabel = label("", 10.5f, Palette.INK2)
+        stepLabel.visibility = View.GONE
         summary.addView(row {
-            addView(iconCircle(R.drawable.ic_devices, 36f, Palette.GREEN, Palette.GREEN))
+            addView(iconCircle(R.drawable.ic_devices, 38f, Palette.GREEN, Palette.GREEN))
             addView(hspace(12))
             addView(column {
                 addView(countLabel)
-                addView(vspace(4))
-                addView(label("Tap any device for details, rename and diagnostics", 11f, Palette.INK2))
+                addView(vspace(5))
+                addView(stepLabel)
+                addView(label("When a device stops answering its card disappears from here", 10.5f, Palette.INK2))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         content.addView(summary)
         content.addView(vspace(10))
 
-        watchLine = label("", 10.5f, Palette.INK3)
-        content.addView(watchLine)
-        content.addView(vspace(10))
+        radarStage = FrameLayout(context)
+        radarStage.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(170f)
+        )
+        radar = RadarSweepView(context)
+        radar.accent = Palette.GREEN
+        radar.glow = 0f
+        radarStage.addView(radar, FrameLayout.LayoutParams(-1, -1))
+        radarText = label("Scanning the network…", 11.5f, Palette.INK2, medium = true, gravity = Gravity.CENTER)
+        radarStage.addView(
+            radarText,
+            FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
+        )
+        radarStage.visibility = View.GONE
+        content.addView(radarStage)
+        content.addView(vspace(8))
 
         progress = progressLine(0f, Palette.GREEN)
         progress.visibility = View.GONE
         content.addView(progress)
         content.addView(vspace(10))
 
-        content.addView(fullButton("Scan the network now", R.drawable.ic_scan) { scanNetwork() })
-        content.addView(vspace(18))
+        content.addView(fullButton("Scan now", R.drawable.ic_scan) { refresh(force = true) })
+        content.addView(vspace(8))
+        lastLabel = label("", 10.5f, Palette.INK3)
+        content.addView(lastLabel)
+        content.addView(vspace(6))
+        watchLine = label("", 10f, Palette.INK3)
+        content.addView(watchLine)
+        content.addView(vspace(16))
 
-        content.addView(sectionHeader("Devices"))
-        content.addView(vspace(9))
-
-        listHost = column { }
-        content.addView(listHost)
+        content.addView(sectionHeader("My network"))
+        content.addView(vspace(10))
+        gridHost = column { }
+        content.addView(gridHost)
         content.addView(vspace(18))
 
         content.addView(sectionHeader("Recent activity"))
@@ -136,133 +200,141 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         content.addView(thisPhoneCard())
     }
 
-    private fun refreshWatchLine(lastCheck: Long) {
-        if (!::watchLine.isInitialized) return
-        val online = DeviceStore.onlineCount()
-        val whenText = if (lastCheck > 0)
-            android.text.format.DateFormat.format("HH:mm:ss", lastCheck).toString() else "—"
-        watchLine.text = when {
-            WatchService.running ->
-                "Watching in the background · $online online · last check $whenText"
-            Prefs.watchAlways ->
-                "Starting the background watcher…"
-            else ->
-                "Background watching is off (Settings → Always watch in the background)"
-        }
-        watchLine.setTextColor(if (WatchService.running) Palette.GREEN else Palette.INK3)
-        countLabel.text = "$online devices online"
+    private fun scanButtonSpin(on: Boolean) {
+        if (scanningShown == on) return
+        scanningShown = on
+        scanBtn.animate().rotationBy(if (on) 360f else 0f).setDuration(700).start()
     }
 
-    private fun renderFeed(list: List<DeviceStore.Event>) {
-        if (!::feedHost.isInitialized) return
-        feedHost.removeAllViews()
-        if (list.isEmpty()) {
-            val empty = glassCard(radiusDp = 18f, padDp = 14f)
-            empty.addView(label("No joins or leaves recorded yet.", 11f, Palette.INK2))
-            feedHost.addView(empty)
-            return
-        }
-        for (e in list.take(8)) {
-            val color = when (e.kind) {
-                DeviceStore.Event.Kind.JOINED -> Palette.GREEN
-                DeviceStore.Event.Kind.NEW -> Palette.AMBER
-                DeviceStore.Event.Kind.LEFT -> Palette.RED
-            }
-            val card = glassCard(radiusDp = 16f, padDp = 12f, accent = color, vertical = false)
-            card.addView(dot(color, 8f))
-            card.addView(hspace(10))
-            card.addView(column {
-                val head = label(e.label.ifEmpty { e.ip }, 12f, Palette.INK)
-                head.typeface = typeMedium()
-                addView(head)
-                addView(vspace(3))
-                val what = when (e.kind) {
-                    DeviceStore.Event.Kind.JOINED -> "joined"
-                    DeviceStore.Event.Kind.NEW -> "first time seen"
-                    else -> "left"
-                }
-                addView(label("$what · ${e.ip} · " +
-                    android.text.format.DateFormat.format("HH:mm:ss", e.at), 9.5f, Palette.INK2))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            card.tapFx()
-            card.setOnClickListener {
-                copy(e.ip)
-            }
-            feedHost.addView(card)
-            feedHost.addView(vspace(7))
-        }
-    }
+    // ---------------------------------------------------------------------- device grid
+    private fun renderGrid(list: List<Device>) {
+        if (!::gridHost.isInitialized) return
+        val live = list.filter { it.online }
+            .sortedWith(compareByDescending<Device> { Repo.isSelf(it) }.thenBy { Repo.ipNum(it.ip) })
 
-    private fun thisPhoneCard(): LinearLayout {
-        val card = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.ACCENT)
-        val net = NetScan.currentNet(context)
-        selfIp = net?.ip ?: "—"
-        card.addView(row {
-            addView(iconCircle(R.drawable.ic_person, 34f, Palette.ACCENT, Palette.ACCENT))
-            addView(hspace(12))
-            addView(column {
-                addView(label("Your address: $selfIp", 12.5f, Palette.INK, medium = true))
-                addView(vspace(4))
-                addView(label("Gateway ${net?.gateway ?: "192.168.1.1"}", 11f, Palette.INK2))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        })
-        return card
-    }
-
-    private fun renderList(list: List<Device>) {
-        if (!::listHost.isInitialized) return
-        val online = list.count { it.online }
-        countLabel.text = "$online devices online · ${list.size} known"
+        countLabel.text = if (live.isEmpty()) "No device answered" else "${live.size} live devices"
+        radarText.text = if (Repo.scanning.value) "Scanning… ${live.size} found" else "${live.size} devices"
         val last = Prefs.lastScanAt
-        subtitle.text = if (last > 0)
-            "Last scan " + android.text.format.DateFormat.format("HH:mm", last) + " · ${list.size} entries"
-        else "No scan yet"
+        lastLabel.text = if (last > 0)
+            "Last scan" + android.text.format.DateFormat.format("HH:mm:ss", last)
+        else "Not scanned yet"
 
-        listHost.removeAllViews()
-        if (list.isEmpty()) {
+        val liveKeys = live.map { keyOf(it) }.toHashSet()
+        rings.keys.retainAll(liveKeys)
+
+        gridHost.removeAllViews()
+        if (live.isEmpty()) {
             val empty = glassCard(radiusDp = 20f, padDp = 18f)
-            empty.addView(label("Nothing answered on this Wi-Fi yet. Tap “Scan the network now”.", 12f, Palette.INK2))
-            listHost.addView(empty)
+            empty.addView(label(
+                "Nothing answered on this Wi-Fi. Tap Scan now —" +
+                    "only a device that answers a ping or a port probe appears here.",
+                12f, Palette.INK2
+            ))
+            gridHost.addView(empty)
             return
         }
-        val sorted = list.sortedWith(compareByDescending<Device> { it.online }.thenBy { Repo.ipNum(it.ip) })
-        sorted.forEachIndexed { i, d ->
-            listHost.addView(deviceCard(d))
-            if (i < sorted.size - 1) listHost.addView(vspace(9))
+
+        var i = 0
+        while (i < live.size) {
+            val rowView = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val cellA = deviceCell(live[i])
+            rowView.addView(cellA, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (i + 1 < live.size) {
+                rowView.addView(hspace(10))
+                val cellB = deviceCell(live[i + 1])
+                rowView.addView(cellB, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            } else {
+                rowView.addView(hspace(10))
+                rowView.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+            gridHost.addView(rowView)
+            gridHost.addView(vspace(10))
+            i += 2
         }
-        listHost.animateIn(delay = 30, offsetDp = 10f)
+        gridHost.animateIn(delay = 20, offsetDp = 8f)
     }
 
-    private fun deviceCard(d: Device): LinearLayout {
+    private fun deviceCell(d: Device): View {
         val accent = accentFor(d)
-        val card = glassCard(radiusDp = 20f, padDp = 14f, accent = accent, vertical = false)
-        card.gravity = Gravity.CENTER_VERTICAL
-        card.addView(iconCircle(iconFor(d), 40f, accent, accent))
-        card.addView(hspace(12))
-        val col = column {
-            val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
-            addView(label(name, 13.5f, Palette.INK, medium = true))
-            addView(vspace(4))
-            val line = if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}"
-            addView(label(line, 10.5f, Palette.INK2))
+        val key = keyOf(d)
+        val cell = column { }
+        cell.gravity = Gravity.CENTER_HORIZONTAL
+
+        val ringView = RingAvatarView(context)
+        ringView.accent = accent
+        ringView.selfDevice = Repo.isSelf(d)
+        val name = if (Repo.isSelf(d)) "This device" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
+        ringView.bind(iconFor(d), letterFor(name))
+        ringView.scanning = Repo.scanning.value
+        val known = rings[key]
+        if (known != null) {
+
+            ringView.scanning = false
+        } else {
+            ringView.markLive(withPulse = true)
         }
-        card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val badge = dot(if (d.online) Palette.GREEN else Palette.INK3, 8f)
-        card.addView(badge)
-        card.tapFx()
-        card.setOnClickOnce { showSheet(d) }
-        return card
+        rings[key] = ringView
+        cell.addView(ringView, LinearLayout.LayoutParams(dp(96f), dp(96f)))
+
+        cell.addView(vspace(7))
+        val title = label(name, 12f, Palette.INK, medium = true, gravity = Gravity.CENTER)
+        title.maxLines = 1
+        title.ellipsize = android.text.TextUtils.TruncateAt.END
+        cell.addView(title)
+        cell.addView(vspace(3))
+        cell.addView(label(d.ip, 10f, Palette.INK2, gravity = Gravity.CENTER))
+        val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
+        if (vendor.isNotBlank() && !name.contains(vendor, true)) {
+            cell.addView(vspace(2))
+            val v = label(vendor, 9f, Palette.INK3, gravity = Gravity.CENTER)
+            v.maxLines = 1
+            v.ellipsize = android.text.TextUtils.TruncateAt.END
+            cell.addView(v)
+        }
+        if (!Repo.isSelf(d) && d.nameSource.isNotBlank()) {
+            cell.addView(vspace(2))
+            val src = label(d.nameSource, 8.5f, Palette.INK3, gravity = Gravity.CENTER)
+            src.maxLines = 1
+            src.ellipsize = android.text.TextUtils.TruncateAt.END
+            cell.addView(src)
+        }
+        cell.isClickable = true
+        cell.tapFx()
+        cell.setOnClickOnce { showSheet(d) }
+        return cell
     }
 
-    private fun accentFor(d: Device): Int = when (d.kind) {
-        DeviceKind.ROUTER -> Palette.AMBER
-        DeviceKind.PHONE -> Palette.ACCENT
-        DeviceKind.LAPTOP -> Palette.ACCENT_2
-        DeviceKind.TV -> Palette.GREEN
-        DeviceKind.IOT -> 0xFF63E6BE.toInt()
-        DeviceKind.PRINTER -> 0xFFB0A6FF.toInt()
-        DeviceKind.CONSOLE -> 0xFFFF8FA3.toInt()
-        else -> Palette.INK2
+    private fun keyOf(d: Device): String = if (d.mac.isNotEmpty()) d.mac else d.ip
+
+    private fun letterFor(name: String): String =
+        if (name.isBlank()) "" else name.trim().take(1).uppercase()
+
+    private fun displayName(d: Device, vendor: String): String {
+        val custom = Prefs.deviceNames[d.mac.uppercase()]
+        if (!custom.isNullOrBlank()) return custom
+        if (d.name.isNotBlank()) return d.name
+        if (vendor.isNotBlank()) return vendor
+        val last = d.ip.substringAfterLast('.', "")
+        return if (last.isNotEmpty()) "Device .$last" else "Device"
+    }
+
+    private fun accentFor(d: Device): Int = when {
+        Repo.isSelf(d) -> Palette.INK
+        else -> when (d.kind) {
+            DeviceKind.ROUTER -> Palette.AMBER
+            DeviceKind.PHONE -> Palette.ACCENT
+            DeviceKind.LAPTOP -> Palette.ACCENT_2
+            DeviceKind.TV -> Palette.GREEN
+            DeviceKind.IOT -> 0xFF63E6BE.toInt()
+            DeviceKind.PRINTER -> 0xFFB0A6FF.toInt()
+            DeviceKind.CONSOLE -> 0xFFFF8FA3.toInt()
+            else -> Palette.INK2
+        }
     }
 
     private fun iconFor(d: Device): Int = when (d.kind) {
@@ -276,16 +348,92 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         else -> R.drawable.ic_devices
     }
 
+    // ------------------------------------------------------------------------- feed
+    private fun refreshWatchLine(lastCheck: Long) {
+        if (!::watchLine.isInitialized) return
+        val whenText = if (lastCheck > 0)
+            android.text.format.DateFormat.format("HH:mm:ss", lastCheck).toString() else "—"
+        watchLine.text = when {
+            Prefs.watchOnlyForeground -> "Watching only while this screen is open · $whenText"
+            WatchService.running -> "Background watching is on · $whenText"
+            else -> "Background watching is off"
+        }
+        watchLine.setTextColor(if (WatchService.running || Prefs.watchOnlyForeground) Palette.GREEN else Palette.INK3)
+    }
+
+    private fun renderFeed(list: List<DeviceStore.Event>) {
+        if (!::feedHost.isInitialized) return
+        feedHost.removeAllViews()
+        if (list.isEmpty()) {
+            val empty = glassCard(radiusDp = 18f, padDp = 14f)
+            empty.addView(label("No join or leave recorded yet.", 11f, Palette.INK2))
+            feedHost.addView(empty)
+            return
+        }
+        for (e in list.take(6)) {
+            val color = when (e.kind) {
+                DeviceStore.Event.Kind.JOINED -> Palette.GREEN
+                DeviceStore.Event.Kind.NEW -> Palette.AMBER
+                DeviceStore.Event.Kind.LEFT -> Palette.RED
+            }
+            val card = glassCard(radiusDp = 16f, padDp = 12f, accent = color, vertical = false)
+            card.gravity = Gravity.CENTER_VERTICAL
+            card.addView(dot(color, 8f))
+            card.addView(hspace(10))
+            card.addView(column {
+                val head = label(e.label.ifEmpty { e.ip }, 12f, Palette.INK)
+                head.typeface = typeMedium()
+                addView(head)
+                addView(vspace(3))
+                val what = when (e.kind) {
+                    DeviceStore.Event.Kind.JOINED -> "Joined"
+                    DeviceStore.Event.Kind.NEW -> "First seen"
+                    else -> "Left"
+                }
+                addView(label("$what · ${e.ip} · " +
+                    android.text.format.DateFormat.format("HH:mm:ss", e.at), 9.5f, Palette.INK2))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            feedHost.addView(card)
+            feedHost.addView(vspace(7))
+        }
+    }
+
+    private fun thisPhoneCard(): LinearLayout {
+        val card = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.ACCENT)
+        val net = NetScan.currentNet(context)
+        val selfIp = net?.ip ?: "—"
+        val gateway = com.ramin.modemglass.data.Gateway.cached()?.ip ?: net?.gateway ?: "—"
+        card.addView(row {
+            addView(iconCircle(R.drawable.ic_person, 34f, Palette.ACCENT, Palette.ACCENT))
+            addView(hspace(12))
+            addView(column {
+                addView(label("This phone: $selfIp", 12.5f, Palette.INK, medium = true))
+                addView(vspace(4))
+                addView(label("Gateway: $gateway", 11f, Palette.INK2))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        })
+        return card
+    }
+
+    // ------------------------------------------------------------------------ sheet
     private fun showSheet(d: Device) {
         val box = column { }
-        val name = Prefs.deviceNames[d.mac.uppercase()] ?: d.name.ifEmpty { "Unknown device" }
+        val name = if (Repo.isSelf(d)) "This device" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
         box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
         box.addView(vspace(6))
         box.addView(label(if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
-        box.addView(vspace(3))
         val vendor = d.vendor.ifBlank { Oui.vendorFor(d.mac) }
         if (vendor.isNotBlank()) {
+            box.addView(vspace(3))
             box.addView(label(vendor, 11f, Palette.INK2))
+        }
+        val seen = Repo.seenAt.value[d.ip]
+        if (seen != null) {
+            box.addView(vspace(3))
+            box.addView(label(
+                "Last real reply:" + android.text.format.DateFormat.format("HH:mm:ss", seen),
+                10.5f, Palette.GREEN
+            ))
         }
         box.addView(vspace(12))
 
@@ -298,7 +446,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
             addView(fullButton("Save name", R.drawable.ic_check, accent = true) {
                 Prefs.renameDevice(d.mac.uppercase(), nameInput.text.toString().trim())
                 dialogRef[0]?.dismiss()
-                renderList(Repo.devices.value)
+                renderGrid(Repo.devices.value)
                 toast("Name saved")
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
@@ -313,14 +461,16 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
                 pingDevice(d)
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
-            addView(fullButton("Open panel", R.drawable.ic_router, accent = true) {
+            addView(fullButton("Modem panel", R.drawable.ic_router, accent = true) {
                 dialogRef[0]?.dismiss()
                 onOpenRouter()
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         box.addView(vspace(8))
-        box.addView(label("The modem's own web panel stays the safest place to change router-side rules.", 10.5f, Palette.INK2))
-
+        box.addView(label(
+            "This device answered in the current scan. It disappears from the list when it stops.",
+            10.5f, Palette.INK2
+        ))
         dialogRef[0] = Sheets.show(context, box)
     }
 
@@ -337,26 +487,23 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
             Sheets.show(context, column {
                 addView(label("Ping ${d.ip}", 16f, Palette.INK).apply { typeface = typeBold() })
                 addView(vspace(10))
-                addView(label("${r.received}/${r.sent} replies · avg ${"%.1f".format(r.avgMs)} ms", 12.5f, Palette.ACCENT))
+                addView(label("${r.received}/${r.sent} replies · average ${"%.1f".format(r.avgMs)} ms", 12.5f, Palette.ACCENT))
                 addView(vspace(10))
                 addView(label(r.output.take(600), 10.5f, Palette.INK2))
             })
         }
     }
 
-    private fun scanNetwork() {
+    // ------------------------------------------------------------------------- scan
+    private fun refresh(force: Boolean) {
         launchJob {
-            toast("Scanning every address on this Wi-Fi…")
-            Repo.deepScan()
-            renderList(Repo.devices.value)
+            if (force) {
+                Repo.liveScan()
+            } else if (Repo.devices.value.none { it.online }) {
+                Repo.liveScan()
+            }
+            renderGrid(Repo.devices.value)
         }
     }
 
-    private fun refresh() {
-        launchJob {
-            subtitle.text = "Reading the modem table, then scanning this Wi-Fi…"
-            Repo.ensureDevices(force = true)
-            renderList(Repo.devices.value)
-        }
-    }
 }

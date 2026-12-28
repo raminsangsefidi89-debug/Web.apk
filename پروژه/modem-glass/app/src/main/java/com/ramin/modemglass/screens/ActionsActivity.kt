@@ -42,22 +42,27 @@ class ActionsActivity : GlassActivity() {
 
     private lateinit var listHost: LinearLayout
     private lateinit var status: TextView
+    private lateinit var fallbackHost: LinearLayout
 
-    override fun title(): String = "Auto panel actions"
-    override fun subtitle(): String = "Real modem forms, executed in-app"
+    override fun title(): String = "Panel control without a browser"
+    override fun subtitle(): String = "The same real requests the modem forms send"
 
     override fun build() {
         content.removeAllViews()
         content.addView(label(
-            "Sign in once; the app then discovers every page and form of your modem panel " +
-                "(${Prefs.routerUrl}) and turns them into buttons. Nothing is simulated — the request " +
-                "goes to the modem itself.",
+            "This modem (D-Link DSL-2640U) serves its panel through the /cgi-bin/webproc form and the sessionid cookie —" +
+                "exactly the request a browser makes. The app signs in, finds the forms and sends the same ones.",
             11.5f, Palette.INK2
         ))
         content.addView(vspace(14))
         content.addView(fullButton("Discover panel actions", R.drawable.ic_scan) { discover(deep = true) })
         content.addView(vspace(10))
-        content.addView(fullButton("Reboot the modem now", R.drawable.ic_power, accent = false) { rebootDirect() })
+        content.addView(fullButton("Fetch the backup file from the panel", R.drawable.ic_router) { pullBackup() })
+        content.addView(vspace(10))
+        content.addView(fullButton("Reboot the modem", R.drawable.ic_power, accent = false) { rebootDirect() })
+        content.addView(vspace(12))
+        fallbackHost = column { }
+        content.addView(fallbackHost)
         content.addView(vspace(12))
         status = label("", 11f, Palette.INK2)
         content.addView(status)
@@ -87,7 +92,12 @@ class ActionsActivity : GlassActivity() {
                     false
                 }
             }
-            if (!ok) status.text = "Login failed — check the credentials in Panel → Auto-login."
+            if (!ok) {
+                status.text = "Sign-in failed — check the password under Panel -> Auto sign-in."
+                showFallbackState()
+            } else {
+                fallbackHost.removeAllViews()
+            }
             val actions = PanelActions.discover(deep)
             status.text = when {
                 actions.isEmpty() -> PanelActions.lastError ?: "No form found."
@@ -97,13 +107,50 @@ class ActionsActivity : GlassActivity() {
         }
     }
 
+    private fun showFallbackState() {
+        if (!::fallbackHost.isInitialized) return
+        fallbackHost.removeAllViews()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            // flat, no gradient anywhere
+            setBackgroundColor(0xFFF3F5F8.toInt())
+            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+        }
+        val shot = android.widget.ImageView(this)
+        shot.setImageResource(R.drawable.panel_shot)
+        shot.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        card.addView(shot, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190f)))
+        card.addView(vspace(10))
+        card.addView(label("This router refused the browser-less request", 13f, 0xFF0B1018.toInt()).apply { typeBold() })
+        card.addView(vspace(5))
+        card.addView(label(
+            "Either the login form rejected that session, or the action pages only work through their own JavaScript." +
+                "The image above is the real panel (reference view). Do those jobs in the Panel tab of the site itself —" +
+                "auto sign-in, shortcuts and automatic backup all work there.",
+            10.5f, 0xFF3B4450.toInt()
+        ))
+        fallbackHost.addView(card)
+    }
+
+    private fun pullBackup() {
+        uiScope.launch {
+            status.text = "Fetching the backup from the panel…"
+            val entry = withContext(Dispatchers.IO) { RouterApi.backupConfig(this@ActionsActivity) }
+            status.text = if (entry != null)
+                "Backup saved: ${entry.name} (${entry.prettySize}) — see the Backup section"
+            else
+                "The panel returned no file; use the Backup button inside the page itself (it is saved automatically)."
+            status.setTextColor(if (entry != null) Palette.GREEN else Palette.AMBER)
+        }
+    }
+
     private fun render(actions: List<PanelAction>) {
         listHost.removeAllViews()
         if (actions.isEmpty()) {
             val empty = glassCard(radiusDp = 22f, padDp = 16f)
             empty.addView(label(
-                "The panel did not expose a usable form. Open the Panel tab once so the app is signed in, " +
-                    "then press Discover again.",
+                "The panel exposed no usable form. Open the Panel tab once so sign-in happens," +
+                    "then tap Discover panel actions again — the rest of this page works after that.",
                 11.5f, Palette.INK2
             ))
             listHost.addView(empty)
@@ -149,7 +196,6 @@ class ActionsActivity : GlassActivity() {
         return card
     }
 
-    /** فرم مقادیر: هر فیلد قابل ویرایش یک ورودی واقعی می‌گیرد */
     private fun openForm(a: PanelAction) {
         val box = column { }
         box.addView(label(a.label, 15f, Palette.INK).apply { typeBold() })

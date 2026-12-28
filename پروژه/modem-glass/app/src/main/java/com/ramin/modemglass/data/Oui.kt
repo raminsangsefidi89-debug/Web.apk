@@ -1,6 +1,5 @@
 package com.ramin.modemglass.data
 
-/** نگاشت کوچک OUI برای تشخیص سازنده از روی MAC (بدون نیاز به اینترنت) */
 object Oui {
     private val map: Map<String, String> = mapOf(
         "00095B" to "Netgear", "0018E7" to "Cameo/TP-Link", "001CDF" to "Belkin",

@@ -7,7 +7,6 @@ import android.service.quicksettings.TileService
 import com.ramin.modemglass.MainActivity
 import com.ramin.modemglass.R
 
-/** کاشی تنظیمات سریع برای باز کردن سریع پنل مودم */
 class RouterTileService : TileService() {
 
     override fun onStartListening() {

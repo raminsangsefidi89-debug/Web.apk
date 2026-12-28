@@ -11,10 +11,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * تنظیمات برنامه. رمز پنل مودم با کلید سخت‌افزاری AndroidKeyStore رمزنگاری می‌شود
- * (AES/GCM) و به صورت Base64 در SharedPreferences ذخیره می‌شود.
- */
 object Prefs {
     private const val FILE = "modem_glass_prefs"
     private var sp: SharedPreferences? = null
@@ -27,8 +23,17 @@ object Prefs {
         sp ?: throw IllegalStateException("Prefs.init() not called")
 
     var routerUrl: String
-        get() = s().getString("router_url", DEFAULT_URL) ?: DEFAULT_URL
-        set(v) = s().edit().putString("router_url", v.trim().ifEmpty { DEFAULT_URL }).apply()
+        get() {
+            val manual = s().getString("router_url_manual", "")?.trim().orEmpty()
+            if (manual.isNotEmpty()) return manual
+            val legacy = s().getString("router_url", "")?.trim().orEmpty()
+            if (legacy.isNotEmpty() && legacy != DEFAULT_URL) return legacy
+            return Gateway.urlOrDefault()
+        }
+        set(v) {
+            val clean = v.trim()
+            s().edit().putString("router_url_manual", clean).apply()
+        }
 
     var username: String
         get() = s().getString("username", "admin") ?: "admin"
@@ -42,16 +47,63 @@ object Prefs {
         get() = s().getBoolean("auto_login", true)
         set(v) = s().edit().putBoolean("auto_login", v).apply()
 
+    /** The still, lit cut-out is the hero. Live 3D is an opt-in extra (see the battery card). */
+    var live3d: Boolean
+        get() = s().getBoolean("hero_live3d", false)
+        set(v) = s().edit().putBoolean("hero_live3d", v).apply()
+
+    /** saver · balanced · max — see the Battery card in Settings. */
+    var batteryMode: String
+        get() = s().getString("battery_mode", "balanced") ?: "balanced"
+        set(v) = s().edit().putString("battery_mode", v).apply()
+
+    /** Card entrance animations and the small motion effects. */
+    var motionEffects: Boolean
+        get() = s().getBoolean("motion_effects", true)
+        set(v) = s().edit().putBoolean("motion_effects", v).apply()
+
+    /** Automatic refresh of the device list while its screen is open. */
+    var autoScan: Boolean
+        get() = s().getBoolean("auto_scan", true)
+        set(v) = s().edit().putBoolean("auto_scan", v).apply()
+
+    /** True when the current mode still allows animations. */
+    fun effectsOn(): Boolean = motionEffects && batteryMode != "saver"
+
+    /** How often the open Devices screen scans again, by mode. */
+    fun scanEveryMs(): Long = when (batteryMode) {
+        "saver" -> 60_000L
+        "max" -> 10_000L
+        else -> 20_000L
+    }
+
+    /** True when the open Device screen may scan on its own. */
+    fun autoScanOn(): Boolean = autoScan && batteryMode != "saver"
+
+    /** Background watching needs the "max" or "balanced" mode; saver never runs a service. */
+    fun watchAllowed(): Boolean = batteryMode != "saver"
+
+    var scanBoxFraction: Float
+        get() = s().getFloat("scan_box_fraction", 0.64f).coerceIn(0.28f, 0.92f)
+        set(v) = s().edit().putFloat("scan_box_fraction", v.coerceIn(0.28f, 0.92f)).apply()
+
+    var routerUrlOverride: String
+        get() = s().getString("router_url_manual", "") ?: ""
+        set(v) = s().edit().putString("router_url_manual", v.trim()).apply()
+
     /** Keep watching the network in the background all the time. */
     var watchAlways: Boolean
         get() = s().getBoolean("watch_always", true)
         set(v) = s().edit().putBoolean("watch_always", v).apply()
 
+    var watchOnlyForeground: Boolean
+        get() = s().getBoolean("watch_only_foreground", true)
+        set(v) = s().edit().putBoolean("watch_only_foreground", v).apply()
+
     var notifications: Boolean
         get() = s().getBoolean("notifications", true)
         set(v) = s().edit().putBoolean("notifications", v).apply()
 
-    /** مدل مودم انتخاب‌شده در اولین اجرا؛ خالی = هنوز انتخاب نشده */
     var modemModel: String
         get() = s().getString("modem_model", "") ?: ""
         set(v) = s().edit().putString("modem_model", v.trim()).apply()
@@ -77,22 +129,18 @@ object Prefs {
         get() = s().getLong("last_scan", 0L)
         set(v) = s().edit().putLong("last_scan", v).apply()
 
-    /** آخرین MAC اسکن‌شده با دوربین */
     var lastMac: String
         get() = s().getString("last_mac", "") ?: ""
         set(v) = s().edit().putString("last_mac", v).apply()
 
-    /** ظاهر: dark (پیش‌فرض) یا light */
     var theme: String
         get() = s().getString("theme", "dark") ?: "dark"
         set(v) = s().edit().putString("theme", v).apply()
 
-    /** حالت تیره روی پنل وب مودم (افکت معکوس رنگ) */
     var darkPanel: Boolean
         get() = s().getBoolean("dark_panel", true)
         set(v) = s().edit().putBoolean("dark_panel", v).apply()
 
-    /** نام دلخواه دستگاه‌ها: MAC → name */
     var deviceNames: Map<String, String>
         get() = try {
             val raw = s().getString("device_names", "{}") ?: "{}"
@@ -113,6 +161,39 @@ object Prefs {
         val map = LinkedHashMap(deviceNames)
         if (name.isBlank()) map.remove(mac) else map[mac] = name
         deviceNames = map
+    }
+
+    var tunnelHost: String
+        get() = s().getString("tunnel_host", "")?.trim().orEmpty()
+        set(v) = s().edit().putString("tunnel_host", v.trim()).apply()
+
+    /** auto | telnet | ssh */
+    var cliProto: String
+        get() = s().getString("cli_proto", "auto") ?: "auto"
+        set(v) = s().edit().putString("cli_proto", v).apply()
+
+    var telnetPort: Int
+        get() = s().getInt("telnet_port", 23)
+        set(v) = s().edit().putInt("telnet_port", v.coerceIn(1, 65535)).apply()
+
+    var sshPort: Int
+        get() = s().getInt("ssh_port", 22)
+        set(v) = s().edit().putInt("ssh_port", v.coerceIn(1, 65535)).apply()
+
+    var shellUnlocked: Boolean
+        get() = s().getBoolean("shell_unlocked", false)
+        set(v) = s().edit().putBoolean("shell_unlocked", v).apply()
+
+    fun cliBinding(id: String): String = s().getString("cli_cmd_$id", "") ?: ""
+
+    fun setCliBinding(id: String, command: String) {
+        s().edit().putString("cli_cmd_$id", command).apply()
+    }
+
+    fun forgetCliBindings() {
+        val edit = s().edit()
+        s().all.keys.filter { it.startsWith("cli_cmd_") }.forEach { edit.remove(it) }
+        edit.apply()
     }
 
     const val DEFAULT_URL = "http://192.168.1.1"

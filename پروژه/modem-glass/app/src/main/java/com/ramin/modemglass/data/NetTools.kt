@@ -6,7 +6,6 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 
-/** ابزارهای عیب‌یابی شبکه */
 object NetTools {
 
     data class PingResult(val host: String, val sent: Int, val received: Int, val avgMs: Double, val output: String)
@@ -26,7 +25,7 @@ object NetTools {
             proc.waitFor()
         } catch (t: Throwable) {
             sb.append("ping is not available: ").append(t.message).append('\n')
-            // روش جایگزین: اتصال TCP
+
             try {
                 Socket().use { it.connect(InetSocketAddress(target, 80), 800) }
                 sb.append("TCP connection to port 80 succeeded\n")

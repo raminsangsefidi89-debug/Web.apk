@@ -3,6 +3,8 @@ package com.ramin.modemglass.data
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -33,17 +35,13 @@ data class BackupEntry(
         get() = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(at))
 }
 
-/**
- * بکاپ واقعی روی حافظه‌ی داخلی اپ — بدون شبیه‌سازی.
- *
- * - کاربر یک فایل از «فایل‌های من» انتخاب می‌کند؛ فایل عیناً کپی و هش می‌شود (سقف ۲۰ مگابایت).
- * - تنظیمات اپ هم به‌صورت JSON واقعی ذخیره می‌شود و با یک دکمه بازگردانی می‌شود.
- * - آخرین بیست بکاپ همیشه نگه داشته می‌شوند و قدیمی‌ترها پاک می‌شوند.
- */
 object Backups {
 
-    const val MAX_BYTES: Long = 20L * 1024 * 1024
+    const val MAX_BYTES: Long = 25L * 1024 * 1024
     const val KEEP = 20
+
+    /** Every screen that lists backups re-reads the folder when this ticks. */
+    val changed = MutableStateFlow(0L)
 
     fun dir(c: Context): File = File(c.filesDir, "backups").apply { if (!exists()) mkdirs() }
 
@@ -57,14 +55,18 @@ object Backups {
                 size = f.length(),
                 at = f.lastModified(),
                 sha = sha256(f),
-                kind = if (f.name.endsWith(".json")) "settings" else "file",
+                kind = when {
+                    f.name.endsWith(".json") -> "settings"
+                    f.name.startsWith("router-") -> "router"
+                    else -> "file"
+                },
                 source = meta.second
             )
         }.sortedByDescending { it.at }
     }
 
     private fun metaOf(f: File): Pair<String, String> {
-        // نام اصلی فایل در خط اول اگر ذخیره شده باشد: "#orig=<name>"
+
         return try {
             f.bufferedReader().use { r ->
                 val first = r.readLine() ?: ""
@@ -90,16 +92,49 @@ object Backups {
         "-"
     }
 
-    /** بکاپ تنظیمات (JSON واقعی) */
+    suspend fun saveStream(c: Context, name: String, source: String, input: InputStream): BackupEntry? =
+        withContext(Dispatchers.IO) {
+            try {
+                val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(60).ifEmpty { "router-backup.bin" }
+                val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                val target = File(dir(c), "router-$stamp-$safe")
+                var total = 0L
+                try {
+                    target.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            total += n
+                            if (total > MAX_BYTES) throw IllegalStateException("File is larger than 25 MB.")
+                            out.write(buf, 0, n)
+                        }
+                    }
+                } catch (t: Throwable) {
+                    target.delete()
+                    return@withContext null
+                }
+                if (total == 0L) {
+                    target.delete()
+                    return@withContext null
+                }
+                prune(c, keepFile = target)
+                changed.value = System.currentTimeMillis()
+                list(c).firstOrNull { it.file == target }
+            } catch (_: Throwable) {
+                null
+            }
+        }
+
     suspend fun snapshot(c: Context, reason: String = "manual"): BackupEntry = withContext(Dispatchers.IO) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val f = File(dir(c), "settings-$stamp.json")
         f.writeText(settingsJson(c, reason))
         prune(c, keepFile = f)
+        changed.value = System.currentTimeMillis()
         list(c).first { it.file == f }
     }
 
-    /** تنظیمات کامل فعلی به‌صورت JSON */
     fun settingsJson(c: Context, reason: String = "manual"): String {
         val root = JSONObject()
         root.put("app", "DL2640")
@@ -127,7 +162,6 @@ object Backups {
         return root.toString(2)
     }
 
-    /** اعمال JSON روی تنظیمات؛ تعداد کلیدهای اعمال‌شده */
     fun applyJson(c: Context, json: String): Int {
         val root = JSONObject(json)
         val s = root.optJSONObject("settings") ?: root
@@ -155,7 +189,6 @@ object Backups {
         return n
     }
 
-    /** خواندن نام و حجم فایل انتخاب‌شده */
     fun queryName(c: Context, uri: Uri): Pair<String, Long> {
         val name: String
         var size = -1L
@@ -171,7 +204,6 @@ object Backups {
         return (uri.lastPathSegment ?: "backup.bin") to size
     }
 
-    /** کپی واقعی فایل کاربر داخل پوشه‌ی بکاپ (سقف ۲۰ مگابایت) */
     suspend fun importUri(c: Context, uri: Uri): BackupEntry = withContext(Dispatchers.IO) {
         val (name, declared) = queryName(c, uri)
         if (declared > MAX_BYTES) throw IllegalStateException("File is larger than 20 MB (${declared / 1048576} MB).")
@@ -200,11 +232,11 @@ object Backups {
             throw IllegalStateException("The selected file is empty.")
         }
         prune(c, keepFile = target)
+        changed.value = System.currentTimeMillis()
         list(c).firstOrNull { it.file == target }
             ?: throw IllegalStateException("Could not store the backup.")
     }
 
-    /** بازگردانی: اگر JSON تنظیمات باشد اعمال می‌شود، وگرنه فایل فقط کپی/بررسی می‌شود */
     suspend fun restore(c: Context, e: BackupEntry): String = withContext(Dispatchers.IO) {
         val text = e.file.readText()
         if (e.file.name.endsWith(".json") && text.trimStart().startsWith("{")) {
@@ -216,7 +248,6 @@ object Backups {
         }
     }
 
-    /** ذخیره/خروجی گرفتن فایل بکاپ روی مقصد انتخابی کاربر */
     suspend fun exportTo(c: Context, e: BackupEntry, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
             c.contentResolver.openOutputStream(uri)?.use { out ->
@@ -227,7 +258,11 @@ object Backups {
         }
     }
 
-    fun delete(c: Context, e: BackupEntry): Boolean = e.file.delete()
+    fun delete(c: Context, e: BackupEntry): Boolean {
+        val ok = e.file.delete()
+        if (ok) changed.value = System.currentTimeMillis()
+        return ok
+    }
 
     suspend fun prune(c: Context, keepFile: File? = null) = withContext(Dispatchers.IO) {
         val all = list(c).filter { it.kind == "settings" || true }.sortedByDescending { it.at }

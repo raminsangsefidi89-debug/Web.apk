@@ -13,11 +13,16 @@ import com.ramin.modemglass.data.DeviceWatch
 import com.ramin.modemglass.data.Prefs
 import com.ramin.modemglass.data.RouterApi
 import com.ramin.modemglass.ui.Palette
+import com.ramin.modemglass.ui.alpha
+import com.ramin.modemglass.ui.setOnClickOnce
+import com.ramin.modemglass.ui.tapFx
 import com.ramin.modemglass.ui.SwitchView
+import com.ramin.modemglass.ui.dot
 import com.ramin.modemglass.ui.column
 import com.ramin.modemglass.ui.dp
 import com.ramin.modemglass.ui.fullButton
 import com.ramin.modemglass.ui.glassCard
+import com.ramin.modemglass.ui.hairline
 import com.ramin.modemglass.ui.hspace
 import com.ramin.modemglass.ui.label
 import com.ramin.modemglass.ui.row
@@ -42,8 +47,9 @@ class SettingsActivity : GlassActivity() {
     private lateinit var ssidInput: EditText
     private lateinit var wifiPassInput: EditText
     private lateinit var autoSwitch: SwitchView
+    private lateinit var batteryLine: TextView
+    private lateinit var batteryNote: TextView
     private lateinit var notifySwitch: SwitchView
-    private lateinit var darkSwitch: SwitchView
 
     private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) exportSettings(uri)
@@ -117,15 +123,115 @@ class SettingsActivity : GlassActivity() {
         content.addView(wifi)
         content.addView(vspace(16))
 
+        content.addView(sectionHeader("Battery"))
+        content.addView(vspace(9))
+        val batteryCard = glassCard(radiusDp = 24f, padDp = 15f, accent = Palette.GREEN)
+        batteryLine = label(batteryText(), 11.5f, Palette.INK).apply { typeBold() }
+        batteryCard.addView(batteryLine)
+        batteryCard.addView(vspace(4))
+        batteryCard.addView(label(
+            "Read from this phone, never from the modem. The mode is applied the moment you tap it.",
+            10f, Palette.INK3
+        ))
+        batteryCard.addView(vspace(11))
+
+        val modes = column { }
+        val modeRows = listOf(
+            Triple("saver", "Battery saver", "No background service, no auto refresh, no animations, still render only"),
+            Triple("balanced", "Balanced", "Animations on, the open device list refreshes every 20 s"),
+            Triple("max", "Maximum", "Live list every 10 s, background watching allowed, live 3D allowed")
+        )
+        for ((index, item) in modeRows.withIndex()) {
+            val id = item.first
+            val active = Prefs.batteryMode == id
+            val r = row { }
+            r.setPadding(0, dp(9f), 0, dp(9f))
+            r.addView(dot(if (active) Palette.GREEN else Palette.INK3, 9f))
+            r.addView(hspace(10))
+            r.addView(column {
+                addView(label(item.second, 12.5f, if (active) Palette.INK else Palette.INK2).apply { typeBold() })
+                addView(vspace(2))
+                addView(label(item.third, 10f, Palette.INK3))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (active) r.addView(label("Selected", 10f, Palette.GREEN, medium = true))
+            r.isClickable = true
+            r.tapFx()
+            r.setOnClickOnce { setBatteryMode(id) }
+            modes.addView(r)
+            if (index < modeRows.size - 1) {
+                modes.addView(vspace(4))
+                modes.addView(hairline())
+                modes.addView(vspace(4))
+            }
+        }
+        batteryCard.addView(modes)
+        batteryCard.addView(vspace(8))
+        batteryNote = label(modeNote(Prefs.batteryMode), 10.5f, Palette.INK2)
+        batteryCard.addView(batteryNote)
+        batteryCard.addView(vspace(12))
+        batteryCard.addView(hairline())
+        batteryCard.addView(vspace(12))
+
+        batteryCard.addView(toggleRow(
+            "Card animations",
+            "Soft entrances and small motion effects. Off is a little lighter and completely still",
+            Prefs.motionEffects
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.motionEffects = on
+                if (Prefs.batteryMode == "saver" && on) Prefs.batteryMode = "balanced"
+                paintBattery()
+                setStatus(if (on) "Animations on" else "Animations off")
+            }
+        })
+        batteryCard.addView(vspace(10))
+        batteryCard.addView(toggleRow(
+            "Auto refresh the device list",
+            "While the Devices screen is open it scans again by itself: 20 s in Balanced, 10 s in Maximum, 60 s in Saver",
+            Prefs.autoScan
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.autoScan = on
+                if (Prefs.batteryMode == "saver" && on) Prefs.batteryMode = "balanced"
+                paintBattery()
+                setStatus(if (on) "Auto refresh on" else "Auto refresh off — tap Scan now")
+            }
+        })
+        batteryCard.addView(vspace(10))
+        batteryCard.addView(toggleRow(
+            "Live 3D model in the hero card",
+            "Renders the real mesh and rotates with your finger. Off keeps the lit still render, which is lighter",
+            Prefs.live3d
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.live3d = on
+                setStatus(if (on) "Home will show the live 3D model" else "Home will show the still render")
+            }
+        })
+        content.addView(batteryCard)
+        content.addView(vspace(16))
+
         content.addView(sectionHeader("Appearance & alerts"))
         content.addView(vspace(9))
         val look = glassCard(radiusDp = 24f, padDp = 15f, accent = Palette.ACCENT_2)
-        look.addView(toggleRow("Dark color shift on the panel", "Inverts the modem web UI to a dark theme", Prefs.darkPanel) { darkSwitch = it })
-        look.addView(vspace(10))
         look.addView(toggleRow("Device notifications", "Alerts when a new device joins the network", Prefs.notifications) { notifySwitch = it })
+        look.addView(vspace(10))
         look.addView(vspace(12))
         watchStatus = label("", 10.5f, Palette.INK3)
         look.addView(watchStatus)
+        look.addView(vspace(10))
+        look.addView(toggleRow(
+            "Watch only while this screen is open",
+            "Lighter on battery: no background service; scanning happens only while the Devices screen is open",
+            Prefs.watchOnlyForeground
+        ) { sw ->
+            sw.setOnToggle { on ->
+                Prefs.watchOnlyForeground = on
+                DeviceWatch.applyPreference(this)
+                refreshWatchStatus()
+                setStatus(if (on) "Watch only on the Devices screen" else "Background watching allowed")
+            }
+        })
         look.addView(vspace(10))
         look.addView(toggleRow(
             "Always watch in the background",
@@ -154,7 +260,6 @@ class SettingsActivity : GlassActivity() {
         })
         look.addView(vspace(12))
         look.addView(fullButton("Save preferences", R.drawable.ic_check) {
-            Prefs.darkPanel = darkSwitch.isOn()
             Prefs.notifications = notifySwitch.isOn()
             if (Prefs.notifications) DeviceWatch.schedule(this) else DeviceWatch.cancel(this)
             setStatus("Preferences saved.")
@@ -295,6 +400,73 @@ class SettingsActivity : GlassActivity() {
                 setStatus("That file is not a DL2640 settings backup.", Palette.RED)
             }
         }
+    }
+
+    /** saver turns the heavier parts off so the user does not have to hunt for each switch. */
+    private fun setBatteryMode(mode: String) {
+        Prefs.batteryMode = mode
+        when (mode) {
+            "saver" -> {
+                Prefs.motionEffects = false
+                Prefs.autoScan = false
+                Prefs.watchAlways = false
+                Prefs.live3d = false
+            }
+            "max" -> {
+                Prefs.motionEffects = true
+                Prefs.autoScan = true
+            }
+            else -> {
+                Prefs.motionEffects = true
+                Prefs.autoScan = true
+            }
+        }
+        DeviceWatch.applyPreference(this)
+        build()
+        refreshWatchStatus()
+        setStatus("Battery mode: " + modeLabel(mode))
+    }
+
+    private fun modeLabel(mode: String): String = when (mode) {
+        "saver" -> "Battery saver"
+        "max" -> "Maximum"
+        else -> "Balanced"
+    }
+
+    private fun modeNote(mode: String): String = when (mode) {
+        "saver" -> "No background service, no auto refresh, no animations, still render only. Tap Scan now when you need a fresh list."
+        "max" -> "Everything on: live list every 10 s, animations, background watching allowed, live 3D if you switch it on."
+        else -> "Background watching off unless you turn it on, the list refreshes every 20 s while it is open, animations on."
+    }
+
+    private fun paintBattery() {
+        if (::batteryLine.isInitialized) batteryLine.text = batteryText()
+        if (::batteryNote.isInitialized) batteryNote.text = modeNote(Prefs.batteryMode)
+    }
+
+    /** Level, charging state and temperature straight from the battery broadcast. */
+    private fun batteryText(): String {
+        val i = try {
+            registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        } catch (_: Throwable) {
+            null
+        } ?: return "Battery state is not available on this phone"
+        val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+        val temp = i.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+        val status = i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+        val parts = ArrayList<String>()
+        if (level >= 0 && scale > 0) parts.add((level * 100 / scale).toString() + "%")
+        when (status) {
+            android.os.BatteryManager.BATTERY_STATUS_CHARGING -> parts.add("charging")
+            android.os.BatteryManager.BATTERY_STATUS_FULL -> parts.add("full")
+            android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> parts.add("on battery")
+            else -> parts.add("state unknown")
+        }
+        if (temp != Int.MIN_VALUE) {
+            parts.add(String.format(java.util.Locale.US, "%.1f °C", temp / 10f))
+        }
+        return "Battery · " + parts.joinToString(" · ")
     }
 
     private fun toggleRow(title: String, subtitle: String, checked: Boolean, assign: (SwitchView) -> Unit): LinearLayout {

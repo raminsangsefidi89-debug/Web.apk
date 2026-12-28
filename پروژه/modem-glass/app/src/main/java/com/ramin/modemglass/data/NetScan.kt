@@ -172,7 +172,7 @@ object NetScan {
                 Device(
                     ip = ip,
                     mac = mac,
-                    name = resolveName(ip),
+                    name = NameResolver.cached(ip, mac),
                     vendor = Oui.vendorFor(mac),
                     online = true,
                     source = "scan"
@@ -183,7 +183,7 @@ object NetScan {
             if (!ip.startsWith(net.base + ".") || seen.contains(ip)) continue
             if (mac == "FF:FF:FF:FF:FF:FF") continue
             list.add(
-                Device(ip, mac, resolveName(ip), Oui.vendorFor(mac), true, "arp")
+                Device(ip, mac, NameResolver.cached(ip, mac), Oui.vendorFor(mac), true, "arp")
             )
         }
         // the modem is always worth showing, even when it hides its ports
@@ -194,11 +194,85 @@ object NetScan {
         list.sortedBy { it.ip.split(".").last().toIntOrNull() ?: 0 }
     }
 
-    private fun resolveName(ip: String): String = try {
-        val a = InetAddress.getByName(ip)
-        val h = a.canonicalHostName
-        if (h == null || h == ip) "" else h.substringBefore(".").ifEmpty { "" }
-    } catch (_: Throwable) {
-        ""
+
+    // ---------------------------------------------------------------- strict probe
+    /**
+     * Ports that real devices answer on. Kept broad on purpose: a phone that ignores
+     * ICMP usually still has one of these open (a printer 9100, a TV 8008/5000/1900,
+     * a camera 554/80, a NAS 445/139, a router 80/53).
+     */
+    private val STRICT_PORTS = intArrayOf(
+        80, 443, 53, 22, 62078, 445, 8080, 9100
+    )
+
+    /** One real ICMP echo through the system ping binary (no root needed). */
+    fun icmp(ip: String, waitSec: Int = 1): Boolean {
+        return try {
+            val p = ProcessBuilder("/system/bin/ping", "-c", "1", "-w", (waitSec + 1).toString(), ip)
+                .redirectErrorStream(true)
+                .start()
+            val out = p.inputStream.bufferedReader().readText()
+            p.waitFor()
+            out.contains("1 received", true) || out.contains("1 packets received", true) ||
+                out.contains("bytes from", true)
+        } catch (_: Throwable) {
+            false
+        }
     }
+
+    /** TCP connect across every port a device might have open. */
+    fun tcpHit(ip: String, timeout: Int = 110): Boolean {
+        for (p in STRICT_PORTS) {
+            try {
+                Socket().use { s ->
+                    s.connect(InetSocketAddress(ip, p), timeout)
+                    return true
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        return false
+    }
+
+    /**
+     * A device counts as present only if it answers *right now*: a TCP port, or an
+     * ICMP echo. Nothing is taken from the ARP table, nothing from the DHCP lease
+     * table — those two only supply names, so a device that left cannot linger.
+     */
+    fun isLiveStrict(ip: String): Boolean = tcpHit(ip) || icmp(ip)
+
+    /**
+     * Strict sweep with a live callback: every confirmed host is reported the
+     * moment it answers, so the radar can light up devices one by one.
+     */
+    suspend fun sweepStrict(
+        net: Net,
+        concurrency: Int = 32,
+        onProgress: (Float) -> Unit = {},
+        onFound: suspend (String) -> Unit = {}
+    ): List<String> = withContext(Dispatchers.IO) {
+        val gate = Semaphore(concurrency)
+        val hits = java.util.Collections.synchronizedList(ArrayList<String>())
+        val done = java.util.concurrent.atomic.AtomicInteger(0)
+        val total = 254
+        coroutineScope {
+            val jobs = (1..254).map { i ->
+                async {
+                    gate.withPermit {
+                        val ip = "${net.base}.$i"
+                        if (ip != net.self && isLiveStrict(ip)) {
+                            hits.add(ip)
+                            onFound(ip)
+                        }
+                        val d = done.incrementAndGet()
+                        if (d % 8 == 0 || d == total) onProgress(d.toFloat() / total.toFloat())
+                    }
+                }
+            }
+            jobs.awaitAll()
+        }
+        onProgress(1f)
+        hits.sortedBy { it.split(".").last().toIntOrNull() ?: 0 }
+    }
+
 }

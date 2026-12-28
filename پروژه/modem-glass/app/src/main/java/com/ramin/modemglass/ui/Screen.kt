@@ -26,7 +26,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** پایه‌ی صفحه‌ها: اسکرول عمودی + مدیریت کوروتین‌ها */
 abstract class Screen(context: Context) : FrameLayout(context) {
 
     protected val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -81,7 +80,6 @@ abstract class Screen(context: Context) : FrameLayout(context) {
     }
 }
 
-/** برگه‌ی پایین (bottom sheet) بدون نیاز به Material */
 object Sheets {
 
     /**
@@ -141,7 +139,6 @@ object Sheets {
     }
 }
 
-/** آواتار دایره‌ای داخل قاب شیشه‌ای */
 class AvatarView(context: Context, private val bitmap: Bitmap?) : View(context) {
 
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }

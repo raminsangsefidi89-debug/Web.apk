@@ -13,7 +13,7 @@ env:
 
 jobs:
   modem-glass:
-    name: مودم من — ساخت ۵ فایل APK
+    name: DL2640 — build five APKs
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,16 +33,16 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: خواندن شماره نسخه از Gradle
+      - name: Read the version from Gradle
         id: v
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' "$PROJECT_DIR/app/build.gradle.kts" | head -1)
           C=$(grep -oP 'versionCode = \K[0-9]+' "$PROJECT_DIR/app/build.gradle.kts" | head -1)
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "code=$C" >> "$GITHUB_OUTPUT"
-          echo "نسخه: $V ($C)"
+          echo "version: $V ($C)"
 
-      - name: Decode keystore (اگر Secrets تنظیم شده باشد)
+      - name: Decode keystore (when the secrets exist)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -83,7 +83,7 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/build.log
           if-no-files-found: ignore
 
-      - name: بسته‌بندی فایل‌ها با نام مرتب
+      - name: Package files with tidy names
         id: dist
         run: |
           set -e
@@ -96,12 +96,12 @@ jobs:
           cp "$OUT/app-x86_64-release.apk"         "dist/ModemGlass-$V-x86_64.apk"
           cp "$OUT/app-x86-release.apk"            "dist/ModemGlass-$V-x86.apk"
           ( cd dist && sha256sum ./*.apk > SHA256SUMS.txt )
-          printf 'نسخه: %s (code %s)\nبیلد: %s\nشاخه: %s\nکامیت: %s\n' \
+          printf 'Version: %s (code %s)\nBuild: %s\nRef: %s\nCommit: %s\n' \
             "$V" "${{ steps.v.outputs.code }}" "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA" > dist/BUILD.txt
           ls -lh dist
           echo "count=$(ls dist/*.apk | wc -l)" >> "$GITHUB_OUTPUT"
 
-      - name: بررسی تعداد خروجی‌ها
+      - name: Check the output count
         run: test "${{ steps.dist.outputs.count }}" -eq 5 || { echo "Expected 5 APKs"; exit 1; }
 
       - name: Upload APK artifacts
@@ -112,42 +112,81 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: انتشار ریلیز نسخه‌دار (تگ v*)
+      - name: Mirror the output to the apk-export branch
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          rm -rf /tmp/apexp && mkdir -p /tmp/apexp
+          cp dist/* /tmp/apexp/
+          cd /tmp/apexp
+          git init -q
+          git checkout -q -b apk-export
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "APK build $GITHUB_RUN_ID from $GITHUB_REF_NAME"
+          for attempt in 1 2 3 4; do
+            if git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-export; then
+              exit 0
+            fi
+            echo "apk-export push failed (attempt $attempt) — retrying in 10s"
+            sleep 10
+          done
+          echo "could not mirror to apk-export" >&2
+          exit 0
+
+      - name: Publish the versioned release (v* tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: مودم من — نسخه ${{ steps.v.outputs.version }}
+          name: DL2640 — version ${{ steps.v.outputs.version }}
           body: |
-            ## مودم من (Modem Glass) — نسخه ${{ steps.v.outputs.version }}
-            اپلیکیشن اندروید مدیریت و نمایش سه‌بعدی مودم **D-Link DSL-2640U/N** با طراحی شیشه‌ای.
+            ## DL2640 — version ${{ steps.v.outputs.version }}
+            Android app for managing the **D-Link DSL-2640U/N** modem, with a glass UI, a live 3D
+            model and a real telnet/SSH CLI screen.
 
-            | فایل | مناسب برای |
+            | File | Best for |
             |---|---|
-            | `ModemGlass-${{ steps.v.outputs.version }}-universal.apk` | همه‌ی گوشی‌ها (پیشنهادی) |
-            | `*-arm64-v8a.apk` | گوشی‌های ۶۴ بیتی امروزی |
-            | `*-armeabi-v7a.apk` | گوشی‌های ۳۲ بیتی قدیمی |
-            | `*-x86_64.apk` / `*-x86.apk` | شبیه‌ساز و تبلت‌های اینتل |
+            | `ModemGlass-${{ steps.v.outputs.version }}-universal.apk` | every phone (recommended) |
+            | `*-arm64-v8a.apk` | current 64-bit phones |
+            | `*-armeabi-v7a.apk` | older 32-bit phones |
+            | `*-x86_64.apk` / `*-x86.apk` | emulators and Intel tablets |
 
-            `SHA256SUMS.txt` برای بررسی سالم بودن فایل پیوست شده است.
-            راهنمای کامل: [`پروژه/modem-glass/README.md`](https://github.com/${{ github.repository }}/blob/main/پروژه/modem-glass/README.md)
+            `SHA256SUMS.txt` is attached so you can verify the download.
+            Full guide: [`پروژه/modem-glass/README.md`](https://github.com/${{ github.repository }}/blob/main/پروژه/modem-glass/README.md)
           files: dist/*
           draft: false
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: انتشار ریلیز «آخرین بیلد» (شاخه‌ها)
+      - name: Publish the rolling "latest build" release (branches)
         if: startsWith(github.ref, 'refs/heads/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: modemglass-latest
-          name: مودم من — آخرین بیلد (v${{ steps.v.outputs.version }})
+          name: DL2640 — latest build (v${{ steps.v.outputs.version }})
           body: |
-            آخرین بیلد خودکار از شاخه‌ی `${{ github.ref_name }}`
-            نسخه: **${{ steps.v.outputs.version }}** — کامیت: `${{ github.sha }}`
+            Latest automatic build from `${{ github.ref_name }}`
+            Version: **${{ steps.v.outputs.version }}** — commit: `${{ github.sha }}`
 
-            این ریلیز خودکار است و با هر تغییر بازنویسی می‌شود؛ برای نسخه‌ی پایدار، ریلیزهای با تگ `v*` را ببینید.
+            This release is rebuilt on every change; for a stable version see the releases tagged `v*`.
           files: dist/*
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  assets:
+    name: Assets — outlined-text review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the path measurement tool
+        run: pip install fonttools
+      - name: Review the SVG assets
+        run: python3 tools/check_assets.py

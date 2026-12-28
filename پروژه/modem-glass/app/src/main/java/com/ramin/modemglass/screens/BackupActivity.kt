@@ -38,38 +38,35 @@ class BackupActivity : GlassActivity() {
     private lateinit var status: TextView
     private var pendingExport: BackupEntry? = null
 
-    private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importFile(uri)
-    }
-
     private val createFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val entry = pendingExport
         if (uri != null && entry != null) exportTo(entry, uri)
     }
 
-    override fun title(): String = "Backup & restore"
-    override fun subtitle(): String = "Real files · max 20 MB · latest backups kept"
+    override fun title(): String = "Backup and restore"
+    override fun subtitle(): String = "Real files · fetched automatically from the modem"
 
     override fun build() {
         content.removeAllViews()
         content.addView(label(
-            "Every backup is a real file on this phone. Settings snapshots can be restored in one tap; " +
-                "any file you choose is copied byte-for-byte together with its SHA-256 fingerprint.",
+            "Every backup is a real file on this phone: a settings snapshot and the support file that" +
+                "is downloaded from the modem panel — with a SHA-256 fingerprint.",
             11.5f, Palette.INK2
         ))
         content.addView(vspace(14))
 
-        content.addView(fullButton("Create a settings backup now", R.drawable.ic_check) {
+        content.addView(fullButton("Create settings backup (JSON)", R.drawable.ic_check) {
             snapshot("manual")
         })
         content.addView(vspace(10))
-        content.addView(fullButton("Choose a file from this device (≤ 20 MB)", R.drawable.ic_share, accent = false) {
-            try {
-                pickFile.launch(arrayOf("*/*"))
-            } catch (t: Throwable) {
-                setStatus("Could not open the file picker: ${t.message}")
-            }
-        })
+        content.addView(fullButton("Download the backup file from the modem", R.drawable.ic_router) { pullFromPanel() })
+        content.addView(vspace(8))
+        content.addView(label(
+            "A backup only ever comes from the modem: any file that the panel page produces (downloads) —" +
+                "such as config.xml or a system support file — is stored here immediately." +
+                "Picking files from the phone has been removed.",
+            10.5f, Palette.INK3
+        ))
         content.addView(vspace(12))
 
         status = label("", 11f, Palette.GREEN)
@@ -81,6 +78,9 @@ class BackupActivity : GlassActivity() {
         listHost = column { }
         content.addView(listHost)
         content.addView(vspace(20))
+        uiScope.launch {
+            com.ramin.modemglass.data.Backups.changed.collect { refreshList() }
+        }
         refreshList()
     }
 
@@ -107,11 +107,19 @@ class BackupActivity : GlassActivity() {
     }
 
     private fun entryCard(e: BackupEntry): LinearLayout {
-        val accent = if (e.kind == "settings") Palette.ACCENT else Palette.ACCENT_2
+        val accent = when (e.kind) {
+            "settings" -> Palette.ACCENT
+            "router" -> Palette.GREEN
+            else -> Palette.ACCENT_2
+        }
         val card = glassCard(radiusDp = 20f, padDp = 14f, accent = accent)
         card.addView(row {
             addView(iconCircle(
-                if (e.kind == "settings") R.drawable.ic_settings else R.drawable.ic_copy,
+                when (e.kind) {
+                    "settings" -> R.drawable.ic_settings
+                    "router" -> R.drawable.ic_router
+                    else -> R.drawable.ic_copy
+                },
                 36f, accent, accent
             ))
             addView(hspace(12))
@@ -133,6 +141,22 @@ class BackupActivity : GlassActivity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         return card
+    }
+
+    private fun pullFromPanel() {
+        uiScope.launch {
+            setStatus("Fetching the backup from the modem…", Palette.INK2)
+            val entry = com.ramin.modemglass.data.RouterApi.backupConfig(this@BackupActivity)
+            refreshList()
+            if (entry != null) {
+                setStatus("Backup saved: ${entry.name} (${entry.prettySize})")
+            } else {
+                setStatus(
+                    "The panel returned no file. Press the modem Backup button on the Panel page; the file is stored here automatically.",
+                    Palette.AMBER
+                )
+            }
+        }
     }
 
     private fun snapshot(reason: String) {

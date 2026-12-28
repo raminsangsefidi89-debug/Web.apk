@@ -60,6 +60,18 @@
             android:theme="@style/Theme.ModemGlass" />
 
         <activity
+            android:name=".screens.ToolboxActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.ModemGlass" />
+
+        <activity
+            android:name=".screens.TunnelActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/Theme.ModemGlass" />
+
+        <activity
             android:name=".screens.ActionsActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"

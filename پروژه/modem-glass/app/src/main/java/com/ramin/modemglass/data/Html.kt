@@ -1,6 +1,5 @@
 package com.ramin.modemglass.data
 
-/** ابزارهای سبک برای خواندن HTML پنل مودم‌های قدیمی (بدون کتابخانه اضافه) */
 object Html {
 
     enum class FieldKind { TEXT, PASSWORD, HIDDEN, CHECKBOX, RADIO, SUBMIT, OTHER }
@@ -108,7 +107,6 @@ object Html {
         return true
     }
 
-    /** استخراج دستگاه‌ها از جدول‌های DHCP / Wireless Client */
     fun parseDevices(html: String): List<Device> {
         val out = ArrayList<Device>()
         val seen = HashSet<String>()
@@ -147,7 +145,6 @@ object Html {
         return out
     }
 
-    /** گرفتن مقدار یک برچسب از متن صفحه */
     fun grab(text: String, vararg labels: String): String {
         for (label in labels) {
             val idx = text.indexOf(label, ignoreCase = true)

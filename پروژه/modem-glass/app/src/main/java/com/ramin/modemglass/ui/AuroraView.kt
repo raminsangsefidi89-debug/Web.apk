@@ -12,7 +12,6 @@ import android.view.animation.LinearInterpolator
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** پس‌زمینه‌ی زنده: هاله‌های رنگی آرام (بدون کتابخانه‌ی اضافه) */
 class AuroraView(context: Context) : View(context) {
 
     private val paints = ArrayList<Paint>()
@@ -73,7 +72,6 @@ class AuroraView(context: Context) : View(context) {
             canvas.drawCircle(cx, cy, r, p)
         }
 
-        // تیرگی پایین صفحه با گرادیان مشکی برای خوانایی
         val v = Paint(Paint.ANTI_ALIAS_FLAG)
         v.shader = LinearGradient(
             0f, h * 0.45f, 0f, h,

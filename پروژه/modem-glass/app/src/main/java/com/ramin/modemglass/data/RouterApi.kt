@@ -14,14 +14,6 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
-/**
- * ارتباط با پنل وب مودم D-Link DSL-2640U (و مودم‌های مشابه).
- *
- * سه لایه کار می‌کند:
- *  ۱) ورود خودکار به رابط وب‌پروک (firmware قدیمی ME و NRU)
- *  ۲) ورود خودکار به هر فرم لاگین دیگری (تشخیص عمومی فرم)
- *  ۳) خواندن صفحات با HTML عمومی (فریم‌ست، جدول DHCP، آمار خط)
- */
 object RouterApi {
 
     var routerMac: String = ""
@@ -115,6 +107,33 @@ object RouterApi {
         result
     }
 
+    // ------------------------------------------------------- generic page probing
+
+    data class PageHit(val menu: String, val page: String, val html: String)
+
+    suspend fun findPage(
+        keywords: List<String>,
+        candidates: List<Pair<String, String>>
+    ): PageHit? = withContext(Dispatchers.IO) {
+        for ((menu, page) in candidates) {
+            val path = "/cgi-bin/webproc?getpage=html/index.html&errorpage=html/main.html" +
+                "&var:menu=$menu&var:page=$page"
+            val res = try {
+                get(path)
+            } catch (_: Throwable) {
+                null
+            } ?: continue
+            if (res.first !in 200..399) continue
+            val html = res.second
+            if (html.length < 200) continue
+            if (looksLoggedOut(html)) continue
+            if (keywords.any { html.contains(it, ignoreCase = true) }) {
+                return@withContext PageHit(menu, page, html)
+            }
+        }
+        null
+    }
+
     suspend fun post(path: String, body: RequestBody, extraHeaders: Map<String, String> = emptyMap()): Pair<Int, String>? =
         withContext(Dispatchers.IO) {
             val url = if (path.startsWith("http")) path else baseUrl + path
@@ -135,7 +154,7 @@ object RouterApi {
     private fun looksLoggedOut(html: String): Boolean {
         val h = html.lowercase()
         val hasPassInput = h.contains("type=\"password\"") || h.contains("type='password'")
-        val hasLoginWord = h.contains("login") || h.contains("password") || h.contains("رمز")
+        val hasLoginWord = h.contains("login") || h.contains("password") || h.contains("Password")
         return hasPassInput && hasLoginWord
     }
 
@@ -162,7 +181,6 @@ object RouterApi {
         return false
     }
 
-    /** ورود مخصوص فریم‌ور SOHO دی‌لینک (obj-action=auth روی /cgi-bin/webproc) */
     private suspend fun dlinkWebProcLogin(user: String, pass: String): Boolean {
         val sid = randomSid()
         val paths = listOf("/cgi-bin/webproc", "/webproc", "/cgi-bin/webproc.cgi")
@@ -190,7 +208,6 @@ object RouterApi {
         return false
     }
 
-    /** ورود عمومی: فرم لاگین صفحه اصلی را پیدا می‌کند، پر می‌کند و ارسال می‌کند */
     private suspend fun genericFormLogin(user: String, pass: String): Boolean {
         val page = get("/") ?: return false
         if (page.first !in 200..399) return false
@@ -251,7 +268,6 @@ object RouterApi {
 
     data class Harvest(val raw: String, val text: String, val pagesOk: Int)
 
-    /** صفحه اصلی و فریم‌هایش و چند صفحه شناخته‌شده را می‌خواند */
     suspend fun harvest(deep: Boolean = true): Harvest {
         val sbRaw = StringBuilder()
         var ok = 0
@@ -311,7 +327,7 @@ object RouterApi {
             lanClients = Html.grab(h.text, "LAN Clients", "Number of Clients", "DHCP Clients")
         )
         if (!routerMac.isNullOrEmpty()) {
-            // MAC مودم از جدول رابط LAN (در صورت وجود)
+
         }
         return st
     }
@@ -346,9 +362,6 @@ object RouterApi {
 
     // --------------------------------------------------------------- actions
 
-    /** تلاش برای بلاک کردن MAC در فیلتر MAC مودم */
-    /** تلاش برای ری‌استارت مودم از طریق رابط وب */
-    /** اجرای یک فرم واقعی پنل (اکشن + فیلدها) بدون باز کردن مرورگر */
     suspend fun submit(action: String, fields: Map<String, String>): Pair<Int, String>? =
         withContext(Dispatchers.IO) {
             val url = normalise(action)
@@ -381,6 +394,56 @@ object RouterApi {
         }
         return false
     }
+
+    // --------------------------------------------------------- router backup
+
+    suspend fun backupConfig(context: android.content.Context): BackupEntry? = withContext(Dispatchers.IO) {
+        configure(Prefs.routerUrl)
+        try {
+            login()
+        } catch (_: Throwable) {
+        }
+        val candidates = listOf(
+            listOf("getpage" to "html/index.html", "errorpage" to "html/main.html", "var:menu" to "maintenance", "var:page" to "backup", "obj-action" to "backup"),
+            listOf("getpage" to "html/index.html", "errorpage" to "html/main.html", "var:menu" to "tools", "var:page" to "backup", "obj-action" to "backup"),
+            listOf("getpage" to "html/index.html", "errorpage" to "html/main.html", "var:menu" to "system", "var:page" to "config", "obj-action" to "backup"),
+            listOf("getpage" to "html/backup.html", "errorpage" to "html/main.html", "var:menu" to "maintenance", "var:page" to "backup"),
+            listOf("var:menu" to "maintenance", "var:page" to "backup", "obj-action" to "backup"),
+        )
+        for (fields in candidates) {
+            val body = FormBody.Builder().apply { fields.forEach { (k, v) -> add(k, v) } }.build()
+            val url = baseUrl + "/cgi-bin/webproc"
+            val request = Request.Builder()
+                .url(url)
+                .post(body)
+                .header("User-Agent", UA)
+                .header("Referer", baseUrl + "/cgi-bin/webproc")
+                .header("Origin", baseUrl)
+                .header("Accept", "*/*")
+                .build()
+            try {
+                client.newCall(request).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use
+                    val type = resp.header("Content-Type") ?: ""
+                    val disp = resp.header("Content-Disposition")
+                    val looksFile = disp?.contains("attachment", true) == true ||
+                        !type.contains("html", true)
+                    if (!looksFile) return@use
+                    val bytes = resp.body?.bytes() ?: return@use
+                    if (bytes.size < 64 || bytes.size > Backup_MAX) return@use
+                    val name = PanelDownload.nameFrom(disp) ?: "config.xml"
+                    val entry = Backups.saveStream(
+                        context, name, "router", bytes.inputStream()
+                    )
+                    if (entry != null) return@withContext entry
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        null
+    }
+
+    private const val Backup_MAX = 25 * 1024 * 1024
 
     private const val UA =
         "Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"

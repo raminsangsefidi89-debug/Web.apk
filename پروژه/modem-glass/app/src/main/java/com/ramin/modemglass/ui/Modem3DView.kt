@@ -54,17 +54,26 @@ class Modem3DView(context: Context) : View(context) {
     private var fastFrames = 0
     private var glowEnabled = true
 
-    private val leds = booleanArrayOf(true, true, true, false, false, false, false, true, true)
+    companion object {
+        const val BUCKETS = 384
+        private const val LED_COUNT = 9
+        private const val LED_AMBER = 0xFFFFB347.toInt()
+        private const val LED_GREEN = 0xFF56ECAC.toInt()
+    }
+
+    private val leds = BooleanArray(LED_COUNT) { true }
+    // the nine indicator windows of the DSL-2640U (power · dsl · internet ·
+    // lan 1-4 · wlan · status), taken straight from the mesh long before it ships
     private val ledPos = floatArrayOf(
-        -0.25675f, -0.00115f, 0.43305f,
-        -0.18933f, -0.00115f, 0.43305f,
-        -0.12191f, -0.00115f, 0.43305f,
-        -0.06242f, -0.00115f, 0.43305f,
-        -0.00689f, -0.00115f, 0.43305f,
-        0.04466f, -0.00115f, 0.43305f,
-        0.09622f, -0.00115f, 0.43305f,
-        0.15175f, -0.00115f, 0.43305f,
-        0.24693f, -0.00115f, 0.43305f
+        -0.2568f, 0.0920f, 0.3874f,
+        -0.1894f, 0.0920f, 0.3874f,
+        -0.1220f, 0.0920f, 0.3874f,
+        -0.0625f, 0.0920f, 0.3874f,
+        -0.0070f, 0.0920f, 0.3874f,
+        0.0446f, 0.0920f, 0.3874f,
+        0.0961f, 0.0920f, 0.3874f,
+        0.1517f, 0.0920f, 0.3874f,
+        0.2468f, 0.0920f, 0.3874f
     )
 
     // per-vertex scratch
@@ -80,6 +89,7 @@ class Modem3DView(context: Context) : View(context) {
     private var orderArr = IntArray(0)
     private var bucketCounts = IntArray(0)
     private var bucketCursor = IntArray(0)
+    private var triDepthArr = FloatArray(0)
 
     // bbox corners (centred) for auto-fit
     private var corners = FloatArray(0)
@@ -147,6 +157,7 @@ class Modem3DView(context: Context) : View(context) {
         orderArr = IntArray(m.triCount)
         bucketCounts = IntArray(BUCKETS + 1)
         bucketCursor = IntArray(BUCKETS + 1)
+        triDepthArr = FloatArray(m.triCount)
 
         val cx = (m.minX + m.maxX) * 0.5f
         val cy = (m.minY + m.maxY) * 0.5f
@@ -181,6 +192,9 @@ class Modem3DView(context: Context) : View(context) {
         leds[8] = status
         invalidate()
     }
+
+    /** Told when this phone cannot keep up; the host swaps in the motion-graphic loop. */
+    var onTooSlow: (() -> Unit)? = null
 
     fun nudge() {
         autoRotate = true
@@ -241,6 +255,11 @@ class Modem3DView(context: Context) : View(context) {
         if (frameMs > 24f) {
             fastFrames++
             if (fastFrames > 45 && glowEnabled) glowEnabled = false
+            // still slow with the extras off → the phone needs the rendered video instead
+            if (fastFrames > 120) {
+                fastFrames = 0
+                onTooSlow?.invoke()
+            }
         } else if (frameMs < 18f) {
             fastFrames = 0
             if (!glowEnabled) glowEnabled = true
@@ -354,10 +373,17 @@ class Modem3DView(context: Context) : View(context) {
             val diff = max(0f, nX * l1x + nY * l1y + nZ * l1z)
             val diff2 = max(0f, nX * l2x + nY * l2y + nZ * l2z)
             val diff3 = max(0f, nX * l3x + nY * l3y + nZ * l3z)
-            val spec = max(0f, nX * hx1 + nY * hy1 + nZ * hz1).pow(48f)
-            val spec2 = max(0f, nX * hx2 + nY * hy2 + nZ * hz2).pow(22f)
-            val rim = (1f - min(1f, abs(nZ))).pow(2.6f)
-            val env = min(1f, max(0f, nY * 0.5f + 0.5f)).pow(1.15f)
+            // speculars by repeated squaring: same look, a fraction of the cost
+            var s0 = max(0f, nX * hx1 + nY * hy1 + nZ * hz1)
+            s0 *= s0; s0 *= s0; s0 *= s0; s0 *= s0; s0 *= s0; s0 *= s0   // ^64
+            val spec = s0
+            var s1 = max(0f, nX * hx2 + nY * hy2 + nZ * hz2)
+            s1 *= s1; s1 *= s1; s1 *= s1; s1 *= s1                        // ^16
+            val spec2 = s1
+            val rimA = 1f - min(1f, abs(nZ))
+            val rim = rimA * rimA * (0.6f + 0.4f * rimA)
+            val envA = min(1f, max(0f, nY * 0.5f + 0.5f))
+            val env = envA * (0.86f + 0.14f * envA)
             val ao = 0.72f + 0.28f * ((dMax - depth[i]) / dSpan)
 
             val c = m.col[i]
@@ -388,12 +414,17 @@ class Modem3DView(context: Context) : View(context) {
         var minD = Float.MAX_VALUE
         var maxD = -Float.MAX_VALUE
         var visible = 0
+        val triDepth = triDepthArr
         for (t in 0 until triCount) {
             val a = idx[t * 3]; val b = idx[t * 3 + 1]; val c = idx[t * 3 + 2]
             val nz = (nRotZ[a] + nRotZ[b] + nRotZ[c]) / 3f
-            if (nz <= 0.015f) continue
+            if (nz <= 0.015f) {
+                triDepth[t] = -1f
+                continue
+            }
             visible++
             val d = (depth[a] + depth[b] + depth[c]) / 3f
+            triDepth[t] = d
             if (d < minD) minD = d
             if (d > maxD) maxD = d
         }
@@ -401,9 +432,8 @@ class Modem3DView(context: Context) : View(context) {
         if (maxD <= minD) maxD = minD + 1f
         val span = maxD - minD
         for (t in 0 until triCount) {
-            val a = idx[t * 3]; val b = idx[t * 3 + 1]; val c = idx[t * 3 + 2]
-            if ((nRotZ[a] + nRotZ[b] + nRotZ[c]) / 3f <= 0.015f) continue
-            val d = (depth[a] + depth[b] + depth[c]) / 3f
+            val d = triDepth[t]
+            if (d < 0f) continue
             val bucket = (((d - minD) / span) * (BUCKETS - 1)).toInt().coerceIn(0, BUCKETS - 1)
             counts[bucket + 1]++
         }
@@ -412,9 +442,8 @@ class Modem3DView(context: Context) : View(context) {
         val cursor = bucketCursor
         System.arraycopy(counts, 0, cursor, 0, counts.size)
         for (t in 0 until triCount) {
-            val a = idx[t * 3]; val b = idx[t * 3 + 1]; val c = idx[t * 3 + 2]
-            if ((nRotZ[a] + nRotZ[b] + nRotZ[c]) / 3f <= 0.015f) continue
-            val d = (depth[a] + depth[b] + depth[c]) / 3f
+            val d = triDepth[t]
+            if (d < 0f) continue
             val bucket = (((d - minD) / span) * (BUCKETS - 1)).toInt().coerceIn(0, BUCKETS - 1)
             order[cursor[bucket]++] = t
         }
@@ -491,7 +520,7 @@ class Modem3DView(context: Context) : View(context) {
         val nz = cyaw * cp
         if (nz <= 0.05f) return
         val facing = min(1f, (nz - 0.05f) / 0.45f)
-        for (i in 0 until 9) {
+        for (i in 0 until LED_COUNT) {
             val x = ledPos[i * 3] - m.centerX
             val y = ledPos[i * 3 + 1] - m.centerY
             val z = ledPos[i * 3 + 2] - m.centerZ
@@ -503,32 +532,54 @@ class Modem3DView(context: Context) : View(context) {
             val s = focal / d
             val cx = w * 0.5f + x1 * s
             val cy = h * 0.5f - y2 * s
-            val r = max(1.8f, 0.0125f * s)
+            // the nine windows sit only ~5 % of the model width apart, so the halo
+            // has to stay tight or they merge into one smear
+            val r = max(1.4f, 0.0062f * s)
             val on = leds[i]
+            val tint = if (i == 0) LED_AMBER else LED_GREEN
             if (on) {
                 glowPaint.shader = RadialGradient(
-                    cx, cy, r * 6.4f,
+                    cx, cy, r * 5f,
                     intArrayOf(
-                        0xFFFFD79A.toInt().alpha((130 * facing).toInt()),
-                        0xFFFFB347.toInt().alpha((48 * facing).toInt()),
-                        0x00FFB347
+                        tint.alpha((120 * facing).toInt()),
+                        tint.alpha((44 * facing).toInt()),
+                        tint.alpha(0)
                     ),
                     floatArrayOf(0f, 0.42f, 1f),
                     Shader.TileMode.CLAMP
                 )
-                canvas.drawCircle(cx, cy, r * 6.4f, glowPaint)
+                canvas.drawCircle(cx, cy, r * 5f, glowPaint)
                 glowPaint.shader = null
-                glowPaint.color = 0xFFFFC46B.toInt().alpha((240 * facing).toInt())
-                canvas.drawCircle(cx, cy, r * 0.95f, glowPaint)
+                glowPaint.color = tint.alpha((245 * facing).toInt())
+                canvas.drawCircle(cx, cy, r, glowPaint)
             } else {
                 glowPaint.shader = null
-                glowPaint.color = 0xFF463F33.toInt().alpha((170 * facing).toInt())
-                canvas.drawCircle(cx, cy, r * 0.9f, glowPaint)
+                glowPaint.color = 0xFF2B3138.toInt().alpha((190 * facing).toInt())
+                canvas.drawCircle(cx, cy, r * 0.85f, glowPaint)
             }
         }
     }
 
+    /** Still frame of the same model, used when the mesh cannot be read at all. */
+    private val poster: android.graphics.Bitmap? by lazy {
+        try {
+            context.assets.open("modem_hero.webp").use { android.graphics.BitmapFactory.decodeStream(it) }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun drawFallback(canvas: Canvas, w: Float, h: Float) {
+        val img = poster
+        if (img != null) {
+            val scale = max(w / img.width, h / img.height)
+            val dw = img.width * scale
+            val dh = img.height * scale
+            val left = (w - dw) / 2f
+            val top = (h - dh) / 2f
+            canvas.drawBitmap(img, null, android.graphics.RectF(left, top, left + dw, top + dh), fallbackPaint)
+            return
+        }
         val bw = w * 0.8f
         val bh = h * 0.24f
         val left = (w - bw) / 2f
@@ -550,8 +601,8 @@ class Modem3DView(context: Context) : View(context) {
         fallbackPaint.style = Paint.Style.FILL
 
         val ledY = top + bh * 0.52f
-        var lx = left + bw * 0.16f
-        for (i in 0 until 9) {
+        var lx = left + bw * 0.17f
+        for (i in 0 until LED_COUNT) {
             if (leds[i]) {
                 glowPaint.shader = RadialGradient(
                     lx, ledY, 18f,
@@ -567,13 +618,10 @@ class Modem3DView(context: Context) : View(context) {
                 glowPaint.color = 0xFF463F33.toInt()
             }
             canvas.drawCircle(lx, ledY, 3.4f, glowPaint)
-            lx += bw * 0.082f
+            lx += bw * 0.075f
         }
     }
 
-    private companion object {
-        const val BUCKETS = 384
-    }
 }
 
 /** Loads the bundled mesh once, repairs its winding order and caches the bounds. */

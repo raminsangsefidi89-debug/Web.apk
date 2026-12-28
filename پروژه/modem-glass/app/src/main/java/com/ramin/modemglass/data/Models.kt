@@ -8,7 +8,9 @@ data class Device(
     val name: String,
     val vendor: String = "",
     val online: Boolean = true,
-    val source: String = "router"
+    val source: String = "router",
+    /** Where the name came from: DHCP name · mDNS/NetBIOS · Vendor (OUI) · Unknown */
+    val nameSource: String = ""
 ) {
     val kind: DeviceKind
         get() {
@@ -33,7 +35,6 @@ data class Device(
         }
 }
 
-/** وضعیت کلی مودم که از پنل وب خوانده می‌شود */
 data class RouterStatus(
     val reachable: Boolean = false,
     val loggedIn: Boolean = false,
@@ -54,4 +55,3 @@ data class RouterStatus(
     val online: Boolean get() = reachable && loggedIn
 }
 
-/** نتیجه تلاش برای قطع/بلاک کردن دستگاه */
