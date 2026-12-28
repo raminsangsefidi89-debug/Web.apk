@@ -149,11 +149,14 @@ fn apply_event(window: &MainWindow, event: UiEvent) {
         UiEvent::Log(message) => window.set_log_text(message.into()),
         UiEvent::Devices(devices) => {
             let online = devices.iter().filter(|device| device.is_online()).count();
-            window.set_device_summary(format!(
-                "{} online · {} total · select a device to sync",
-                online,
-                devices.len()
-            ));
+            window.set_device_summary(
+                format!(
+                    "{} online · {} total · select a device to sync",
+                    online,
+                    devices.len()
+                )
+                .into(),
+            );
             let serials: Vec<slint::SharedString> = devices
                 .iter()
                 .map(|device| slint::SharedString::from(device.serial.clone()))
