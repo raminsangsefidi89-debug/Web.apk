@@ -11,8 +11,8 @@ android {
         applicationId = "com.ramin.modemglass"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.8.0"
+        versionCode = 11
+        versionName = "1.9.0"
         resourceConfigurations += listOf("en")
     }
 
@@ -104,6 +104,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.work.runtime)
     implementation(libs.zxing.core)
+
+    // SSH خالص جاوا (بدون کد بومی) برای دکمه‌های CLI روی میزبان‌های SSH
+    implementation("com.github.mwiede:jsch:2.28.9")
 
     // دوربین + تشخیص متن روی دستگاه (برای خواندن MAC از عکس)
     implementation("androidx.camera:camera-core:1.3.4")

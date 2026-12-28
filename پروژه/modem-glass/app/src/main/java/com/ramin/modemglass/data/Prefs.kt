@@ -151,6 +151,47 @@ object Prefs {
         deviceNames = map
     }
 
+    // ------------------------------------------------ تونل و CLI (نسخهٔ ۱٫۹٫۰)
+
+    /**
+     * آدرس هدف برای تونل/CLI. خالی یعنی «دروازهٔ همین شبکه» — همان آدرسی که
+     * [Gateway] تشخیص می‌دهد. با Tailscale اینجا آدرس یا نام تونلی مودم می‌نشیند.
+     */
+    var tunnelHost: String
+        get() = s().getString("tunnel_host", "")?.trim().orEmpty()
+        set(v) = s().edit().putString("tunnel_host", v.trim()).apply()
+
+    /** auto | telnet | ssh */
+    var cliProto: String
+        get() = s().getString("cli_proto", "auto") ?: "auto"
+        set(v) = s().edit().putString("cli_proto", v).apply()
+
+    var telnetPort: Int
+        get() = s().getInt("telnet_port", 23)
+        set(v) = s().edit().putInt("telnet_port", v.coerceIn(1, 65535)).apply()
+
+    var sshPort: Int
+        get() = s().getInt("ssh_port", 22)
+        set(v) = s().edit().putInt("ssh_port", v.coerceIn(1, 65535)).apply()
+
+    /** شل آزاد فقط بعد از یک تأیید صریح باز می‌شود. */
+    var shellUnlocked: Boolean
+        get() = s().getBoolean("shell_unlocked", false)
+        set(v) = s().edit().putBoolean("shell_unlocked", v).apply()
+
+    /** دستوری که برای یک دکمه واقعاً جواب داد (یادگیری تدریجی) */
+    fun cliBinding(id: String): String = s().getString("cli_cmd_$id", "") ?: ""
+
+    fun setCliBinding(id: String, command: String) {
+        s().edit().putString("cli_cmd_$id", command).apply()
+    }
+
+    fun forgetCliBindings() {
+        val edit = s().edit()
+        s().all.keys.filter { it.startsWith("cli_cmd_") }.forEach { edit.remove(it) }
+        edit.apply()
+    }
+
     const val DEFAULT_URL = "http://192.168.1.1"
 }
 
