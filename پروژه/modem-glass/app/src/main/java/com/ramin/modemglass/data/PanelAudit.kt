@@ -1,13 +1,5 @@
 package com.ramin.modemglass.data
 
-/**
- * ممیزی تنظیمات خودِ پنل مودم.
- *
- * چرا این فایل وجود دارد: پنل DSL-2640U بی‌سروصدا همه‌چیز را روی WAN هم باز
- * می‌گذارد (TELNET/SSH/FTP/TFTP/SNMP/HTTP). این کلاس همان جدول «Access Control →
- * Services» و چند صفحهٔ حیاتی دیگر را از خود پنل می‌خواند و می‌گوید چه چیزی باید
- * خاموش یا روشن شود. هیچ حدسی زده نمی‌شود: اگر صفحه پیدا نشود، همان را می‌گوید.
- */
 object PanelAudit {
 
     data class Finding(
@@ -74,16 +66,15 @@ object PanelAudit {
             return@withContext Report(
                 findings = listOf(
                     Finding(
-                        "پنل مودم", "جواب نداد", "اول به وای‌فای مودم وصل شو و رمز پنل را در تنظیمات درست کن", true
+                        "Modem panel", "No answer", "Connect to the modem Wi-Fi first, then fix the panel password in Settings", true
                     )
                 ),
                 pagesRead = 0,
                 pagesTried = 0,
-                note = "هیچ صفحه‌ای خوانده نشد"
+                note = "No page was read"
             )
         }
 
-        // ── ۱) Access Control → Services : مهم‌ترین مورد
         val services = RouterApi.findPage(listOf("TELNET", "TFTP", "Access Control"), SERVICE_PAGES)
         if (services != null) {
             read++
@@ -102,42 +93,41 @@ object PanelAudit {
             }
             findings.add(
                 Finding(
-                    "سرویس‌های باز روی WAN",
-                    if (wanOn.isEmpty()) "هیچ" else wanOn.joinToString("، "),
-                    if (wanOn.isEmpty()) "درست است" else "همه را خاموش کن؛ پنل نباید از سمت اینترنت باز باشد",
+                    "Services open on WAN",
+                    if (wanOn.isEmpty()) "None" else wanOn.joinToString(", "),
+                    if (wanOn.isEmpty()) "OK" else "Turn them all off — the panel must never be reachable from the internet",
                     bad = wanOn.isNotEmpty()
                 )
             )
             val riskyLan = lanOn.filter { it != "HTTP" }
             findings.add(
                 Finding(
-                    "سرویس‌های باز روی LAN",
-                    if (lanOn.isEmpty()) "هیچ" else lanOn.joinToString("، "),
-                    if (riskyLan.isEmpty()) "فقط HTTP باز است — همان چیزی که اپ لازم دارد"
-                    else "به‌جز HTTP، بقیه را خاموش کن (${riskyLan.joinToString("، ")})",
+                    "Services open on LAN",
+                    if (lanOn.isEmpty()) "None" else lanOn.joinToString(", "),
+                    if (riskyLan.isEmpty()) "Only HTTP is open — exactly what the app needs"
+                    else "Turn off everything except HTTP (" + riskyLan.joinToString(", ") + ")",
                     bad = riskyLan.isNotEmpty()
                 )
             )
             if (lanOn.contains("HTTP")) {
                 findings.add(
-                    Finding("دسترسی اپ به پنل", "HTTP روی LAN باز است", "شرط لازم برای «Auto» برقرار است")
+                    Finding("App access to the panel", "HTTP is open on LAN", "The Auto mode requirement is met")
                 )
             } else {
                 findings.add(
                     Finding(
-                        "دسترسی اپ به پنل", "HTTP روی LAN بسته است",
-                        "HTTP (LAN) را روشن کن، وگرنه بخش Auto کار نمی‌کند", true
+                        "App access to the panel", "HTTP is closed on LAN",
+                        "Turn HTTP (LAN) on, otherwise Auto mode cannot work", true
                     )
                 )
             }
             if (unknown.isNotEmpty()) {
-                findings.add(Finding("ردیف‌های ناخوانا", unknown.joinToString("، "), "دستی چک کن"))
+                findings.add(Finding("Unreadable rows", unknown.joinToString(", "), "Check manually"))
             }
         } else {
-            findings.add(Finding("Access Control → Services", "پیدا نشد", "دستی باز کن: Management → Access Control"))
+            findings.add(Finding("Access Control → Services", "Not found", "Open manually: Management -> Access Control"))
         }
 
-        // ── ۲) رمزنگاری وای‌فای
         val sec = RouterApi.findPage(listOf("WPA", "WEP", "Network Authentication"), WIFI_SEC_PAGES)
         if (sec != null) {
             read++
@@ -146,34 +136,33 @@ object PanelAudit {
             val enc = selected.firstOrNull { it.contains("TKIP", true) || it.contains("AES", true) }
             findings.add(
                 Finding(
-                    "احراز هویت وای‌فای",
-                    auth ?: "ناخوانا",
+                    "Wi-Fi authentication",
+                    auth ?: "Unreadable",
                     when {
-                        auth == null -> "دستی چک کن"
-                        auth.contains("Mixed", true) -> "به WPA2-PSK تغییر بده (نه Mixed)"
-                        auth.contains("WPA2", true) -> "درست است"
-                        else -> "به WPA2-PSK تغییر بده"
+                        auth == null -> "Check manually"
+                        auth.contains("Mixed", true) -> "Change to WPA2-PSK (not Mixed)"
+                        auth.contains("WPA2", true) -> "OK"
+                        else -> "Change to WPA2-PSK"
                     },
                     bad = auth != null && !auth.contains("WPA2", true)
                 )
             )
             findings.add(
                 Finding(
-                    "رمزنگاری وای‌فای",
-                    enc ?: "ناخوانا",
+                    "Wi-Fi encryption",
+                    enc ?: "Unreadable",
                     when {
-                        enc == null -> "دستی چک کن"
-                        enc.contains("TKIP", true) -> "AES را انتخاب کن (TKIP سرعت را به ۵۴ مگ محدود می‌کند)"
-                        else -> "درست است"
+                        enc == null -> "Check manually"
+                        enc.contains("TKIP", true) -> "Choose AES (TKIP caps the link at 54 Mbps)"
+                        else -> "OK"
                     },
                     bad = enc != null && enc.contains("TKIP", true)
                 )
             )
         } else {
-            findings.add(Finding("Wireless → Security", "پیدا نشد", "دستی: Wireless → Security"))
+            findings.add(Finding("Wireless → Security", "Not found", "Manually: Wireless -> Security"))
         }
 
-        // ── ۳) کانال و کشور
         val adv = RouterApi.findPage(listOf("Channel", "Transmit Power", "Country"), WIFI_ADV_PAGES)
         if (adv != null) {
             read++
@@ -186,27 +175,26 @@ object PanelAudit {
                 ?: selectedTexts(adv.html).firstOrNull { it.length > 4 && it == it.uppercase() }
             findings.add(
                 Finding(
-                    "کانال وای‌فای",
-                    channel ?: "ناخوانا",
+                    "Wi-Fi channel",
+                    channel ?: "Unreadable",
                     if (channel == "12" || channel == "13" || channel == "14")
-                        "کانال ۱۲/۱۳ در خیلی از گوشی‌ها مشکل دارد؛ ۱، ۶ یا ۱۱ بگذار"
-                    else "خوب است",
+                        "Channel 12/13 fails on many phones; use 1, 6 or 11"
+                    else "Good",
                     bad = channel == "12" || channel == "13" || channel == "14"
                 )
             )
             if (country != null) {
                 findings.add(
                     Finding(
-                        "کشور تنظیم‌شده",
+                        "Configured country",
                         country,
-                        if (country.contains("UZBEK", true)) "کشور اشتباه است؛ کشور خودت را انتخاب کن" else "چک کن درست باشد",
+                        if (country.contains("UZBEK", true)) "Wrong country; select your own country" else "Verify it",
                         bad = country.contains("UZBEK", true)
                     )
                 )
             }
         }
 
-        // ── ۴) LAN: UPnP / IGMP / مدت اجاره
         val lan = RouterApi.findPage(listOf("DHCP Server", "Local Area Network"), LAN_PAGES)
         if (lan != null) {
             read++
@@ -216,47 +204,45 @@ object PanelAudit {
             findings.add(
                 Finding(
                     "UPnP",
-                    when (upnp) { true -> "روشن"; false -> "خاموش"; null -> "ناخوانا" },
-                    if (upnp == true) "اگر لازم نداری خاموش کن" else "خوب است",
+                    when (upnp) { true -> "Enabled"; false -> "Disabled"; null -> "Unreadable" },
+                    if (upnp == true) "Turn it off if you do not need it" else "Good",
                     bad = upnp == true
                 )
             )
             findings.add(
                 Finding(
                     "IGMP Snooping",
-                    when (igmp) { true -> "روشن"; false -> "خاموش"; null -> "ناخوانا" },
-                    if (igmp == false) "روشنش کن (پایداری multicast بهتر می‌شود)" else "خوب است"
+                    when (igmp) { true -> "Enabled"; false -> "Disabled"; null -> "Unreadable" },
+                    if (igmp == false) "Turn it on (better multicast stability)" else "Good"
                 )
             )
             if (lease != null) {
                 val hours = lease.toIntOrNull() ?: 0
                 findings.add(
                     Finding(
-                        "مدت اجارهٔ DHCP",
-                        "$hours ساعت",
-                        if (hours >= 12) "کوتاهش کن (۱–۲ ساعت): دستگاه رفته از جدول پنل زودتر می‌افتد" else "خوب است",
+                        "DHCP lease time",
+                        "hours",
+                        if (hours >= 12) "Shorten it to 1-2 hours: departed devices leave the panel table sooner" else "Good",
                         bad = hours >= 12
                     )
                 )
             }
         }
 
-        // ── ۵) TR-069
         val tr = RouterApi.findPage(listOf("TR-069", "TR069", "ACS"), TR069_PAGES)
         if (tr != null) {
             read++
             val enabled = radioEnabledNear(tr.html, "Enable")
             findings.add(
                 Finding(
-                    "TR-069 (مدیریت از راه دور)",
-                    when (enabled) { true -> "روشن"; false -> "خاموش"; null -> "ناخوانا" },
-                    if (enabled == true) "اگر ISP اجبار نکرده خاموشش کن" else "خوب است",
+                    "TR-069 (remote management)",
+                    when (enabled) { true -> "Enabled"; false -> "Disabled"; null -> "Unreadable" },
+                    if (enabled == true) "Turn it off unless your ISP insists" else "Good",
                     bad = enabled == true
                 )
             )
         }
 
-        // ── ۶) زمان اینترنت
         val time = RouterApi.findPage(listOf("time server", "Time Settings", "NTP"), TIME_PAGES)
         if (time != null) {
             read++
@@ -265,15 +251,14 @@ object PanelAudit {
                 ?: checkedNear(time.html, "synchronize")
             findings.add(
                 Finding(
-                    "همگام‌سازی زمان",
-                    when (ntp) { true -> "روشن"; false -> "خاموش"; null -> "ناخوانا" },
-                    if (ntp == false) "روشنش کن تا زمان لاگ‌ها و اعلان‌ها درست باشد" else "خوب است",
+                    "Time synchronisation",
+                    when (ntp) { true -> "Enabled"; false -> "Disabled"; null -> "Unreadable" },
+                    if (ntp == false) "Turn it on so log and notification times are correct" else "Good",
                     bad = ntp == false
                 )
             )
         }
 
-        // ── ۷) WAN: کلاینت‌های پنل و CGNAT
         try {
             val st = RouterApi.status(true)
             if (st.wanIp.isNotEmpty()) {
@@ -281,15 +266,15 @@ object PanelAudit {
                     ?.toIntOrNull()?.let { it in 64..127 } == true
                 findings.add(
                     Finding(
-                        "آی‌پی WAN",
+                        "WAN IP",
                         st.wanIp + if (cgnat) " (CGNAT)" else "",
-                        if (cgnat) "اپراتور آی‌پی اختصاصی نداده؛ پورت‌فورواردینگ و DMZ از بیرون بی‌فایده است"
-                        else "عمومی است"
+                        if (cgnat) "The carrier gave you no public address; port forwarding and DMZ are useless from outside"
+                        else "It is public"
                     )
                 )
             }
             if (st.lanClients.isNotEmpty()) {
-                findings.add(Finding("کلاینت‌های پنل", st.lanClients, "فقط برای مقایسهٔ نام‌ها، نه برای حضورداشتن"))
+                findings.add(Finding("Panel clients", st.lanClients, "Only to cross-check names, never as proof of presence"))
             }
         } catch (_: Throwable) {
         }
@@ -298,8 +283,8 @@ object PanelAudit {
             findings = findings,
             pagesRead = read,
             pagesTried = tried,
-            note = if (read == 0) "هیچ صفحه‌ای خوانده نشد — فرم‌ور این پنل نام دیگری دارد"
-            else "$read صفحه از پنل خوانده شد"
+            note = if (read == 0) "No page was read — this firmware names the form differently"
+            else "pages read from the panel"
         )
     }
 
@@ -309,11 +294,10 @@ object PanelAudit {
         "status" to "dhcp_clients", "setup" to "dhcp_lease"
     )
 
-    /** جدول «DHCP Leases» پنل، فقط برای دیدن این‌که چه چیزی *در جدول* هست. */
     suspend fun leases(): Pair<List<Pair<String, String>>, String> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val hit = RouterApi.findPage(listOf("Expires", "Lease", "Hostname"), LEASE_PAGES)
-                ?: return@withContext emptyList<Pair<String, String>>() to "صفحهٔ اجاره‌ها پیدا نشد"
+                ?: return@withContext emptyList<Pair<String, String>>() to "Lease page not found"
             val rows = Regex("(?is)<tr[^>]*>(.*?)</tr>").findAll(hit.html).map { it.groupValues[1] }
             val out = ArrayList<Pair<String, String>>()
             for (r in rows) {
@@ -327,11 +311,11 @@ object PanelAudit {
                 val expires = cells.lastOrNull { it.contains("hour", true) || it.contains("Expired", true) } ?: ""
                 out.add("$host · $ip" to (mac.uppercase() + if (expires.isNotEmpty()) " · $expires" else ""))
             }
-            out to (if (out.isEmpty()) "جدولی در این صفحه نبود" else "${out.size} اجاره در جدول پنل")
+            out to (if (out.isEmpty()) "No table on this page" else "leases in the panel table")
         }
 
     // -------------------------------------------------------------------- helpers
-    /** بریدن یک ردیف جدول که برچسب داده‌شده در آن است. */
+
     private fun rowOf(html: String, label: String): String? {
         var idx = html.indexOf(label, ignoreCase = true)
         while (idx >= 0) {
@@ -343,21 +327,18 @@ object PanelAudit {
         return null
     }
 
-    /** وضعیت چک‌باکس‌های یک ردیف، به ترتیب ظاهر شدن (اول LAN، بعد WAN). */
     private fun checks(row: String): List<Boolean> =
         Regex("(?is)<input[^>]*>").findAll(row)
             .filter { it.value.contains("checkbox", true) || !it.value.contains("type=", true) }
             .map { it.value.contains("checked", true) }
             .toList()
 
-    /** متن گزینه‌هایی که در صفحه انتخاب شده‌اند. */
     private fun selectedTexts(html: String): List<String> =
         Regex("(?is)<option[^>]*selected[^>]*>(.*?)</option>").findAll(html)
             .map { it.groupValues[1].replace(Regex("<[^>]+>"), "").trim() }
             .filter { it.isNotEmpty() }
             .toList()
 
-    /** آیا چک‌باکس نزدیک یک برچسب تیک دارد؟ */
     private fun checkedNear(html: String, label: String): Boolean? {
         val idx = html.indexOf(label, ignoreCase = true)
         if (idx < 0) return null
@@ -366,7 +347,6 @@ object PanelAudit {
         return input.value.contains("checked", true)
     }
 
-    /** رادیو‌های نزدیک یک برچسب: آیا گزینهٔ دوم (معمولاً Enable) انتخاب شده؟ */
     private fun radioEnabledNear(html: String, label: String): Boolean? {
         val idx = html.indexOf(label, ignoreCase = true)
         if (idx < 0) return null

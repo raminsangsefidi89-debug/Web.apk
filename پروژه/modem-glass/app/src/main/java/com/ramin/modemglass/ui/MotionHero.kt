@@ -13,14 +13,6 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
 
-/**
- * حلقه‌ی موشن‌گرافیک مودم، **بدون هیچ پس‌زمینه‌ای**.
- *
- * کلیپ ‎modem_motion.webm‎ با کانال آلفا (VP9 + yuva420p) رندر شده است، پس مودم و
- * نام مدل روی گرادیان شیشه‌ای خودِ اپ می‌نشینند و هیچ کادر سیاه یا مستطیلی دیده
- * نمی‌شود. برای پخش آلفا از WebView استفاده می‌شود (Chromium آلفای VP9 را
- * ترکیب می‌کند) و اگر مرورگر داخلی نتوانست، تصویر ثابت شفاف همان کلیپ می‌آید.
- */
 class MotionHero(context: Context) : FrameLayout(context) {
 
     private val web = WebView(context)
@@ -38,8 +30,10 @@ class MotionHero(context: Context) : FrameLayout(context) {
         clipToOutline = true
 
         still.setImageBitmap(poster())
-        still.scaleType = ImageView.ScaleType.CENTER_CROP
-        still.visibility = View.GONE
+        still.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        // Visible from the very first frame: the still is the guaranteed view,
+        // the clip only replaces it once it is really painting.
+        still.visibility = if (still.drawable != null) View.VISIBLE else View.GONE
         addView(still, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         web.setBackgroundColor(Color.TRANSPARENT)
@@ -51,10 +45,15 @@ class MotionHero(context: Context) : FrameLayout(context) {
         addView(web, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
-    private fun poster(): android.graphics.Bitmap? = try {
-        context.assets.open("modem_poster.png").use { BitmapFactory.decodeStream(it) }
-    } catch (_: Throwable) {
-        null
+    /** The transparent cut-out first, the older poster as a second chance. */
+    private fun poster(): android.graphics.Bitmap? {
+        for (name in listOf("modem_hero.webp", "modem_poster.png")) {
+            try {
+                context.assets.open(name).use { BitmapFactory.decodeStream(it) }?.let { return it }
+            } catch (_: Throwable) {
+            }
+        }
+        return null
     }
 
     @SuppressLint("SetJavaScriptEnabled")

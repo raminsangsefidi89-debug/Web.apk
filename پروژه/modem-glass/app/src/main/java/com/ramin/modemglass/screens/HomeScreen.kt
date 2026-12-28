@@ -17,12 +17,15 @@ import com.ramin.modemglass.data.Repo
 import com.ramin.modemglass.data.NetInfo
 import com.ramin.modemglass.data.RouterStatus
 import com.ramin.modemglass.data.isKnown
+import com.ramin.modemglass.data.Cli
+import com.ramin.modemglass.data.CliAction
 import com.ramin.modemglass.data.toRate
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Modem3DView
 import com.ramin.modemglass.ui.MotionHero
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
+import com.ramin.modemglass.ui.Sheets
 import com.ramin.modemglass.ui.setOnClickOnce
 import com.ramin.modemglass.ui.alpha
 import com.ramin.modemglass.ui.animateIn
@@ -211,7 +214,7 @@ class HomeScreen(
             val m = MotionHero(context)
             m.onFail = {
                 // no alpha decoder: the still frame of the same render stays on screen
-                if (::heroBadge.isInitialized) heroBadge.text = "تصویر ثابت"
+                if (::heroBadge.isInitialized) heroBadge.text = "Still image"
             }
             motion = m
             heroStage.addView(
@@ -230,7 +233,7 @@ class HomeScreen(
         m.visibility = View.VISIBLE
         m.resume()
         model.visibility = View.GONE
-        if (::heroBadge.isInitialized) heroBadge.text = "چرخش آرام · بدون پس‌زمینه"
+        if (::heroBadge.isInitialized) heroBadge.text = "Slow rotation · no background"
     }
 
     private fun modemLine(): String {
@@ -339,7 +342,120 @@ class HomeScreen(
                 "Backup" to (R.drawable.ic_share to { context.startActivity(Intent(context, BackupActivity::class.java)) })
             )
         )
+        col.addView(vspace(16))
+        col.addView(modemCommands())
         return col
+    }
+
+    /**
+     * Telnet commands straight from the home screen — no panel, no browser.
+     * Wi-Fi off deliberately lives only in the Tunnel screen danger zone: it would cut the
+     * phone's own link and leave you needing a cable.
+     */
+    private fun modemCommands(): LinearLayout {
+        val col = column {
+            addView(sectionHeader("Modem commands"))
+            addView(vspace(4))
+            addView(label("Real BCM96338 CLI over telnet — the same commands the router's help lists", 10.5f, Palette.INK3))
+            addView(vspace(9))
+        }
+        fun pair(
+            a: Triple<String, Int, String>,
+            b: Triple<String, Int, String>
+        ): LinearLayout {
+            val r = row { }
+            for ((i, item) in listOf(a, b).withIndex()) {
+                r.addView(
+                    quick(item.first, item.second, onClick = { runCli(item.third) }),
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                )
+                if (i == 0) r.addView(hspace(9))
+            }
+            return r
+        }
+        col.addView(pair(
+            Triple("DSL stats", R.drawable.ic_ping, "adsl_stats"),
+            Triple("ARP devices", R.drawable.ic_devices, "arp")
+        ))
+        col.addView(vspace(9))
+        col.addView(pair(
+            Triple("Save config", R.drawable.ic_check, "save"),
+            Triple("Reboot", R.drawable.ic_power, "reboot")
+        ))
+        return col
+    }
+
+    private fun runCli(id: String) {
+        val action = Cli.actions.firstOrNull { it.id == id } ?: return
+        if (action.danger == 0) executeCli(action) else confirmCli(action, second = action.danger > 1)
+    }
+
+    private fun confirmCli(action: CliAction, second: Boolean) {
+        val box = column {
+            addView(
+                label(
+                    if (second) "Are you sure? — " + action.label else action.label,
+                    15f, if (second) Palette.RED else Palette.INK
+                ).apply { typeBold() }
+            )
+            addView(vspace(6))
+            addView(label(action.hint, 11f, Palette.INK2))
+            addView(vspace(12))
+        }
+        val ref = arrayOfNulls<android.app.Dialog>(1)
+        box.addView(row {
+            addView(
+                fullButton(if (second) "Yes, run it" else "Continue", R.drawable.ic_check, accent = false) {
+                    ref[0]?.dismiss()
+                    if (second) confirmCli(action, second = false) else executeCli(action)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            addView(hspace(8))
+            addView(
+                fullButton("Cancel", R.drawable.ic_close, accent = true) { ref[0]?.dismiss() },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+        })
+        ref[0] = Sheets.show(context, box)
+    }
+
+    private fun executeCli(action: CliAction) {
+        val wait = column {
+            addView(label(action.label, 15f, Palette.INK).apply { typeBold() })
+            addView(vspace(6))
+            addView(label("Running…", 11.5f, Palette.ACCENT))
+        }
+        val dialog = Sheets.show(context, wait)
+        launchJob {
+            val text = io {
+                try {
+                    Cli.ensureOpen()
+                    val outcome = Cli.runAction(action)
+                    (outcome.command.ifEmpty { "—" }) + "\n" + outcome.output.trim().ifEmpty { "[empty output]" }
+                } catch (t: Throwable) {
+                    "[error] " + (t.message ?: "failed")
+                }
+            }
+            dialog.dismiss()
+            val box = column {
+                addView(label(action.label, 15f, Palette.INK).apply { typeBold() })
+                addView(vspace(8))
+                addView(label(text.take(1800), 10.5f, Palette.INK2, gravity = Gravity.START or Gravity.TOP))
+                addView(vspace(12))
+            }
+            box.addView(fullButton("Copy output", R.drawable.ic_copy, accent = false) { copyText(text) })
+            Sheets.show(context, box)
+        }
+    }
+
+    private fun copyText(text: String) {
+        try {
+            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("DL2640", text))
+            toast("Copied")
+        } catch (_: Throwable) {
+        }
     }
 
     private fun quick(title: String, icon: Int, onClick: () -> Unit, accent: Int = Palette.ACCENT): LinearLayout {
@@ -427,9 +543,9 @@ class HomeScreen(
         // the badge under the card only reports the modem state; it never sits on
         // top of the model any more
         if (Prefs.heroVideo) {
-            heroBadge.text = if (online) "مودم آنلاین · چرخش آرام" else "چرخش آرام · بدون پس‌زمینه"
+            heroBadge.text = if (online) "Modem online · slow rotation" else "Slow rotation · no background"
         } else {
-            heroBadge.text = if (online) "نمای زنده · آنلاین" else "نمای زنده"
+            heroBadge.text = if (online) "Live view · online" else "Live view"
         }
         heroBadge.setTextColor(if (online) Palette.GREEN else Palette.INK2)
         renderInfo(st)

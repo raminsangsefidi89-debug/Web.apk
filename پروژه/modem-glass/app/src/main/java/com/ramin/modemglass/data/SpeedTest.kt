@@ -9,7 +9,6 @@ import okhttp3.RequestBody
 import okio.BufferedSink
 import java.util.concurrent.TimeUnit
 
-/** تست سرعت سبک با نقاط تست عمومی (Cloudflare و جایگزین‌ها) */
 object SpeedTest {
 
     data class Result(val downMbps: Double = 0.0, val upMbps: Double = 0.0, val error: String = "") {

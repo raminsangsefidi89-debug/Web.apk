@@ -35,13 +35,6 @@ data class BackupEntry(
         get() = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(at))
 }
 
-/**
- * بکاپ واقعی روی حافظه‌ی داخلی اپ — بدون شبیه‌سازی.
- *
- * - کاربر یک فایل از «فایل‌های من» انتخاب می‌کند؛ فایل عیناً کپی و هش می‌شود (سقف ۲۰ مگابایت).
- * - تنظیمات اپ هم به‌صورت JSON واقعی ذخیره می‌شود و با یک دکمه بازگردانی می‌شود.
- * - آخرین بیست بکاپ همیشه نگه داشته می‌شوند و قدیمی‌ترها پاک می‌شوند.
- */
 object Backups {
 
     const val MAX_BYTES: Long = 25L * 1024 * 1024
@@ -73,7 +66,7 @@ object Backups {
     }
 
     private fun metaOf(f: File): Pair<String, String> {
-        // نام اصلی فایل در خط اول اگر ذخیره شده باشد: "#orig=<name>"
+
         return try {
             f.bufferedReader().use { r ->
                 val first = r.readLine() ?: ""
@@ -99,10 +92,6 @@ object Backups {
         "-"
     }
 
-    /**
-     * هر فایلی که از پنل مودم بیرون بیاید (config.xml، zip، bin) عیناً اینجا ذخیره
-     * می‌شود و همان لحظه در صفحه‌ی بکاپ دیده می‌شود.
-     */
     suspend fun saveStream(c: Context, name: String, source: String, input: InputStream): BackupEntry? =
         withContext(Dispatchers.IO) {
             try {
@@ -137,7 +126,6 @@ object Backups {
             }
         }
 
-    /** بکاپ تنظیمات (JSON واقعی) */
     suspend fun snapshot(c: Context, reason: String = "manual"): BackupEntry = withContext(Dispatchers.IO) {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val f = File(dir(c), "settings-$stamp.json")
@@ -147,7 +135,6 @@ object Backups {
         list(c).first { it.file == f }
     }
 
-    /** تنظیمات کامل فعلی به‌صورت JSON */
     fun settingsJson(c: Context, reason: String = "manual"): String {
         val root = JSONObject()
         root.put("app", "DL2640")
@@ -175,7 +162,6 @@ object Backups {
         return root.toString(2)
     }
 
-    /** اعمال JSON روی تنظیمات؛ تعداد کلیدهای اعمال‌شده */
     fun applyJson(c: Context, json: String): Int {
         val root = JSONObject(json)
         val s = root.optJSONObject("settings") ?: root
@@ -203,7 +189,6 @@ object Backups {
         return n
     }
 
-    /** خواندن نام و حجم فایل انتخاب‌شده */
     fun queryName(c: Context, uri: Uri): Pair<String, Long> {
         val name: String
         var size = -1L
@@ -219,7 +204,6 @@ object Backups {
         return (uri.lastPathSegment ?: "backup.bin") to size
     }
 
-    /** کپی واقعی فایل کاربر داخل پوشه‌ی بکاپ (سقف ۲۰ مگابایت) */
     suspend fun importUri(c: Context, uri: Uri): BackupEntry = withContext(Dispatchers.IO) {
         val (name, declared) = queryName(c, uri)
         if (declared > MAX_BYTES) throw IllegalStateException("File is larger than 20 MB (${declared / 1048576} MB).")
@@ -253,7 +237,6 @@ object Backups {
             ?: throw IllegalStateException("Could not store the backup.")
     }
 
-    /** بازگردانی: اگر JSON تنظیمات باشد اعمال می‌شود، وگرنه فایل فقط کپی/بررسی می‌شود */
     suspend fun restore(c: Context, e: BackupEntry): String = withContext(Dispatchers.IO) {
         val text = e.file.readText()
         if (e.file.name.endsWith(".json") && text.trimStart().startsWith("{")) {
@@ -265,7 +248,6 @@ object Backups {
         }
     }
 
-    /** ذخیره/خروجی گرفتن فایل بکاپ روی مقصد انتخابی کاربر */
     suspend fun exportTo(c: Context, e: BackupEntry, uri: Uri): Boolean = withContext(Dispatchers.IO) {
         try {
             c.contentResolver.openOutputStream(uri)?.use { out ->

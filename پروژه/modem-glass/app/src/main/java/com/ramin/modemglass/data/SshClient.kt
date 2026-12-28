@@ -5,13 +5,6 @@ import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
 import java.util.Properties
 
-/**
- * کلاینت SSH با JSch (پیاده‌سازی خالص جاوا از SSH2 — بدون کد بومی، روی اندروید کار می‌کند).
- *
- * این مودم احتمالاً سرور SSH ندارد؛ این کلاینت برای حالتی است که یا فریمور
- * دیگری روی آن باشد، یا از داخل تونل به یک میزبان لینوکسی وصل شوی که خودش به
- * مودم دسترسی دارد. هر فرمان در یک کانال `exec` جدا اجرا می‌شود.
- */
 class SshClient(
     private val host: String,
     private val port: Int,

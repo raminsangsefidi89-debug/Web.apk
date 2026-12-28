@@ -7,8 +7,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-// نسخه‌ی View از سازنده‌ها تا داخل ویوها بتوان بدون context صدا زد
-
 fun View.label(
     txt: CharSequence,
     sizeSp: Float = 14f,

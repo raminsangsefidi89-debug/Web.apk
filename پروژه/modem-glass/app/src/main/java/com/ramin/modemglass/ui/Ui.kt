@@ -44,7 +44,6 @@ fun Int.mix(other: Int, t: Float): Int {
     return (na shl 24) or (nr shl 16) or (ng shl 8) or nb
 }
 
-/** فونت Inter که در App بارگذاری می‌شود؛ اگر نبود، فونت سیستم. */
 object Fonts {
     private var regularTf: Typeface? = null
     private var mediumTf: Typeface? = null
@@ -104,14 +103,12 @@ fun Context.label(
     return t
 }
 
-/** فاصله‌ی افقی داخل ردیف‌ها (بدون نیاز به Context) */
 fun android.widget.LinearLayout.hspace(dpValue: Int): View {
     val v = View(context)
     v.layoutParams = android.widget.LinearLayout.LayoutParams(context.dp(dpValue.toFloat()), 1)
     return v
 }
 
-/** فاصله‌ی عمودی داخل ستون‌ها */
 fun android.widget.LinearLayout.vgap(dpValue: Int): View {
     val v = View(context)
     v.layoutParams = android.widget.LinearLayout.LayoutParams(1, context.dp(dpValue.toFloat()))
@@ -153,7 +150,6 @@ fun Context.column(build: LinearLayout.() -> Unit): LinearLayout {
     return c
 }
 
-/** کارت شیشه‌ای با شعاع و حاشیهٔ داخلی */
 fun Context.glassCard(
     radiusDp: Float = 24f,
     padDp: Float = 16f,
@@ -190,7 +186,6 @@ fun View.setOnClickOnce(block: () -> Unit) {
     }
 }
 
-/** ورود نرم کارت‌ها: محو + کمی بالا آمدن (انیمیشن صفحه) */
 fun View.animateIn(delay: Long = 0, offsetDp: Float = 18f) {
     alpha = 0f
     translationY = context.dpf(offsetDp)
@@ -202,11 +197,6 @@ fun View.animateIn(delay: Long = 0, offsetDp: Float = 18f) {
     }, delay)
 }
 
-/**
- * بازخورد لمس: موج شیشه‌ای + کوچک‌شدن کوتاه + لرزش خفیف.
- * روی هر کارت یا دکمه‌ای که کلیک‌پذیر است صدا زده می‌شود تا کاربر همیشه
- * بفهمد ضربه‌اش ثبت شده است.
- */
 fun View.tapFx(scale: Float = 0.975f) {
     isClickable = true
     isFocusable = true
@@ -229,7 +219,6 @@ fun View.tapFx(scale: Float = 0.975f) {
     setOnLongClickListener { false }
 }
 
-/** پیام کوتاه یکسان در کل برنامه (به‌جای دکمهٔ بی‌واکنش). */
 fun Context.say(message: String) {
     try {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
@@ -237,7 +226,6 @@ fun Context.say(message: String) {
     }
 }
 
-/** ضربهٔ کوچک برای دکمه‌ها */
 fun View.pressBounce() {
     setOnTouchListener { v, e ->
         when (e.action) {

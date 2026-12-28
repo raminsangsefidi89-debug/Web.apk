@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""تبدیل مدل GLB مودم به مش سبک برای رندر اندروید (MDL1).
+"""Convert the modem GLB model into the light mesh used by the Android renderer (MDL1).
 
-استفاده:
+Usage:
     pip install numpy trimesh pillow
     python tools/convert_model.py
 
-ورودی: deliverables/model/dlink-dsl-2640u.glb  (خروجی پروژه‌ی مدل‌سازی سه‌بعدی)
-خروجی: app/src/main/assets/modem_mesh.bin
+Input:  deliverables/model/dlink-dsl-2640u.glb  (output of the 3D modelling project)
+Output: app/src/main/assets/modem_mesh.bin
 
-کار: هر بخش مدل با «خوشه‌بندی رأس‌ها» (vertex clustering) تا بودجه‌ی مشخصی
-ساده می‌شود، رنگ متریال با نمونه‌برداری از تکسچر روی هر رأس پخته می‌شود و
-در پایان یک فایل باینری کوچک با ساختار زیر ساخته می‌شود:
+It simplifies each part of the model with vertex clustering down to a fixed budget,
+bakes the material colour by sampling the texture at every vertex, and finally writes
+one small binary file with this layout:
 
     magic 'MDL1' | int vCount | int iCount | int reserved
     float32 pos[vCount*3] | float32 nrm[vCount*3] | uint8 col[vCount*3] | int32 idx[iCount]

@@ -11,10 +11,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 
-/**
- * سطح شیشه‌ای: بدنه‌ی نیمه‌شفاف با گرادیان، هاله‌ی رنگ تأکید،
- * حاشیه‌ی نوری (rim) و براقی بالای کارت — نزدیک به زبان «Liquid Glass».
- */
 class GlassDrawable(
     private val context: Context,
     private val radiusDp: Float = 26f,
@@ -47,14 +43,12 @@ class GlassDrawable(
             path.addRoundRect(rect, radius, radius, Path.Direction.CW)
         }
 
-        // سایه‌ی نرم پایین کارت
         shadow.color = 0x4D000000
         canvas.save()
         canvas.translate(0f, context.dpf(3f))
         canvas.drawPath(path, shadow)
         canvas.restore()
 
-        // بدنه: شیشهٔ نیمه‌شفاف یا سطح کامل (solidAlpha) وقتی شفافیت لازم نیست
         if (solidAlpha > 0) {
             fill.shader = LinearGradient(
                 rect.left, rect.top, rect.left, rect.bottom,
@@ -80,7 +74,6 @@ class GlassDrawable(
         }
         canvas.drawPath(path, fill)
 
-        // هاله‌ی رنگ تأکید در گوشه
         if (accent != 0) {
             glow.shader = RadialGradient(
                 rect.right - rect.width() * 0.18f, rect.top + rect.height() * 0.1f,
@@ -91,7 +84,6 @@ class GlassDrawable(
             canvas.drawPath(path, glow)
         }
 
-        // براقی بالای سطح
         sheen.shader = LinearGradient(
             rect.left, rect.top, rect.left + rect.width() * 0.35f, rect.bottom,
             intArrayOf(Color.WHITE.alpha(if (solidAlpha > 0) 8 else 16), Color.WHITE.alpha(0), Color.WHITE.alpha(if (solidAlpha > 0) 4 else 6)),
@@ -100,7 +92,6 @@ class GlassDrawable(
         )
         canvas.drawPath(path, sheen)
 
-        // حاشیه‌ی نوری
         rim.strokeWidth = context.dpf(1f)
         rim.shader = LinearGradient(
             rect.left, rect.top, rect.right, rect.bottom,
@@ -112,7 +103,7 @@ class GlassDrawable(
     }
 
     override fun setAlpha(alpha: Int) {
-        // برای سادگی نادیده گرفته می‌شود
+
     }
 
     override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}

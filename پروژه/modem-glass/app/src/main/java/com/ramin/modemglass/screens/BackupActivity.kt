@@ -43,28 +43,28 @@ class BackupActivity : GlassActivity() {
         if (uri != null && entry != null) exportTo(entry, uri)
     }
 
-    override fun title(): String = "بکاپ و بازگردانی"
-    override fun subtitle(): String = "فایل واقعی · دریافت خودکار از پنل مودم"
+    override fun title(): String = "Backup and restore"
+    override fun subtitle(): String = "Real files · fetched automatically from the modem"
 
     override fun build() {
         content.removeAllViews()
         content.addView(label(
-            "هر بکاپ یک فایل واقعی روی همین گوشی است: هم اسنپ‌شات تنظیمات، هم فایل پشتیبانی که " +
-                "از پنل مودم دانلود می‌شود — با اثر انگشت SHA-256.",
+            "Every backup is a real file on this phone: a settings snapshot and the support file that" +
+                "is downloaded from the modem panel — with a SHA-256 fingerprint.",
             11.5f, Palette.INK2
         ))
         content.addView(vspace(14))
 
-        content.addView(fullButton("ساخت بکاپ تنظیمات (JSON)", R.drawable.ic_check) {
+        content.addView(fullButton("Create settings backup (JSON)", R.drawable.ic_check) {
             snapshot("manual")
         })
         content.addView(vspace(10))
-        content.addView(fullButton("دریافت فایل بکاپ از پنل مودم", R.drawable.ic_router) { pullFromPanel() })
+        content.addView(fullButton("Download the backup file from the modem", R.drawable.ic_router) { pullFromPanel() })
         content.addView(vspace(8))
         content.addView(label(
-            "بکاپ فقط از خودِ مودم می‌آید: هر فایلی که در صفحهٔ پنل «در بیاید» (دانلود شود) — " +
-                "مثل config.xml یا فایل پشتیبان سیستم — همان لحظه همین‌جا ذخیره می‌شود. " +
-                "انتخاب فایل از گوشی حذف شده است.",
+            "A backup only ever comes from the modem: any file that the panel page produces (downloads) —" +
+                "such as config.xml or a system support file — is stored here immediately." +
+                "Picking files from the phone has been removed.",
             10.5f, Palette.INK3
         ))
         content.addView(vspace(12))
@@ -143,20 +143,16 @@ class BackupActivity : GlassActivity() {
         return card
     }
 
-    /**
-     * تلاش مستقیم: همان درخواستی که دکمهٔ Backup پنل می‌فرستد (‎/cgi-bin/webproc‎) و
-     * اگر جواب باینری/attachment داشت، همان فایل بکاپ ذخیره می‌شود.
-     */
     private fun pullFromPanel() {
         uiScope.launch {
-            setStatus("در حال گرفتن بکاپ از پنل مودم…", Palette.INK2)
+            setStatus("Fetching the backup from the modem…", Palette.INK2)
             val entry = com.ramin.modemglass.data.RouterApi.backupConfig(this@BackupActivity)
             refreshList()
             if (entry != null) {
-                setStatus("بکاپ ذخیره شد: ${entry.name} (${entry.prettySize})")
+                setStatus("Backup saved: ${entry.name} (${entry.prettySize})")
             } else {
                 setStatus(
-                    "پنل فایلی برنگرداند. در صفحهٔ «پنل» دکمهٔ Backup مودم را بزن؛ فایل خودکار همین‌جا ذخیره می‌شود.",
+                    "The panel returned no file. Press the modem Backup button on the Panel page; the file is stored here automatically.",
                     Palette.AMBER
                 )
             }

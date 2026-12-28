@@ -44,22 +44,22 @@ class ActionsActivity : GlassActivity() {
     private lateinit var status: TextView
     private lateinit var fallbackHost: LinearLayout
 
-    override fun title(): String = "کنترل پنل بدون مرورگر"
-    override fun subtitle(): String = "همان درخواست‌های واقعی فرم‌های مودم"
+    override fun title(): String = "Panel control without a browser"
+    override fun subtitle(): String = "The same real requests the modem forms send"
 
     override fun build() {
         content.removeAllViews()
         content.addView(label(
-            "این مودم (D-Link DSL-2640U) پنلش را با فرم ‎/cgi-bin/webproc‎ و کوکی ‎sessionid‎ سرو می‌کند — " +
-                "همان درخواستی که خودِ مرورگر می‌فرستد. اپ لاگین می‌کند، فرم‌ها را پیدا می‌کند و همان‌ها را می‌فرستد.",
+            "This modem (D-Link DSL-2640U) serves its panel through the /cgi-bin/webproc form and the sessionid cookie —" +
+                "exactly the request a browser makes. The app signs in, finds the forms and sends the same ones.",
             11.5f, Palette.INK2
         ))
         content.addView(vspace(14))
-        content.addView(fullButton("پیدا کردن کارهای پنل", R.drawable.ic_scan) { discover(deep = true) })
+        content.addView(fullButton("Discover panel actions", R.drawable.ic_scan) { discover(deep = true) })
         content.addView(vspace(10))
-        content.addView(fullButton("گرفتن فایل بکاپ از پنل", R.drawable.ic_router) { pullBackup() })
+        content.addView(fullButton("Fetch the backup file from the panel", R.drawable.ic_router) { pullBackup() })
         content.addView(vspace(10))
-        content.addView(fullButton("ری‌استارت مودم", R.drawable.ic_power, accent = false) { rebootDirect() })
+        content.addView(fullButton("Reboot the modem", R.drawable.ic_power, accent = false) { rebootDirect() })
         content.addView(vspace(12))
         fallbackHost = column { }
         content.addView(fallbackHost)
@@ -93,7 +93,7 @@ class ActionsActivity : GlassActivity() {
                 }
             }
             if (!ok) {
-                status.text = "ورود خودکار انجام نشد — رمز را در «پنل → ورود خودکار» بررسی کن."
+                status.text = "Sign-in failed — check the password under Panel -> Auto sign-in."
                 showFallbackState()
             } else {
                 fallbackHost.removeAllViews()
@@ -107,10 +107,6 @@ class ActionsActivity : GlassActivity() {
         }
     }
 
-    /**
-     * اگر مودم درخواست برنامه‌ای را نپذیرد، همان نبودنِ قابلیت را صادقانه نشان
-     * می‌دهیم: تصویر خودِ پنل (بدون گرادیان، تخت) و راهِ جایگزین.
-     */
     private fun showFallbackState() {
         if (!::fallbackHost.isInitialized) return
         fallbackHost.removeAllViews()
@@ -125,26 +121,25 @@ class ActionsActivity : GlassActivity() {
         shot.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         card.addView(shot, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(190f)))
         card.addView(vspace(10))
-        card.addView(label("این روتر درخواست بدون مرورگر را نپذیرفت", 13f, 0xFF0B1018.toInt()).apply { typeBold() })
+        card.addView(label("This router refused the browser-less request", 13f, 0xFF0B1018.toInt()).apply { typeBold() })
         card.addView(vspace(5))
         card.addView(label(
-            "یعنی یا فرم ورود همان جلسه را قبول نکرد، یا صفحهٔ کارها فقط با جاوااسکریپت خودش کار می‌کند. " +
-                "تصویر بالا همان پنل واقعی است (نمای مرجع). همان کارها را در تب «پنل» داخل خودِ سایت انجام بده — " +
-                "ورود خودکار، میان‌بُرها و بکاپ خودکار هم همان‌جا کار می‌کنند.",
+            "Either the login form rejected that session, or the action pages only work through their own JavaScript." +
+                "The image above is the real panel (reference view). Do those jobs in the Panel tab of the site itself —" +
+                "auto sign-in, shortcuts and automatic backup all work there.",
             10.5f, 0xFF3B4450.toInt()
         ))
         fallbackHost.addView(card)
     }
 
-    /** فایل بکاپ را مستقیم از پنل می‌گیرد و در بخش بکاپ ذخیره می‌کند. */
     private fun pullBackup() {
         uiScope.launch {
-            status.text = "در حال گرفتن بکاپ از پنل…"
+            status.text = "Fetching the backup from the panel…"
             val entry = withContext(Dispatchers.IO) { RouterApi.backupConfig(this@ActionsActivity) }
             status.text = if (entry != null)
-                "بکاپ ذخیره شد: ${entry.name} (${entry.prettySize}) — در بخش بکاپ"
+                "Backup saved: ${entry.name} (${entry.prettySize}) — see the Backup section"
             else
-                "پنل فایلی برنگرداند؛ از دکمهٔ Backup داخل خود صفحه استفاده کن (خودکار ذخیره می‌شود)."
+                "The panel returned no file; use the Backup button inside the page itself (it is saved automatically)."
             status.setTextColor(if (entry != null) Palette.GREEN else Palette.AMBER)
         }
     }
@@ -154,8 +149,8 @@ class ActionsActivity : GlassActivity() {
         if (actions.isEmpty()) {
             val empty = glassCard(radiusDp = 22f, padDp = 16f)
             empty.addView(label(
-                "پنل فرم قابل استفاده‌ای نشان نداد. یک بار تب «پنل» را باز کن تا ورود انجام شود، " +
-                    "بعد دوباره «پیدا کردن کارهای پنل» را بزن و در آخر همین صفحه می‌توانی",
+                "The panel exposed no usable form. Open the Panel tab once so sign-in happens," +
+                    "then tap Discover panel actions again — the rest of this page works after that.",
                 11.5f, Palette.INK2
             ))
             listHost.addView(empty)
@@ -201,7 +196,6 @@ class ActionsActivity : GlassActivity() {
         return card
     }
 
-    /** فرم مقادیر: هر فیلد قابل ویرایش یک ورودی واقعی می‌گیرد */
     private fun openForm(a: PanelAction) {
         val box = column { }
         box.addView(label(a.label, 15f, Palette.INK).apply { typeBold() })

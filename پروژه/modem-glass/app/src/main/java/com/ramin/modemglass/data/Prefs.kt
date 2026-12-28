@@ -11,10 +11,6 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * تنظیمات برنامه. رمز پنل مودم با کلید سخت‌افزاری AndroidKeyStore رمزنگاری می‌شود
- * (AES/GCM) و به صورت Base64 در SharedPreferences ذخیره می‌شود.
- */
 object Prefs {
     private const val FILE = "modem_glass_prefs"
     private var sp: SharedPreferences? = null
@@ -26,10 +22,6 @@ object Prefs {
     private fun s(): SharedPreferences =
         sp ?: throw IllegalStateException("Prefs.init() not called")
 
-    /**
-     * آدرس پنل. اگر کاربر خودش آدرسی نداده باشد، همان gateway واقعیِ شبکه است
-     * (نه 192.168.1.1ِ ثابت). تشخیص در [Gateway] انجام می‌شود.
-     */
     var routerUrl: String
         get() {
             val manual = s().getString("router_url_manual", "")?.trim().orEmpty()
@@ -60,12 +52,10 @@ object Prefs {
         get() = s().getBoolean("hero_video", true)
         set(v) = s().edit().putBoolean("hero_video", v).apply()
 
-    /** اندازهٔ کادر اسکن دوربین (نسبت به کوچک‌ترین ضلع تصویر). */
     var scanBoxFraction: Float
         get() = s().getFloat("scan_box_fraction", 0.64f).coerceIn(0.28f, 0.92f)
         set(v) = s().edit().putFloat("scan_box_fraction", v.coerceIn(0.28f, 0.92f)).apply()
 
-    /** آدرس پنل مودم؛ خالی = هر بار از gateway واقعی خوانده می‌شود. */
     var routerUrlOverride: String
         get() = s().getString("router_url_manual", "") ?: ""
         set(v) = s().edit().putString("router_url_manual", v.trim()).apply()
@@ -75,10 +65,6 @@ object Prefs {
         get() = s().getBoolean("watch_always", true)
         set(v) = s().edit().putBoolean("watch_always", v).apply()
 
-    /**
-     * پیش‌فرض: پایش فقط تا وقتی صفحهٔ دستگاه‌ها باز است (سبک‌تر برای باتری).
-     * اگر خاموش شود، سرویس پس‌زمینه مثل قبل همیشه روشن می‌ماند.
-     */
     var watchOnlyForeground: Boolean
         get() = s().getBoolean("watch_only_foreground", true)
         set(v) = s().edit().putBoolean("watch_only_foreground", v).apply()
@@ -87,7 +73,6 @@ object Prefs {
         get() = s().getBoolean("notifications", true)
         set(v) = s().edit().putBoolean("notifications", v).apply()
 
-    /** مدل مودم انتخاب‌شده در اولین اجرا؛ خالی = هنوز انتخاب نشده */
     var modemModel: String
         get() = s().getString("modem_model", "") ?: ""
         set(v) = s().edit().putString("modem_model", v.trim()).apply()
@@ -113,22 +98,18 @@ object Prefs {
         get() = s().getLong("last_scan", 0L)
         set(v) = s().edit().putLong("last_scan", v).apply()
 
-    /** آخرین MAC اسکن‌شده با دوربین */
     var lastMac: String
         get() = s().getString("last_mac", "") ?: ""
         set(v) = s().edit().putString("last_mac", v).apply()
 
-    /** ظاهر: dark (پیش‌فرض) یا light */
     var theme: String
         get() = s().getString("theme", "dark") ?: "dark"
         set(v) = s().edit().putString("theme", v).apply()
 
-    /** حالت تیره روی پنل وب مودم (افکت معکوس رنگ) */
     var darkPanel: Boolean
         get() = s().getBoolean("dark_panel", true)
         set(v) = s().edit().putBoolean("dark_panel", v).apply()
 
-    /** نام دلخواه دستگاه‌ها: MAC → name */
     var deviceNames: Map<String, String>
         get() = try {
             val raw = s().getString("device_names", "{}") ?: "{}"
@@ -151,12 +132,6 @@ object Prefs {
         deviceNames = map
     }
 
-    // ------------------------------------------------ تونل و CLI (نسخهٔ ۱٫۹٫۰)
-
-    /**
-     * آدرس هدف برای تونل/CLI. خالی یعنی «دروازهٔ همین شبکه» — همان آدرسی که
-     * [Gateway] تشخیص می‌دهد. با Tailscale اینجا آدرس یا نام تونلی مودم می‌نشیند.
-     */
     var tunnelHost: String
         get() = s().getString("tunnel_host", "")?.trim().orEmpty()
         set(v) = s().edit().putString("tunnel_host", v.trim()).apply()
@@ -174,12 +149,10 @@ object Prefs {
         get() = s().getInt("ssh_port", 22)
         set(v) = s().edit().putInt("ssh_port", v.coerceIn(1, 65535)).apply()
 
-    /** شل آزاد فقط بعد از یک تأیید صریح باز می‌شود. */
     var shellUnlocked: Boolean
         get() = s().getBoolean("shell_unlocked", false)
         set(v) = s().edit().putBoolean("shell_unlocked", v).apply()
 
-    /** دستوری که برای یک دکمه واقعاً جواب داد (یادگیری تدریجی) */
     fun cliBinding(id: String): String = s().getString("cli_cmd_$id", "") ?: ""
 
     fun setCliBinding(id: String, command: String) {

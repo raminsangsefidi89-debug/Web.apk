@@ -133,8 +133,7 @@ object DeviceWatch {
     /** Starts or stops the always-on watcher according to the saved preference. */
     fun applyPreference(context: Context) {
         ensureChannels(context)
-        // «فقط وقتی صفحهٔ دستگاه‌ها باز است»: هیچ سرویس و هیچ کار زمان‌بندی‌شده‌ای
-        // در پس‌زمینه نمی‌ماند؛ خودِ صفحه هر ۲۰ ثانیه اسکن می‌کند.
+
         if (Prefs.watchOnlyForeground) {
             WatchService.stop(context)
             cancel(context)
