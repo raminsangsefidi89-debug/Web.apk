@@ -15,3 +15,12 @@
 
 # --- Kotlin coroutines ---
 -dontwarn kotlinx.coroutines.**
+
+# --- JSch (SSH) — پیاده‌سازی‌ها با نام کلاس انتخاب می‌شوند ---
+-keep class com.jcraft.jsch.** { *; }
+-dontwarn com.jcraft.jsch.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.slf4j.**
+-dontwarn org.apache.logging.log4j.**
+-dontwarn com.kohlschutter.**
+-dontwarn net.java.dev.jna.**

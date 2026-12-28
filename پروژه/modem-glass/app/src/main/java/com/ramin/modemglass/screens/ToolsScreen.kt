@@ -75,6 +75,13 @@ class ToolsScreen(context: Context) : Screen(context) {
             subtitle = "همان درخواست‌های واقعی فرم‌های مودم + بکاپ از پنل",
             accent = Palette.AMBER
         ) { context.startActivity(Intent(context, ActionsActivity::class.java)) })
+        content.addView(vspace(9))
+        content.addView(actionLink(
+            icon = R.drawable.ic_ping,
+            title = "تونل و CLI",
+            subtitle = "دکمه‌های ارتباطی با تلنت/SSH — از داخل تونل هم، بدون باز کردن صفحهٔ پنل",
+            accent = Palette.GREEN
+        ) { context.startActivity(Intent(context, TunnelActivity::class.java)) })
         content.addView(vspace(16))
 
         content.addView(sectionHeader("Speed test"))
