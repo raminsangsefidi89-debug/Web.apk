@@ -1,0 +1,5 @@
+728427021ff600d2cc43b33c9ec4d88e6cdb021de6ae7e01bb23028d0176cca4  ./ModemGlass-1.10.1-arm64-v8a.apk
+1724125689b3c4b67f1cb70eff87266003db25691ac23624b15d5c31f1c4bb28  ./ModemGlass-1.10.1-armeabi-v7a.apk
+c3a57abda74f70b14b73a140ef3cbda6784902e7fbeaf519fd9189c706b97a7e  ./ModemGlass-1.10.1-universal.apk
+67de38cb22f28e6144940b146a784fd8ace4215b6fa1bbdb383a54d28c69b02a  ./ModemGlass-1.10.1-x86.apk
+860f1a341adac8d28e3b8f86cb3786e54fd7db2fb08a067673cb2c7e796118da  ./ModemGlass-1.10.1-x86_64.apk
