@@ -9,17 +9,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
-/**
- * «هر فایلی که از صفحه‌ی مودم در بیاید، همان فایل بکاپ است.»
- *
- * وقتی پنل وب مودم چیزی برای دانلود می‌فرستد (معمولاً config.xml یا فایل بکاپ)،
- * همان لحظه با کوکی‌ها و User-Agent خود WebView دانلود می‌شود، داخل پوشه‌ی بکاپ
- * اپ ذخیره می‌گردد و در صفحه‌ی بکاپ ظاهر می‌شود. هیچ انتخاب فایلی از کاربر
- * خواسته نمی‌شود.
- */
 object PanelDownload {
 
-    /** نام فایل ذخیره‌شده‌ی آخر — رابط کاربری با آن پیام می‌دهد. */
     val last = MutableStateFlow<String>("")
     val busy = MutableStateFlow(false)
 
@@ -68,7 +59,7 @@ object PanelDownload {
                     DeviceWatch.alert(
                         context,
                         "Backup saved",
-                        "${entry.name} · ${entry.prettySize} از پنل مودم ذخیره شد",
+                        "saved from the modem panel",
                         id = 4202
                     )
                 }

@@ -24,8 +24,6 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
-// ---------------------------------------------------------------- سازنده‌ها
-
 fun Context.icon(res: Int, sizeDp: Float, tint: Int = Palette.INK): ImageView {
     val iv = ImageView(this)
     iv.setImageResource(res)
@@ -222,9 +220,6 @@ fun Context.ellipsize(t: TextView): TextView {
     return t
 }
 
-// -------------------------------------------------------------------- ویوها
-
-/** سوییچ کوچک شیشه‌ای */
 class SwitchView(context: Context, checked: Boolean) : FrameLayout(context) {
     private var on = checked
     private var listener: ((Boolean) -> Unit)? = null
@@ -259,7 +254,6 @@ class SwitchView(context: Context, checked: Boolean) : FrameLayout(context) {
     }
 }
 
-/** نوار پیشرفت نازک */
 class ProgressLineView(context: Context, progress: Float, private val color: Int) : View(context) {
     private var value = progress.coerceIn(0f, 1f)
 
@@ -280,7 +274,6 @@ class ProgressLineView(context: Context, progress: Float, private val color: Int
     }
 }
 
-/** عنوان صفحه + زیرعنوان + اکشن اختیاری */
 fun Context.pageHeader(title: String, subtitle: String? = null, action: View? = null): LinearLayout {
     val head = row {
         val col = column {

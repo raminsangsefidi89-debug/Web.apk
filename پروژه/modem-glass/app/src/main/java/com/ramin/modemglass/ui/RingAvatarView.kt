@@ -19,14 +19,6 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/**
- * آواتار دایره‌ای «زنده»ی هر دستگاه.
- *
- *  • در حال اسکن: کمانِ خط‌چین دور دایره می‌چرخد.
- *  • لحظه‌ای که دستگاه جواب می‌دهد: حلقه کامل می‌شود و یک پالس نوری می‌زند.
- *  • بعد از آن: یک «دنبالهٔ دنباله‌دار» آرام دور حلقه می‌گردد = همین حالا زنده است.
- *  • دستگاه خودت: حلقهٔ مشکی‌اکسنت و نشان کوچک کنارش.
- */
 class RingAvatarView(context: Context) : View(context) {
 
     var accent: Int = Palette.ACCENT
@@ -70,7 +62,6 @@ class RingAvatarView(context: Context) : View(context) {
         invalidate()
     }
 
-    /** دستگاه «همین حالا» جواب داد. */
     fun markLive(withPulse: Boolean = true) {
         if (scanning) scanning = false
         if (withPulse) pulses.add(android.os.SystemClock.uptimeMillis())
@@ -121,7 +112,6 @@ class RingAvatarView(context: Context) : View(context) {
         val r = outer - stroke * 1.6f
         val now = android.os.SystemClock.uptimeMillis()
 
-        // ── هالهٔ نفس‌کش
         val breath = 1f + 0.045f * sin((phase * 2f * Math.PI).toFloat())
         halo.shader = RadialGradient(
             cx, cy, r * 1.12f * breath,
@@ -131,13 +121,12 @@ class RingAvatarView(context: Context) : View(context) {
         )
         canvas.drawCircle(cx, cy, r * 1.12f * breath, halo)
 
-        // ── حلقهٔ پایه
         ring.color = withAlpha(accent, if (scanning) 54 else 120)
         ring.strokeWidth = stroke * if (scanning) 1.1f else 0.9f
         canvas.drawCircle(cx, cy, r, ring)
 
         if (scanning) {
-            // کمانِ خط‌چین چرخان
+
             val dashRing = Paint(ring)
             dashRing.pathEffect = android.graphics.DashPathEffect(
                 floatArrayOf(dp(5f), dp(7f)), 0f
@@ -147,7 +136,7 @@ class RingAvatarView(context: Context) : View(context) {
             val start = -90f + phase * 360f
             canvas.drawArc(cx - r, cy - r, cx + r, cy + r, start, 300f, false, dashRing)
         } else {
-            // دنبالهٔ نوری که آرام دور حلقه می‌گردد
+
             val head = -90f + phase * 360f
             comet.shader = SweepGradient(
                 cx, cy,
@@ -164,7 +153,6 @@ class RingAvatarView(context: Context) : View(context) {
             comet.shader = null
         }
 
-        // ── پالس‌های «پیدا شد»
         val it = pulses.iterator()
         while (it.hasNext()) {
             val start = it.next()
@@ -179,7 +167,6 @@ class RingAvatarView(context: Context) : View(context) {
             canvas.drawCircle(cx, cy, r * (1f + 0.42f * k), pulsePaint)
         }
 
-        // ── قرص شیشه‌ای داخلی
         val inner = r - stroke * 3.4f
         disc.shader = RadialGradient(
             cx, cy - inner * 0.35f, inner * 1.35f,
@@ -190,7 +177,6 @@ class RingAvatarView(context: Context) : View(context) {
         canvas.drawCircle(cx, cy, inner, disc)
         disc.shader = null
 
-        // ── آیکن یا حرف اول نام
         val bmp = icon
         if (bmp != null && glyph.isEmpty()) {
             val target = inner * 1.02f
@@ -209,7 +195,6 @@ class RingAvatarView(context: Context) : View(context) {
             canvas.drawText(txt, cx, ty, glyphPaint)
         }
 
-        // ── نشان دستگاه خودت / دستگاه زنده
         if (selfDevice) {
             val badge = dp(9.5f)
             val bx = cx + r * 0.68f

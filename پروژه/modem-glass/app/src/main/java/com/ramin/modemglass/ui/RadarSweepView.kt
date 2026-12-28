@@ -11,13 +11,6 @@ import android.view.animation.LinearInterpolator
 import kotlin.math.min
 import kotlin.math.sin
 
-/**
- * جاروب رادار پشت شبکهٔ دستگاه‌ها.
- *
- * یک شعاع نرم که دور دایره‌ها می‌چرخد، دو حلقهٔ موج که از مرکز بیرون می‌زند و
- * سه دایرهٔ راهنما. فقط وقتی اسکن در جریان است دیده می‌شود؛ در پایان محو می‌شود
- * تا کارت‌ها آرام بمانند.
- */
 class RadarSweepView(context: Context) : View(context) {
 
     var accent: Int = Palette.ACCENT
@@ -26,7 +19,6 @@ class RadarSweepView(context: Context) : View(context) {
     private var phase = 0f
     private var animator: ValueAnimator? = null
 
-    /** 0 = خاموش، 1 = روشن (با محوشدن نرم) */
     var glow: Float = 0f
         set(v) {
             field = v.coerceIn(0f, 1f)
@@ -71,19 +63,16 @@ class RadarSweepView(context: Context) : View(context) {
         val cy = height / 2f
         val maxR = min(width, height) / 2f * 0.96f
 
-        // سه دایرهٔ راهنما
         ring.color = withAlpha(accent, (26 * glow).toInt())
         ring.strokeWidth = dp(1f)
         for (k in 1..3) {
             canvas.drawCircle(cx, cy, maxR * (k / 3f), ring)
         }
 
-        // خط‌های صلیبی
         ring.color = withAlpha(accent, (16 * glow).toInt())
         canvas.drawLine(cx - maxR, cy, cx + maxR, cy, ring)
         canvas.drawLine(cx, cy - maxR, cx, cy + maxR, ring)
 
-        // شعاع چرخان با دنبالهٔ نرم
         val head = -90f + phase * 360f
         val g = SweepGradient(
             cx, cy,
@@ -101,7 +90,6 @@ class RadarSweepView(context: Context) : View(context) {
         canvas.drawCircle(cx, cy, maxR, sweep)
         sweep.shader = null
 
-        // دو موج از مرکز
         for (k in 0..1) {
             val t = (phase + k * 0.5f) % 1f
             wave.color = withAlpha(accent, ((1f - t) * 70 * glow).toInt())
@@ -109,7 +97,6 @@ class RadarSweepView(context: Context) : View(context) {
             canvas.drawCircle(cx, cy, maxR * t, wave)
         }
 
-        // نقطهٔ مرکزی با نفس آرام
         core.color = withAlpha(accent, (110 * glow).toInt())
         val pulse = 1f + 0.18f * sin((phase * 2f * Math.PI).toFloat())
         canvas.drawCircle(cx, cy, dp(3.2f) * pulse, core)

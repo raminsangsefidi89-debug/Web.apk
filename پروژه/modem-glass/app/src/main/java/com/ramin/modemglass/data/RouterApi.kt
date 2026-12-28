@@ -14,14 +14,6 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
-/**
- * ارتباط با پنل وب مودم D-Link DSL-2640U (و مودم‌های مشابه).
- *
- * سه لایه کار می‌کند:
- *  ۱) ورود خودکار به رابط وب‌پروک (firmware قدیمی ME و NRU)
- *  ۲) ورود خودکار به هر فرم لاگین دیگری (تشخیص عمومی فرم)
- *  ۳) خواندن صفحات با HTML عمومی (فریم‌ست، جدول DHCP، آمار خط)
- */
 object RouterApi {
 
     var routerMac: String = ""
@@ -116,11 +108,7 @@ object RouterApi {
     }
 
     // ------------------------------------------------------- generic page probing
-    /**
-     * پنل این مودم صفحه‌هایش را با `var:menu` / `var:page` می‌دهد و اسم دقیق هر
-     * صفحه بین فرم‌ورها کمی فرق دارد. این تابع چند نام محتمل را امتحان می‌کند و
-     * اولین صفحه‌ای را برمی‌گرداند که یکی از کلیدواژه‌ها را داشته باشد.
-     */
+
     data class PageHit(val menu: String, val page: String, val html: String)
 
     suspend fun findPage(
@@ -166,7 +154,7 @@ object RouterApi {
     private fun looksLoggedOut(html: String): Boolean {
         val h = html.lowercase()
         val hasPassInput = h.contains("type=\"password\"") || h.contains("type='password'")
-        val hasLoginWord = h.contains("login") || h.contains("password") || h.contains("رمز")
+        val hasLoginWord = h.contains("login") || h.contains("password") || h.contains("Password")
         return hasPassInput && hasLoginWord
     }
 
@@ -193,7 +181,6 @@ object RouterApi {
         return false
     }
 
-    /** ورود مخصوص فریم‌ور SOHO دی‌لینک (obj-action=auth روی /cgi-bin/webproc) */
     private suspend fun dlinkWebProcLogin(user: String, pass: String): Boolean {
         val sid = randomSid()
         val paths = listOf("/cgi-bin/webproc", "/webproc", "/cgi-bin/webproc.cgi")
@@ -221,7 +208,6 @@ object RouterApi {
         return false
     }
 
-    /** ورود عمومی: فرم لاگین صفحه اصلی را پیدا می‌کند، پر می‌کند و ارسال می‌کند */
     private suspend fun genericFormLogin(user: String, pass: String): Boolean {
         val page = get("/") ?: return false
         if (page.first !in 200..399) return false
@@ -282,7 +268,6 @@ object RouterApi {
 
     data class Harvest(val raw: String, val text: String, val pagesOk: Int)
 
-    /** صفحه اصلی و فریم‌هایش و چند صفحه شناخته‌شده را می‌خواند */
     suspend fun harvest(deep: Boolean = true): Harvest {
         val sbRaw = StringBuilder()
         var ok = 0
@@ -342,7 +327,7 @@ object RouterApi {
             lanClients = Html.grab(h.text, "LAN Clients", "Number of Clients", "DHCP Clients")
         )
         if (!routerMac.isNullOrEmpty()) {
-            // MAC مودم از جدول رابط LAN (در صورت وجود)
+
         }
         return st
     }
@@ -377,9 +362,6 @@ object RouterApi {
 
     // --------------------------------------------------------------- actions
 
-    /** تلاش برای بلاک کردن MAC در فیلتر MAC مودم */
-    /** تلاش برای ری‌استارت مودم از طریق رابط وب */
-    /** اجرای یک فرم واقعی پنل (اکشن + فیلدها) بدون باز کردن مرورگر */
     suspend fun submit(action: String, fields: Map<String, String>): Pair<Int, String>? =
         withContext(Dispatchers.IO) {
             val url = normalise(action)
@@ -413,18 +395,8 @@ object RouterApi {
         return false
     }
 
-
     // --------------------------------------------------------- router backup
 
-    /**
-     * گرفتن فایل بکاپ مستقیم از پنل.
-     *
-     * روی فریم‌ور DSL-2640U دکمهٔ «Backup» یک POST به ‎/cgi-bin/webproc‎ می‌فرستد و
-     * پاسخ با ‎Content-Disposition: attachment‎ برمی‌گردد. همان درخواست‌ها اینجا
-     * امتحان می‌شوند و هر پاسخی که «صفحهٔ HTML» نباشد به‌عنوان فایل بکاپ ذخیره
-     * می‌شود. اگر مدل/فریم‌ور جواب ندهد، مسیر WebView (دانلود از خود صفحه) کار را
-     * انجام می‌دهد.
-     */
     suspend fun backupConfig(context: android.content.Context): BackupEntry? = withContext(Dispatchers.IO) {
         configure(Prefs.routerUrl)
         try {

@@ -49,14 +49,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/**
- * صفحهٔ دستگاه‌ها — فقط «همین حالا».
- *
- * قانون این صفحه: هر ردیفی که اینجا هست، در همین اسکن جواب داده است. دستگاهی که
- * خاموش/قطع شود از این فهرست حذف می‌شود، حتی اگر در جدول اجارهٔ DHCP مودم
- * هنوز چند ساعت مانده باشد. هر دستگاه یک حلقهٔ دایره‌ای دارد که هنگام اسکن
- * می‌چرخد، لحظهٔ پیداشدن پالس می‌زند و بعد «زنده» می‌ماند.
- */
 class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Screen(context) {
 
     private lateinit var gridHost: LinearLayout
@@ -120,7 +112,6 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         super.onHide()
     }
 
-    /** در حالت «فقط وقتی این صفحه باز است» هر ۲۰ ثانیه یک اسکن تازه. */
     private fun startAutoLoop() {
         autoLoop?.cancel()
         if (!Prefs.watchOnlyForeground) return
@@ -140,12 +131,11 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         scanBtn = iconCircle(R.drawable.ic_scan, 40f, Palette.INK, Palette.GREEN)
         scanBtn.setOnClickOnce { refresh(force = true) }
 
-        content.addView(pageHeader("دستگاه‌ها", "فقط دستگاه‌هایی که همین لحظه جواب می‌دهند", action = scanBtn))
+        content.addView(pageHeader("Devices", "Only devices answering right now", action = scanBtn))
         content.addView(vspace(10))
 
-        // ── کارت خلاصه
         val summary = glassCard(radiusDp = 22f, padDp = 15f, accent = Palette.GREEN)
-        countLabel = label("۰ دستگاه زنده", 15f, Palette.INK, medium = true)
+        countLabel = label("0 live devices", 15f, Palette.INK, medium = true)
         stepLabel = label("", 10.5f, Palette.INK2)
         stepLabel.visibility = View.GONE
         summary.addView(row {
@@ -155,13 +145,12 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
                 addView(countLabel)
                 addView(vspace(5))
                 addView(stepLabel)
-                addView(label("با قطع‌شدن هر دستگاه، کارتش همین‌جا حذف می‌شود", 10.5f, Palette.INK2))
+                addView(label("When a device stops answering its card disappears from here", 10.5f, Palette.INK2))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         content.addView(summary)
         content.addView(vspace(10))
 
-        // ── صحنهٔ رادار (فقط هنگام اسکن)
         radarStage = FrameLayout(context)
         radarStage.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(170f)
@@ -170,7 +159,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         radar.accent = Palette.GREEN
         radar.glow = 0f
         radarStage.addView(radar, FrameLayout.LayoutParams(-1, -1))
-        radarText = label("جاروب شبکه…", 11.5f, Palette.INK2, medium = true, gravity = Gravity.CENTER)
+        radarText = label("Scanning the network…", 11.5f, Palette.INK2, medium = true, gravity = Gravity.CENTER)
         radarStage.addView(
             radarText,
             FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
@@ -184,7 +173,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         content.addView(progress)
         content.addView(vspace(10))
 
-        content.addView(fullButton("همین حالا اسکن کن", R.drawable.ic_scan) { refresh(force = true) })
+        content.addView(fullButton("Scan now", R.drawable.ic_scan) { refresh(force = true) })
         content.addView(vspace(8))
         lastLabel = label("", 10.5f, Palette.INK3)
         content.addView(lastLabel)
@@ -193,19 +182,19 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         content.addView(watchLine)
         content.addView(vspace(16))
 
-        content.addView(sectionHeader("شبکهٔ من"))
+        content.addView(sectionHeader("My network"))
         content.addView(vspace(10))
         gridHost = column { }
         content.addView(gridHost)
         content.addView(vspace(18))
 
-        content.addView(sectionHeader("رفت‌وآمد اخیر"))
+        content.addView(sectionHeader("Recent activity"))
         content.addView(vspace(9))
         feedHost = column { }
         content.addView(feedHost)
         content.addView(vspace(18))
 
-        content.addView(sectionHeader("این گوشی"))
+        content.addView(sectionHeader("This phone"))
         content.addView(vspace(9))
         content.addView(thisPhoneCard())
     }
@@ -222,14 +211,13 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         val live = list.filter { it.online }
             .sortedWith(compareByDescending<Device> { Repo.isSelf(it) }.thenBy { Repo.ipNum(it.ip) })
 
-        countLabel.text = if (live.isEmpty()) "هیچ دستگاهی جواب نداد" else "${live.size} دستگاه زنده"
-        radarText.text = if (Repo.scanning.value) "جاروب شبکه… ${live.size} پیدا شد" else "${live.size} دستگاه"
+        countLabel.text = if (live.isEmpty()) "No device answered" else "${live.size} live devices"
+        radarText.text = if (Repo.scanning.value) "Scanning… ${live.size} found" else "${live.size} devices"
         val last = Prefs.lastScanAt
         lastLabel.text = if (last > 0)
-            "آخرین اسکن " + android.text.format.DateFormat.format("HH:mm:ss", last)
-        else "هنوز اسکن نشده"
+            "Last scan" + android.text.format.DateFormat.format("HH:mm:ss", last)
+        else "Not scanned yet"
 
-        // حلقه‌های دستگاه‌هایی که رفتند پاک می‌شوند
         val liveKeys = live.map { keyOf(it) }.toHashSet()
         rings.keys.retainAll(liveKeys)
 
@@ -237,8 +225,8 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         if (live.isEmpty()) {
             val empty = glassCard(radiusDp = 20f, padDp = 18f)
             empty.addView(label(
-                "چیزی روی این وای‌فای جواب نداد. «همین حالا اسکن کن» را بزن — " +
-                    "فقط دستگاهی که پینگ یا پورتش جواب بدهد اینجا می‌آید.",
+                "Nothing answered on this Wi-Fi. Tap Scan now —" +
+                    "only a device that answers a ping or a port probe appears here.",
                 12f, Palette.INK2
             ))
             gridHost.addView(empty)
@@ -279,12 +267,12 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         val ringView = RingAvatarView(context)
         ringView.accent = accent
         ringView.selfDevice = Repo.isSelf(d)
-        val name = if (Repo.isSelf(d)) "این دستگاه" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
+        val name = if (Repo.isSelf(d)) "This device" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
         ringView.bind(iconFor(d), letterFor(name))
         ringView.scanning = Repo.scanning.value
         val known = rings[key]
         if (known != null) {
-            // همان دستگاه قبلی: حلقه‌اش را نگه می‌داریم، دوباره از صفر شروع نمی‌شود
+
             ringView.scanning = false
         } else {
             ringView.markLive(withPulse = true)
@@ -307,6 +295,13 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
             v.ellipsize = android.text.TextUtils.TruncateAt.END
             cell.addView(v)
         }
+        if (!Repo.isSelf(d) && d.nameSource.isNotBlank()) {
+            cell.addView(vspace(2))
+            val src = label(d.nameSource, 8.5f, Palette.INK3, gravity = Gravity.CENTER)
+            src.maxLines = 1
+            src.ellipsize = android.text.TextUtils.TruncateAt.END
+            cell.addView(src)
+        }
         cell.isClickable = true
         cell.tapFx()
         cell.setOnClickOnce { showSheet(d) }
@@ -324,7 +319,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         if (d.name.isNotBlank()) return d.name
         if (vendor.isNotBlank()) return vendor
         val last = d.ip.substringAfterLast('.', "")
-        return if (last.isNotEmpty()) "دستگاه .$last" else "دستگاه"
+        return if (last.isNotEmpty()) "Device .$last" else "Device"
     }
 
     private fun accentFor(d: Device): Int = when {
@@ -358,9 +353,9 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         val whenText = if (lastCheck > 0)
             android.text.format.DateFormat.format("HH:mm:ss", lastCheck).toString() else "—"
         watchLine.text = when {
-            Prefs.watchOnlyForeground -> "پایش فقط تا وقتی این صفحه باز است · $whenText"
-            WatchService.running -> "پایش در پس‌زمینه روشن است · $whenText"
-            else -> "پایش پس‌زمینه خاموش است"
+            Prefs.watchOnlyForeground -> "Watching only while this screen is open · $whenText"
+            WatchService.running -> "Background watching is on · $whenText"
+            else -> "Background watching is off"
         }
         watchLine.setTextColor(if (WatchService.running || Prefs.watchOnlyForeground) Palette.GREEN else Palette.INK3)
     }
@@ -370,7 +365,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         feedHost.removeAllViews()
         if (list.isEmpty()) {
             val empty = glassCard(radiusDp = 18f, padDp = 14f)
-            empty.addView(label("هنوز ورود/خروجی ثبت نشده.", 11f, Palette.INK2))
+            empty.addView(label("No join or leave recorded yet.", 11f, Palette.INK2))
             feedHost.addView(empty)
             return
         }
@@ -390,9 +385,9 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
                 addView(head)
                 addView(vspace(3))
                 val what = when (e.kind) {
-                    DeviceStore.Event.Kind.JOINED -> "وصل شد"
-                    DeviceStore.Event.Kind.NEW -> "بار اول دیده شد"
-                    else -> "قطع شد"
+                    DeviceStore.Event.Kind.JOINED -> "Joined"
+                    DeviceStore.Event.Kind.NEW -> "First seen"
+                    else -> "Left"
                 }
                 addView(label("$what · ${e.ip} · " +
                     android.text.format.DateFormat.format("HH:mm:ss", e.at), 9.5f, Palette.INK2))
@@ -411,9 +406,9 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
             addView(iconCircle(R.drawable.ic_person, 34f, Palette.ACCENT, Palette.ACCENT))
             addView(hspace(12))
             addView(column {
-                addView(label("این دستگاه: $selfIp", 12.5f, Palette.INK, medium = true))
+                addView(label("This phone: $selfIp", 12.5f, Palette.INK, medium = true))
                 addView(vspace(4))
-                addView(label("دروازهٔ شبکه: $gateway", 11f, Palette.INK2))
+                addView(label("Gateway: $gateway", 11f, Palette.INK2))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         return card
@@ -422,7 +417,7 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
     // ------------------------------------------------------------------------ sheet
     private fun showSheet(d: Device) {
         val box = column { }
-        val name = if (Repo.isSelf(d)) "این دستگاه" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
+        val name = if (Repo.isSelf(d)) "This device" else displayName(d, d.vendor.ifBlank { Oui.vendorFor(d.mac) })
         box.addView(label(name, 17f, Palette.INK).apply { typeface = typeBold() })
         box.addView(vspace(6))
         box.addView(label(if (d.mac.isEmpty()) d.ip else "${d.ip} · ${d.mac.uppercase()}", 11.5f, Palette.INK2))
@@ -435,44 +430,44 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
         if (seen != null) {
             box.addView(vspace(3))
             box.addView(label(
-                "آخرین پاسخ واقعی: " + android.text.format.DateFormat.format("HH:mm:ss", seen),
+                "Last real reply:" + android.text.format.DateFormat.format("HH:mm:ss", seen),
                 10.5f, Palette.GREEN
             ))
         }
         box.addView(vspace(12))
 
-        val nameInput = textInput("نام دلخواه", Prefs.deviceNames[d.mac.uppercase()] ?: "")
+        val nameInput = textInput("Custom name", Prefs.deviceNames[d.mac.uppercase()] ?: "")
         box.addView(nameInput)
         box.addView(vspace(10))
 
         val dialogRef = arrayOfNulls<android.app.Dialog>(1)
         box.addView(row {
-            addView(fullButton("ذخیرهٔ نام", R.drawable.ic_check, accent = true) {
+            addView(fullButton("Save name", R.drawable.ic_check, accent = true) {
                 Prefs.renameDevice(d.mac.uppercase(), nameInput.text.toString().trim())
                 dialogRef[0]?.dismiss()
                 renderGrid(Repo.devices.value)
-                toast("نام ذخیره شد")
+                toast("Name saved")
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
-            addView(fullButton("کپی MAC", R.drawable.ic_copy, accent = false) {
+            addView(fullButton("Copy MAC", R.drawable.ic_copy, accent = false) {
                 copy(d.mac.uppercase())
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         box.addView(vspace(9))
         box.addView(row {
-            addView(fullButton("پینگ", R.drawable.ic_ping, accent = false) {
+            addView(fullButton("Ping", R.drawable.ic_ping, accent = false) {
                 dialogRef[0]?.dismiss()
                 pingDevice(d)
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
-            addView(fullButton("پنل مودم", R.drawable.ic_router, accent = true) {
+            addView(fullButton("Modem panel", R.drawable.ic_router, accent = true) {
                 dialogRef[0]?.dismiss()
                 onOpenRouter()
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         box.addView(vspace(8))
         box.addView(label(
-            "این دستگاه در همین اسکن جواب داده است. با قطع شدن، از فهرست حذف می‌شود.",
+            "This device answered in the current scan. It disappears from the list when it stops.",
             10.5f, Palette.INK2
         ))
         dialogRef[0] = Sheets.show(context, box)
@@ -481,17 +476,17 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
     private fun copy(value: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("MAC", value))
-        toast("کپی شد: $value")
+        toast("Copied: $value")
     }
 
     private fun pingDevice(d: Device) {
         launchJob {
-            toast("پینگ ${d.ip}…")
+            toast("Pinging ${d.ip}…")
             val r = NetTools.ping(d.ip, 3)
             Sheets.show(context, column {
-                addView(label("پینگ ${d.ip}", 16f, Palette.INK).apply { typeface = typeBold() })
+                addView(label("Ping ${d.ip}", 16f, Palette.INK).apply { typeface = typeBold() })
                 addView(vspace(10))
-                addView(label("${r.received}/${r.sent} پاسخ · میانگین ${"%.1f".format(r.avgMs)} ms", 12.5f, Palette.ACCENT))
+                addView(label("${r.received}/${r.sent} replies · average ${"%.1f".format(r.avgMs)} ms", 12.5f, Palette.ACCENT))
                 addView(vspace(10))
                 addView(label(r.output.take(600), 10.5f, Palette.INK2))
             })

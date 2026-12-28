@@ -5,19 +5,8 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 
-/**
- * هدف اتصال «تونل و CLI».
- *
- * قاعده: آدرس هرگز ثابت نیست.
- *   ۱. اگر کاربر آدرسی وارد کرده باشد (مثلاً نام MagicDNS یا IP تونلی) همان.
- *   ۲. وگرنه همان دروازهٔ واقعیِ شبکه که [Gateway] پیدا کرده است.
- *
- * [tailnetLikely] هم می‌گوید آیا به نظر می‌رسد همین حالا روی یک تونل
- * (Tailscale/WireGuard/…) هستیم یا نه — فقط برای نمایش وضعیت، نه برای تصمیم.
- */
 object Tunnel {
 
-    /** وضعیت واقعی هدف: باز بودن پورت‌ها و تأخیر. */
     data class Probe(
         val host: String,
         val telnet: Boolean,
@@ -34,7 +23,7 @@ object Tunnel {
     }
 
     fun sourceLabel(): String =
-        if (Prefs.tunnelHost.isNotEmpty()) "آدرس دستی" else "دروازهٔ خودکار"
+        if (Prefs.tunnelHost.isNotEmpty()) "Manual address" else "Auto gateway"
 
     fun isTailnetAddress(ip: String): Boolean {
         val p = ip.split('.')
@@ -44,7 +33,6 @@ object Tunnel {
         return a == 100 && b in 64..127      // 100.64.0.0/10
     }
 
-    /** رابط‌های تونل که همین حالا بالا هستند (نام + آدرس). */
     fun tunnelLinks(): List<String> = try {
         NetworkInterface.getNetworkInterfaces().toList()
             .filter { it.isUp && !it.isLoopback }
@@ -63,7 +51,6 @@ object Tunnel {
         emptyList()
     }
 
-    /** آدرس‌های CGNAT روی هر رابطی (نشانهٔ محکم‌تر بودن روی تلنت تیل‌اسکیل). */
     fun tailnetLikely(): Boolean = try {
         NetworkInterface.getNetworkInterfaces().toList().any { n ->
             n.isUp && (n.name.lowercase().contains("tailscale") ||
@@ -83,7 +70,6 @@ object Tunnel {
         false
     }
 
-    /** تأخیر TCP به میلی‌ثانیه، یا ‎-1‎ اگر جواب نداد. */
     fun latency(host: String, port: Int, timeoutMs: Int = 1500): Long = try {
         Socket().use { s ->
             val t0 = System.nanoTime()

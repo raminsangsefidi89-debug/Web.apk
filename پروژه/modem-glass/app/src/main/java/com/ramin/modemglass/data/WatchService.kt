@@ -96,19 +96,19 @@ class WatchService : Service() {
         if (Prefs.notifications) {
             if (freshNamed.isNotEmpty()) {
                 val first = freshNamed.first()
-                val extra = if (freshNamed.size > 1) " و ${freshNamed.size - 1} دستگاه دیگر" else ""
+                val extra = if (freshNamed.size > 1) " and ${freshNamed.size - 1} more devices" else ""
                 DeviceWatch.alert(
                     this,
-                    "دستگاه جدید: ${first.first}",
-                    "${first.first} به شبکه وصل شد$extra",
+                    "New device: ${first.first}",
+                    "${first.first} joined the network$extra",
                     id = 4301
                 )
             }
             for ((name, _) in leftNamed.take(3)) {
                 DeviceWatch.alert(
                     this,
-                    "$name از شبکه قطع شد",
-                    "$name دیگر جواب نمی‌دهد و از فهرست دستگاه‌ها حذف شد",
+                    "$name left the network",
+                    "$name stopped answering and was removed from the device list",
                     id = 4302
                 )
             }
@@ -118,10 +118,10 @@ class WatchService : Service() {
         val onlineNames = Repo.devices.value
             .filter { it.online }
             .map { it.name.trim() }
-            .filter { it.isNotEmpty() && it != "این دستگاه" }
+            .filter { it.isNotEmpty() && it != "This device" }
         val summary = when {
-            online == 0 -> "هیچ دستگاهی جواب نداد · بررسی ${timeText()}"
-            onlineNames.isEmpty() -> "$online دستگاه آنلاین · بدون نام · ${timeText()}"
+            online == 0 -> "No device answered · checked ${timeText()}"
+            onlineNames.isEmpty() -> "$online devices online · no names yet · ${timeText()}"
             else -> onlineNames.take(3).joinToString(" · ") +
                 (if (onlineNames.size > 3) " · +${onlineNames.size - 3}" else "") +
                 " · ${timeText()}"
@@ -202,8 +202,8 @@ class WatchService : Service() {
             android.app.PendingIntent.FLAG_IMMUTABLE
         )
         val title = when {
-            online > 0 -> "$online دستگاه نام‌دار آنلاین"
-            else -> "در حال پایش شبکه"
+            online > 0 -> "$online named devices online"
+            else -> "Watching the network"
         }
         return NotificationCompat.Builder(this, DeviceWatch.CHANNEL_WATCH)
             .setSmallIcon(R.drawable.ic_tile)
@@ -215,7 +215,7 @@ class WatchService : Service() {
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pi)
-            .addAction(0, "توقف پایش", stop)
+            .addAction(0, "Stop watching", stop)
             .build()
     }
 

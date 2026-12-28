@@ -6,7 +6,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.net.URLDecoder
 
-/** یک فیلد واقعی از فرم‌های پنل مودم */
 data class PanelField(
     val name: String,
     val type: String,
@@ -20,7 +19,6 @@ data class PanelField(
     val isCheckbox: Boolean get() = type == "checkbox" || type == "radio"
 }
 
-/** یک دکمه‌ی آماده که مستقیماً همان فرم واقعی پنل را ارسال می‌کند */
 data class PanelAction(
     val id: String,
     val label: String,
@@ -39,14 +37,6 @@ data class PanelAction(
 
 data class RunResult(val ok: Boolean, val message: String)
 
-/**
- * موتور اجرای خودکار پنل مودم.
- *
- * هیچ آدرسی از پیش حدس زده نمی‌شود: برنامه پس از ورود، صفحه‌های پنل را می‌خوانَد،
- * همه‌ی فرم‌های واقعی (اکشن + فیلدها) را ایندکس می‌کند و بعد همان فرم‌ها را
- * بدون باز کردن مرورگر و بدون دخالت دستی برای کاربر ارسال می‌کند.
- * نتیجه: reboot، تغییر SSID/پسورد وای‌فای، WPS، DHCP، DNS، فایروال و … از داخل خودِ اپ.
- */
 object PanelActions {
 
     private val lock = Mutex()
@@ -63,7 +53,6 @@ object PanelActions {
     var scannedPages: Int = 0
         private set
 
-    /** صفحه‌های استاندارد فریم‌ور D-Link DSL-2640U و خانواده‌ی webproc */
     private val candidates = listOf(
         "/cgi-bin/webproc?getpage=html/index.html&var:menu=status&var:page=devstatus",
         "/cgi-bin/webproc?getpage=html/index.html&var:menu=status&var:page=status",
@@ -136,7 +125,6 @@ object PanelActions {
                 }
             }
 
-            // صفحه‌های کشف‌شده از خود پنل را هم برای دورهای بعد نگه می‌داریم
             discoveredLinks.clear()
             discoveredLinks.addAll(seenPages)
 
@@ -202,7 +190,7 @@ object PanelActions {
                 val name = attr(tm.groupValues[1], "name")
                 if (name.isNotEmpty()) fields.add(PanelField(name, "textarea", tm.groupValues[2].trim()))
             }
-            // دکمه‌ی submit برای اکشن‌های بدون فیلد (مثل reboot)
+
             Regex("(?is)<input([^>]*)>").findAll(inner).forEach { im ->
                 val a = im.groupValues[1]
                 val type = attr(a, "type").lowercase()
@@ -282,7 +270,6 @@ object PanelActions {
         return if (keys.isEmpty()) pretty else "$pretty — $keys"
     }
 
-    /** ارسال واقعی فرم با مقادیر کاربر */
     suspend fun run(action: PanelAction, values: Map<String, String>): RunResult =
         withContext(Dispatchers.IO) {
             val body = LinkedHashMap<String, String>()
@@ -314,7 +301,6 @@ object PanelActions {
             RunResult(ok && !failed, message)
         }
 
-    /** ساخت فرم از پارامترهای آدرس (برای اکشن‌های GET مانند webproc) */
     fun queryOf(url: String): Map<String, String> {
         val q = url.substringAfter('?', "")
         if (q.isEmpty()) return emptyMap()

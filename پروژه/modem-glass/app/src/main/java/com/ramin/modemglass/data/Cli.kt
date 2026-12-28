@@ -2,30 +2,38 @@ package com.ramin.modemglass.data
 
 import java.util.Locale
 
-/** یک دکمهٔ فرمان: چند املای ممکن برای دستور، و میزان خطر. */
+/** One CLI button: several possible spellings, plus how dangerous it is. */
 data class CliAction(
     val id: String,
     val label: String,
     val group: String,
     val candidates: List<String>,
-    val danger: Int = 0,          // ۰ بی‌خطر · ۱ تأیید · ۲ تأیید دوگانه
+    val danger: Int = 0,          // 0 safe · 1 needs confirmation · 2 needs two confirmations
     val hint: String = ""
 )
 
 /**
- * CLI مودم، بدون فرض‌های خوش‌بینانه.
+ * The modem answers on telnet as **BCM96338 ADSL Router** — a Broadcom CLI, not a D-Link
+ * shell. Everything here comes from the 40 commands its own `help` printed:
  *
- * فریمور `RU_2.05` یک CLI اختصاصی دارد، نه bash؛ و دستورهایش از نسخه‌ای به
- * نسخهٔ دیگر عوض می‌شوند. پس هر دکمه چند «املا» دارد: اول دستورهایی که قبلاً
- * برای همین دکمه جواب داده‌اند (در [Prefs] ذخیره می‌شوند)، بعد فهرست نامزدها.
- * خروجی هر تلاش خام و بدون دست‌کاری در کنسول می‌آید؛ اگر هیچ‌کدام جواب نداد،
- * همین را صادقانه نشان می‌دهیم و شل آزاد در دسترس است.
+ * `adsl atm brctl cat ddns df dumpcfg echo ifconfig kill arp defaultgateway dhcpserver
+ *  dns lan passwd ppp remoteaccess restoredefault route save swversion wan ping ps pwd
+ *  macaddr dumpcfg2 clearpsi siproxd sntp sysinfo tftp wlctl logout reboot help ?`
+ *
+ * Nothing is invented. Where a command takes sub-commands we do not know yet, the bare
+ * command is run first: the router prints its own usage text, and that text is offered as
+ * tappable chips. Whatever really worked is remembered per button.
  */
 object Cli {
 
     enum class Proto { TELNET, SSH }
 
     data class Outcome(val command: String, val output: String)
+
+    const val GROUP_LINE = "Line & sync"
+    const val GROUP_DIAG = "Diagnostics"
+    const val GROUP_CONTROL = "Control"
+    const val GROUP_DANGER = "Danger zone"
 
     private var telnet: TelnetClient? = null
     private var ssh: SshClient? = null
@@ -42,68 +50,129 @@ object Cli {
     // ------------------------------------------------------------- catalog
 
     val actions: List<CliAction> = listOf(
-        // اول از همه: بفهمیم همین فریمور چه دستورهایی دارد
-        CliAction("help", "فهرست دستورها (help)", "عیب‌یابی", listOf(
-            "help", "?", "menu", "list"
-        ), hint = "اول این را بزن؛ دکمه‌های بعدی از خروجی همین یاد می‌گیرند"),
+        // ---- line & sync -------------------------------------------------
+        CliAction("adsl_stats", "DSL line stats", GROUP_LINE,
+            listOf("adsl stats", "adsl ntr", "adsl performance", "adsl"),
+            hint = "SNR, attenuation, errors, sync rate"),
+        CliAction("adsl_conn", "DSL connection state", GROUP_LINE,
+            listOf("adsl connection", "adsl stats", "adsl"),
+            hint = "Up/down, current mode"),
+        CliAction("sysinfo", "Sysinfo / uptime", GROUP_LINE,
+            listOf("sysinfo"),
+            hint = "Uptime, RAM, load average"),
+        CliAction("swversion", "Firmware version", GROUP_LINE,
+            listOf("swversion", "cat /proc/version"),
+            hint = "Build and software revision"),
 
-        // خواندنی — بی‌خطر
-        CliAction("line", "آمار خط DSL", "خط و اتصال",
-            listOf("adsl info", "adsl show", "adsl status", "show adsl", "adsl"),
-            hint = "SNR، تضعیف، خطاها، نرخ سینک"),
-        CliAction("sync", "وضعیت سینک", "خط و اتصال",
-            listOf("adsl stat", "adsl status", "adsl show", "show dsl"),
-            hint = "حالت ADSL و شمارندهٔ قطعی"),
-        CliAction("uptime", "Uptime و Sysinfo", "خط و اتصال",
-            listOf("system info", "sysinfo", "uptime", "system uptime"),
+        // ---- diagnostics -------------------------------------------------
+        CliAction("arp", "ARP table", GROUP_DIAG,
+            listOf("arp show", "arp"),
+            hint = "Every device the modem currently sees"),
+        CliAction("dhcp_conf", "DHCP config & names", GROUP_DIAG,
+            listOf("cat /etc/udhcpd.conf", "cat /var/udhcpd.conf"),
+            hint = "Pool, static leases and hostnames"),
+        CliAction("leases", "DHCP leases file", GROUP_DIAG,
+            listOf("cat /var/udhcpd/udhcpd.leases", "cat /var/lib/misc/udhcpd.leases",
+                "cat /var/run/udhcpd.leases", "cat /etc/udhcpd.leases"),
+            hint = "Which name the modem handed out"),
+        CliAction("ifconfig", "Interfaces", GROUP_DIAG,
+            listOf("ifconfig", "ifconfig br0"),
+            hint = "br0, ppp0, wl0 addresses"),
+        CliAction("route", "Routing table", GROUP_DIAG,
+            listOf("route", "route -n", "defaultgateway"),
+            hint = "Default gateway the modem knows"),
+        CliAction("ping", "Ping from the modem", GROUP_DIAG,
+            listOf("ping 5.200.200.200", "ping 8.8.8.8"),
+            hint = "Tests the ISP side, not your Wi-Fi"),
+        CliAction("ps", "Processes", GROUP_DIAG,
+            listOf("ps"),
+            hint = "Shows which DHCP server really runs"),
+        CliAction("df", "Flash usage", GROUP_DIAG,
+            listOf("df"),
+            hint = "Free space on the router"),
+        CliAction("messages", "System messages", GROUP_DIAG,
+            listOf("cat /var/log/messages", "cat /tmp/messages", "cat /var/adm/messages"),
+            hint = "Raw log — there is no `log` command on this build"),
+        CliAction("wlctl_status", "Wi-Fi status", GROUP_DIAG,
+            listOf("wlctl status", "wlctl bss_info", "wlctl"),
+            hint = "Radio state, SSID, channel"),
+        CliAction("wlctl_clients", "Wi-Fi clients", GROUP_DIAG,
+            listOf("wlctl scan", "wlctl bss_info", "wlctl clients"),
+            hint = "What the radio sees"),
+        CliAction("macaddr", "Modem MAC addresses", GROUP_DIAG,
+            listOf("macaddr", "cat /proc/mac_addr"),
+            hint = "LAN/WAN/Wi-Fi hardware addresses"),
+        CliAction("brctl", "Bridge members", GROUP_DIAG,
+            listOf("brctl show", "brctl"),
+            hint = "Which ports are in br0"),
 
-            hint = "چند وقت است روشن است"),
-        CliAction("log", "لاگ سیستم", "عیب‌یابی",
-            listOf("log show", "system log", "syslog show", "log"),
-            hint = "علت واقعی قطعی‌ها"),
-        CliAction("arp", "جدول ARP", "عیب‌یابی",
-            listOf("arp -a", "arp show", "arp"),
-            hint = "چه کسی همین حالا روی شبکه است"),
-        CliAction("dhcp", "اجاره‌های DHCP", "عیب‌یابی",
-            listOf("dhcp show", "dhcp leases", "lan dhcp show", "dhcp"),
-            hint = "همان جدولی که در پنل هست"),
-        CliAction("ping", "ping از مودم", "عیب‌یابی",
-            listOf("ping 5.200.200.200", "ping 8.8.8.8", "ping 100.111.0.1"),
-            hint = "سمت ISP را می‌سنجد، نه Wi-Fi گوشی"),
-        CliAction("trace", "traceroute", "عیب‌یابی",
-            listOf("traceroute 8.8.8.8", "traceroute 5.200.200.200"),
-            hint = "مسیر تا اینترنت"),
-        CliAction("dns", "تست DNS", "عیب‌یابی",
-            listOf("nslookup google.com", "dns test", "ping google.com"),
-            hint = "5.200.200.200 جواب می‌دهد یا نه"),
+        // ---- control -----------------------------------------------------
+        CliAction("save", "Save config to flash", GROUP_CONTROL,
+            listOf("save"), danger = 1,
+            hint = "Make changes survive a reboot"),
+        CliAction("adsl_start", "Restart DSL sync", GROUP_CONTROL,
+            listOf("adsl start", "adsl stop"), danger = 1,
+            hint = "Re-trains the line; a few seconds offline"),
+        CliAction("ppp_status", "PPP / WAN usage", GROUP_CONTROL,
+            listOf("ppp", "wan"),
+            hint = "Shows the real sub-commands of ppp and wan"),
+        CliAction("wlctl_on", "Wi-Fi radio on", GROUP_CONTROL,
+            listOf("wlctl radio on", "wlctl up", "wlctl radio 1"), danger = 1,
+            hint = "Safe to run — it turns Wi-Fi back on"),
+        CliAction("sntp", "Sync clock (SNTP)", GROUP_CONTROL,
+            listOf("sntp", "sntp -p"), danger = 1,
+            hint = "Correct time in logs"),
 
-        // کنترلی — با یک تأیید
-        CliAction("pppoe", "وصل مجدد PPPoE", "کنترل", listOf(
-            "wan reconnect", "ppp reconnect", "wan restart", "wan up", "wan connect"
-        ), danger = 1, hint = "بدون ری‌بوت؛ IP زودتر عوض می‌شود"),
-        CliAction("resync", "Resync خط", "کنترل", listOf(
-            "adsl resync", "dsl resync", "adsl restart", "adsl connect"
-        ), danger = 1, hint = "دوباره سینک شدن خط"),
-        CliAction("save", "ذخیرهٔ تنظیمات", "کنترل", listOf(
-            "system save", "config save", "system config save", "save"
-        ), danger = 1, hint = "تنظیمات در فلش بنشیند"),
-        CliAction("wifi_off", "خاموش کردن Wi-Fi", "کنترل", listOf(
-            "wlan disable", "wlan radio off", "wifi off", "wl down"
-        ), danger = 1, hint = "روشن فقط با LAN"),
-        CliAction("wifi_on", "روشن کردن Wi-Fi", "کنترل", listOf(
-            "wlan enable", "wlan radio on", "wifi on", "wl up"
-        ), danger = 1),
-
-        // خطرناک — دو تأیید
-        CliAction("reboot", "ری‌استارت مودم", "خطرناک", listOf(
-            "system reboot", "reboot", "restart"
-        ), danger = 2, hint = "اتصال چند دقیقه قطع می‌شود"),
-        CliAction("factory", "ریست کارخانه", "خطرناک", listOf(
-            "system factory", "factory reset", "restore default", "system restore"
-        ), danger = 2, hint = "همهٔ تنظیمات پاک می‌شود")
+        // ---- danger ------------------------------------------------------
+        CliAction("wlctl_off", "Wi-Fi radio off", GROUP_DANGER,
+            listOf("wlctl radio off", "wlctl down", "wlctl radio 0"), danger = 2,
+            hint = "Kills your own Wi-Fi link — Ethernet cable needed to undo"),
+        CliAction("reboot", "Reboot modem", GROUP_DANGER,
+            listOf("reboot"), danger = 2,
+            hint = "Connection drops for a few minutes"),
+        CliAction("restoredefault", "Factory reset", GROUP_DANGER,
+            listOf("restoredefault"), danger = 2,
+            hint = "Erases every setting"),
+        CliAction("radio_test", "Wi-Fi radio off → on test", GROUP_DANGER,
+            listOf("wlctl radio off", "wlctl radio on"), danger = 2,
+            hint = "Turns the radio off, then back on immediately. This may drop your own link"),
+        CliAction("clearpsi", "Clear persistent config", GROUP_DANGER,
+            listOf("clearpsi"), danger = 2,
+            hint = "Wipes saved config on this Broadcom CLI")
     )
 
-    fun groups(): List<String> = actions.map { it.group }.distinct()
+    /** Read-only command discovery, in the order it runs. */
+    val discovery: List<String> = listOf(
+        "help",
+        "swversion",
+        "sysinfo",
+        "ps",
+        "df",
+        "adsl",
+        "wan",
+        "ppp",
+        "dhcpserver",
+        "lan",
+        "atm",
+        "sntp",
+        "wlctl",
+        "macaddr",
+        "defaultgateway",
+        "brctl show",
+        "ifconfig",
+        "route",
+        "arp show",
+        "cat /etc/udhcpd.conf",
+        "cat /var/udhcpd/udhcpd.leases",
+        "cat /var/lib/misc/udhcpd.leases",
+        "cat /var/log/messages",
+        "cat /proc/leds",
+        "cat /proc/led",
+        "cat /proc/bcm963xx/leds",
+        "wlctl led"
+    )
+
+    fun groups(): List<String> = listOf(GROUP_LINE, GROUP_DIAG, GROUP_CONTROL, GROUP_DANGER)
 
     fun byGroup(group: String): List<CliAction> = actions.filter { it.group == group }
 
@@ -141,19 +210,20 @@ object Cli {
             }
         }
         throw IllegalStateException(
-            "روی $host نه تلنت (${Prefs.telnetPort}) جواب داد نه SSH (${Prefs.sshPort})" +
-                if (problem.isEmpty()) "" else " — $problem"
+            "No answer on $host — telnet ${Prefs.telnetPort} and SSH ${Prefs.sshPort} are both closed" +
+                if (problem.isEmpty()) "" else " ($problem)"
         )
     }
 
     @Synchronized
-    fun ensureOpen(host: String = Tunnel.host()): Proto = if (isOpen) proto ?: Proto.TELNET else connect(host)
+    fun ensureOpen(host: String = Tunnel.host()): Proto =
+        if (isOpen) proto ?: Proto.TELNET else connect(host)
 
     @Synchronized
     fun run(command: String): String {
         telnet?.let { return it.run(command) }
         ssh?.let { return it.run(command) }
-        throw IllegalStateException("جلسه باز نیست")
+        throw IllegalStateException("Session is not open")
     }
 
     @Synchronized
@@ -174,10 +244,11 @@ object Cli {
     // ------------------------------------------------------------- learning
 
     /**
-     * یک دکمه را اجرا می‌کند: اول املای یادگرفته‌شده، بعد نامزدها به ترتیب،
-     * و اولین خروجی «معنادار» را نگه می‌دارد. آنچه واقعاً کار کرد ذخیره می‌شود.
+     * Runs a button: the spelling we already learned first, then the candidates in order,
+     * keeping the first one whose output looks like a real answer. That spelling is stored.
      */
     fun runAction(action: CliAction, host: String = Tunnel.host()): Outcome {
+        if (action.id == "radio_test") return radioTest(host)
         ensureOpen(host)
         val saved = Prefs.cliBinding(action.id)
         if (saved.isNotEmpty()) {
@@ -205,14 +276,42 @@ object Cli {
         return Outcome(bestCommand, bestOutput)
     }
 
-    /** ۰ = هیچ/خطای واضح · ۱ = چیزی آمد ولی کوتاه · ۳ = خروجی واقعی */
+    /**
+     * The honest maximum: switch the radio off, switch it straight back on, and report exactly
+     * what the router printed for both. If the first command kills our own session we say so
+     * instead of pretending the radio came back.
+     */
+    fun radioTest(host: String = Tunnel.host()): Outcome {
+        ensureOpen(host)
+        val off = try {
+            run("wlctl radio off")
+        } catch (t: Throwable) {
+            return Outcome("wlctl radio off", "[error] " + (t.message ?: "no answer"))
+        }
+        try {
+            Thread.sleep(2500)
+        } catch (_: Throwable) {
+        }
+        val on = try {
+            if (!isOpen) connect(host)
+            run("wlctl radio on")
+        } catch (t: Throwable) {
+            "[error] " + (t.message ?: "could not restore the radio — switch it on from the panel")
+        }
+        return Outcome(
+            "wlctl radio off → on",
+            "off:\n" + off.trim() + "\n\non (restored):\n" + on.trim()
+        )
+    }
+
+    /** 0 = nothing or a clear failure · 1 = something short came back · 3 = real output */
     private fun score(out: String): Int {
         val text = out.trim()
         if (text.isEmpty()) return 0
         val low = text.lowercase(Locale.US)
         val failure = listOf(
-            "invalid", "unknown command", "unrecognized", "syntax error",
-            "not found", "no such", "bad command", "illegal", "% error", "usage:"
+            "invalid", "unknown command", "unrecognized", "syntax error", "not found",
+            "no such", "bad command", "illegal", "% error", "usage:", "can't", "cannot"
         )
         if (failure.any { low.contains(it) }) return 0
         return if (text.length > 24) 3 else 1

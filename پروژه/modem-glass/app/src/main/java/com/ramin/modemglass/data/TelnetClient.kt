@@ -6,19 +6,6 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 
-/**
- * کلاینت تلنتِ کوچک و کامل برای CLI مودم.
- *
- * چرا دستی نوشته شده؟ چون مودم‌های D-Link قدیمی قبل از هر چیز با مذاکرهٔ
- * بایت‌های IAC شروع می‌کنند؛ هر کلاینتی که این بایت‌ها را نادیده بگیرد یا
- * خروجی را خراب می‌بیند یا اصلاً پاسخ نمی‌گیرد. اینجا:
- *   • به همهٔ DO با WONT و به همهٔ WILL با DONT جواب می‌دهیم (ساده‌ترین و
- *     سازگارترین حالت — چیزی از ما نمی‌خواهد، پس چیزی هم پیشنهاد نمی‌دهیم)،
- *   • بلوک‌های SB … SE حذف می‌شوند،
- *   • CR و backspace‌های مودم تمیز می‌شوند،
- *   • خواندن «تا وقتی ساکت شد» است، نه «تا وقتی فلان خط رسید» — چون CLI این
- *     فریمورها پرامپت ثابتی ندارد.
- */
 class TelnetClient(
     private val host: String,
     private val port: Int,
@@ -40,7 +27,6 @@ class TelnetClient(
     private var input: InputStream? = null
     private var output: OutputStream? = null
 
-    /** هر چه رد و بدل شد، برای نمایش در کنسول. */
     val log = StringBuilder()
 
     var connected = false
@@ -87,7 +73,6 @@ class TelnetClient(
 
     private fun asksPassword(text: String): Boolean = text.lowercase().contains("password")
 
-    /** یک فرمان می‌فرستد و هر چه مودم گفت برمی‌گرداند. */
     fun run(command: String, idleMs: Int = 1300, budgetMs: Int = 9000, limit: Int = 14000): String {
         if (!connected) return ""
         append("\n» $command\n")
@@ -97,7 +82,6 @@ class TelnetClient(
         return out
     }
 
-    /** خط خام (برای شل آزاد) — بدون پیشوند ‎»‎. */
     fun send(command: String) {
         val o = output ?: return
         try {
@@ -113,9 +97,6 @@ class TelnetClient(
         if (log.length > 60000) log.delete(0, log.length - 60000)
     }
 
-    /**
-     * تا وقتی مودم ساکت شود می‌خواند. [idleMs] مدت سکوت، [budgetMs] سقف کل زمان.
-     */
     private fun read(idleMs: Int, budgetMs: Int, limit: Int): String {
         val s = socket ?: return ""
         val inp = input ?: return ""
@@ -137,7 +118,6 @@ class TelnetClient(
         return sb.toString()
     }
 
-    /** IAC را می‌خورد، به مذاکره جواب می‌دهد، و متن قابل خواندن برمی‌گرداند. */
     private fun clean(buf: ByteArray, count: Int): String {
         val out = StringBuilder()
         var i = 0
@@ -146,7 +126,7 @@ class TelnetClient(
             if (b != IAC) {
                 when (b) {
                     13 -> out.append('\n')
-                    10 -> Unit                        // CRLF → یک خط
+                    10 -> Unit
                     8, 127 -> if (out.isNotEmpty()) out.deleteCharAt(out.length - 1)
                     0 -> Unit
                     9 -> out.append("  ")
@@ -162,7 +142,7 @@ class TelnetClient(
                     if (i + 2 >= count) break
                     val opt = buf[i + 2].toInt() and 0xFF
                     when (cmd) {
-                        DO -> raw(WONT, opt)          // هر پیشنهادی را رد کن
+                        DO -> raw(WONT, opt)
                         WILL -> raw(DONT, opt)
                     }
                     i += 3

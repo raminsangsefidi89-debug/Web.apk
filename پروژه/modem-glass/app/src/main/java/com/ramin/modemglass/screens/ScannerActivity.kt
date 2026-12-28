@@ -49,17 +49,6 @@ import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
 import java.util.concurrent.Executors
 
-/**
- * اسکن MAC با دوربین.
- *
- * قواعد سخت‌گیرانه‌ی این نسخه:
- *  • فقط چیزی قبول می‌شود که شکل کامل ‎XX:XX:XX:XX:XX:XX‎ را داشته باشد (۱۷ کاراکتر،
- *    ۱۲ هگز + ۵ جداکننده) — پس دیگر چند عدد جدا با هم ترکیب نمی‌شوند.
- *  • حرف کوچک به بزرگ تبدیل می‌شود و حرف‌های شبیه‌رقم (O/0، I/1، S/5، B/8) فقط
- *    داخل همان جفت دو کاراکتری اصلاح می‌شوند.
- *  • فقط داخل کادر وسط خوانده می‌شود؛ کادر با دو انگشت یا کشیدن گوشه بزرگ/کوچک می‌شود.
- *  • MAC پیدا شده با انیمیشن داخل همان کادر می‌آید و کادر سبز می‌شود.
- */
 class ScannerActivity : GlassActivity() {
 
     private lateinit var previewView: PreviewView
@@ -78,8 +67,8 @@ class ScannerActivity : GlassActivity() {
     private var torchOn = false
     private var lastPulseAt = 0L
 
-    override fun title(): String = "اسکن MAC با دوربین"
-    override fun subtitle(): String = "فقط داخل کادر · ۱۷ کاراکتر · بدون خطای ترکیب ارقام"
+    override fun title(): String = "Camera MAC scan"
+    override fun subtitle(): String = "Inside the box only · 17 characters · no digit-confusion errors"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,9 +92,8 @@ class ScannerActivity : GlassActivity() {
         content.addView(card)
         content.addView(vspace(8))
 
-        // اندازه‌ی کادر اسکن: با دکمه یا با دو انگشت روی تصویر
         content.addView(row {
-            addView(label("محدودهٔ اسکن", 11f, Palette.INK2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(label("Scan area", 11f, Palette.INK2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             sizeLabel = label(percent(Prefs.scanBoxFraction), 11.5f, Palette.GREEN, medium = true)
             addView(sizeLabel)
             addView(hspace(10))
@@ -115,19 +103,19 @@ class ScannerActivity : GlassActivity() {
         })
         content.addView(vspace(4))
         content.addView(label(
-            "کادر وسط همان محدوده‌ای است که خوانده می‌شود؛ با دو انگشت (pinch) یا کشیدن گوشهٔ پایین-راست بزرگ و کوچک می‌شود.",
+            "The centre box is what gets read; pinch with two fingers or drag the bottom-right corner to resize it.",
             10f, Palette.INK3
         ))
         content.addView(vspace(10))
 
-        statusLine = label("دوربین در حال روشن شدن…", 11.5f, Palette.INK2)
+        statusLine = label("Turning the camera on…", 11.5f, Palette.INK2)
         content.addView(statusLine)
         content.addView(vspace(12))
 
         val result = glassCard(radiusDp = 24f, padDp = 16f, accent = Palette.AMBER)
-        result.addView(label("دقیق‌ترین MAC این لحظه", 10.5f, Palette.INK2))
+        result.addView(label("Most reliable MAC right now", 10.5f, Palette.INK2))
         result.addView(vspace(6))
-        macValue = label(Prefs.lastMac.ifEmpty { "هنوز چیزی خوانده نشده" }, 22f, Palette.AMBER)
+        macValue = label(Prefs.lastMac.ifEmpty { "Nothing read yet" }, 22f, Palette.AMBER)
         macValue.typeface = typeBold()
         result.addView(macValue)
         result.addView(vspace(4))
@@ -135,29 +123,29 @@ class ScannerActivity : GlassActivity() {
         result.addView(vendorValue)
         result.addView(vspace(12))
         result.addView(row {
-            addView(fullButton("کپی", R.drawable.ic_copy, accent = true) {
+            addView(fullButton("Copy", R.drawable.ic_copy, accent = true) {
                 val v = macValue.text.toString()
                 if (v.count { it == ':' } == 5) {
                     copy(v)
                     Prefs.lastMac = v
-                    toast("کپی شد: $v")
+                    toast("Copied: $v")
                 } else {
-                    toast("هنوز MAC کاملی خوانده نشده — کادر را روی نوشته تنظیم کن")
+                    toast("No complete MAC read yet — aim the box at the printed line")
                 }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
-            addView(fullButton("چراغ", R.drawable.ic_speed, accent = false) { toggleTorch() },
+            addView(fullButton("Flash", R.drawable.ic_speed, accent = false) { toggleTorch() },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         content.addView(result)
         content.addView(vspace(14))
 
         content.addView(row {
-            addView(label("تاریخچهٔ این نشست", 10.5f, Palette.INK2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(fullButton("پاک کردن", R.drawable.ic_close, accent = false) {
+            addView(label("This session history", 10.5f, Palette.INK2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(fullButton("Clear", R.drawable.ic_close, accent = false) {
                 MacHistory.clear()
                 renderHistory()
-                toast("تاریخچه پاک شد")
+                toast("History cleared")
             }, LinearLayout.LayoutParams(dp(96f), ViewGroup.LayoutParams.WRAP_CONTENT))
         })
         content.addView(vspace(8))
@@ -165,14 +153,14 @@ class ScannerActivity : GlassActivity() {
         content.addView(historyHost)
         content.addView(vspace(14))
 
-        content.addView(label("متنی که داخل کادر خوانده می‌شود", 10.5f, Palette.INK2))
+        content.addView(label("Text read inside the box", 10.5f, Palette.INK2))
         content.addView(vspace(6))
         liveText = label("—", 11f, Palette.INK3)
         content.addView(liveText)
         content.addView(vspace(14))
         content.addView(label(
-            "MAC همیشه ۱۷ کاراکتر است: شش جفت هگز با پنج «:» — مثلاً AA:BB:CC:DD:EE:01. " +
-                "هر جفت می‌تواند حرف بزرگ (A تا F) یا رقم باشد؛ حروف کوچک خودشان بزرگ می‌شوند.",
+            "A MAC is always 17 characters: six hex pairs with five colons — for example AA:BB:CC:DD:EE:01." +
+                "Each pair may be a capital letter (A to F) or a digit; lowercase letters are uppercased automatically.",
             10.5f, Palette.INK3
         ))
 
@@ -208,7 +196,7 @@ class ScannerActivity : GlassActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 7) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startCamera()
-            else statusLine.text = "برای خواندن MAC، اجازهٔ دوربین لازم است."
+            else statusLine.text = "Camera permission is required to read a MAC."
         }
     }
 
@@ -229,9 +217,9 @@ class ScannerActivity : GlassActivity() {
                 provider.unbindAll()
                 camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
                 scanBox.start()
-                statusLine.text = "در حال اسکن… کادر وسط را روی نوشتهٔ MAC بگیر"
+                statusLine.text = "Scanning… hold the centre box over the MAC"
             } catch (t: Throwable) {
-                statusLine.text = "دوربین در دسترس نیست: ${t.message}"
+                statusLine.text = "Camera unavailable: ${t.message}"
             }
         }, ContextCompat.getMainExecutor(this))
     }
@@ -250,7 +238,7 @@ class ScannerActivity : GlassActivity() {
             return
         }
         val crop = scanBox.cropRect(image.width, image.height)
-        // کمک به کارایی: هر جا پشتیبانی شود، خود موتور هم فقط همین ناحیه را می‌خواند
+
         try {
             media.cropRect = crop
         } catch (_: Throwable) {
@@ -265,7 +253,6 @@ class ScannerActivity : GlassActivity() {
             }
     }
 
-    /** فقط خطوطی که داخل کادر اسکن هستند به MacOcr می‌رسند. */
     private fun onText(text: Text, crop: Rect) {
         val inside = StringBuilder()
         for (block in text.textBlocks) {
@@ -301,14 +288,14 @@ class ScannerActivity : GlassActivity() {
             if (best != null) {
                 macValue.text = best.mac
                 macValue.setTextColor(Palette.AMBER)
-                vendorValue.text = best.vendor.ifEmpty { "سازنده در جدول آفلاین نیست" } + " · ${best.seen}×"
-                statusLine.text = "${MacHistory.entries().size} آدرس در این نشست · هر کدام کپی جدا دارد"
+                vendorValue.text = best.vendor.ifEmpty { "Vendor not in the offline table" } + " · ${best.seen}×"
+                statusLine.text = "${MacHistory.entries().size} addresses this session · each with its own copy button"
                 statusLine.setTextColor(Palette.GREEN)
             } else {
-                macValue.text = "در حال جست‌وجوی MAC…"
+                macValue.text = "Looking for a MAC…"
                 macValue.setTextColor(Palette.INK3)
-                vendorValue.text = "کادر وسط را روی خطی که MAC نوشته شده تنظیم کن."
-                statusLine.text = "در حال اسکن… فقط داخل کادر خوانده می‌شود"
+                vendorValue.text = "Aim the centre box at the line that carries the MAC."
+                statusLine.text = "Scanning… only the inside of the box is read"
                 statusLine.setTextColor(Palette.INK2)
             }
             renderHistory()
@@ -321,7 +308,7 @@ class ScannerActivity : GlassActivity() {
         val entries = MacHistory.entries()
         if (entries.isEmpty()) {
             val empty = glassCard(radiusDp = 18f, padDp = 14f)
-            empty.addView(label("هنوز چیزی خوانده نشده. هر MAC معتبری که دوربین ببیند اینجا می‌آید.", 11f, Palette.INK2))
+            empty.addView(label("Nothing read yet. Any valid MAC the camera sees lands here.", 11f, Palette.INK2))
             historyHost.addView(empty)
             return
         }
@@ -345,20 +332,20 @@ class ScannerActivity : GlassActivity() {
                 addView(top)
                 addView(vspace(3))
                 addView(label(
-                    "${entry.vendor.ifEmpty { "سازنده نامشخص" }} · ${entry.time} · ×${entry.seen}",
+                    "${entry.vendor.ifEmpty { "Unknown vendor" }} · ${entry.time} · ×${entry.seen}",
                     9.5f, Palette.INK2
                 ))
             }
             card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             card.addView(hspace(8))
-            val copyBtn = label("کپی", 11f, Palette.INK, medium = true)
+            val copyBtn = label("Copy", 11f, Palette.INK, medium = true)
             copyBtn.setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
             copyBtn.background = GlassDrawable(this, 12f, accent)
             copyBtn.tapFx(scale = 0.92f)
             copyBtn.setOnClickListener {
                 copy(entry.mac)
                 Prefs.lastMac = entry.mac
-                toast("کپی شد: ${entry.mac}")
+                toast("Copied: ${entry.mac}")
             }
             card.addView(copyBtn)
             historyHost.addView(card)
@@ -392,7 +379,7 @@ class ScannerActivity : GlassActivity() {
         torchOn = !torchOn
         try {
             c.cameraControl.enableTorch(torchOn)
-            toast(if (torchOn) "چراغ روشن" else "چراغ خاموش")
+            toast(if (torchOn) "Flash on" else "Flash off")
         } catch (_: Throwable) {
         }
     }

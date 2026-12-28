@@ -1,163 +1,163 @@
-<div dir="rtl">
+# Every modem setting change: what it is and what it does
 
-# هر تغییر تنظیمات مودم: چیست و چه اثری دارد
+This list is built from **this** modem's own panel — **D-Link DSL-2640U/N, SW `RU_2.05`
+(29 November 2010)**, LAN `192.168.1.1/24`, MAC `1c-7e-e5-b7-5e-9e` — not from generic internet
+advice. Each item has four parts: **what it is** (what the setting does), **now** (what it was in
+your panel), **change** (what to do), **effect / risk** (exactly what changes and what may break).
 
-پایهٔ این فهرست، خودِ پنل همین مودم است — **D-Link DSL-2640U/N، SW `RU_2.05` (۲۹ نوامبر ۲۰۱۰)**،
-LAN `192.168.1.1/24`، MAC `1c-7e-e5-b7-5e-9e` — نه توصیه‌های عمومی اینترنت.
-هر مورد چهار بخش دارد: **چیست** (این تنظیم چه کار می‌کند)، **الان** (در پنل تو چه بود)،
-**تغییر** (چه کار کن)، **اثر / ریسک** (دقیقاً چه چیزی عوض می‌شود و چه چیزی ممکن است بشکند).
+One honest line first: of these twelve items, **none makes your ADSL line faster**. Line speed is
+decided by the line and the ISP (16382 / 1018 kbps here). What these change is **security**,
+**connection stability**, and **whether this app works correctly**.
 
-نکتهٔ صادقانه در یک خط: از این دوازده مورد، **هیچ‌کدام سرعت اینترنت ADSL تو را بالا نمی‌برد**.
-سرعت را خط و ISP تعیین می‌کند (۱۶۳۸۲ / ۱۰۱۸ kbps). اثر واقعی این‌ها روی **امنیت**،
-**پایداری اتصال** و **درست کار کردن خودِ اپ** است.
+## Effect table at a glance
 
-## جدول اثر یک‌نگاهی
-
-| تغییر | امنیت | پایداری / سرعت | کار کردن اپ |
+| Change | Security | Stability / speed | App behaviour |
 | --- | --- | --- | --- |
-| بستن سرویس‌های WAN | ⬆⬆ زیاد | — | بی‌اثر |
-| خاموش کردن TR-069 | ⬆ متوسط | ⬆ کم | بی‌اثر |
-| WPA2-PSK + AES به‌جای Mixed/TKIP | ⬆⬆ زیاد | ⬆ کم | بی‌اثر |
-| کانال ۱۲ → ۱/۶/۱۱ و کشور واقعی | ⬆ کم | ⬆⬆ زیاد در Wi-Fi | بی‌اثر |
-| روشن کردن IGMP Snooping | — | ⬆ متوسط (با دستگاه زیاد) | بی‌اثر |
-| اجارهٔ DHCP ۲۴ ساعت → ۱–۲ ساعت | — | ⬆ کم | ⬆⬆ زیاد (فهرست دستگاه) |
-| روشن کردن همگام‌سازی زمان | ⬆ کم | ⬆ کم | ⬆ متوسط (لاگ/اعلان) |
-| SRA روشن + بستن مودم‌های قدیمی | — | ⬆⬆ زیاد (قطعی کمتر) | — |
-| HTTP روی LAN باز بماند | ⬇ (لازم است) | — | ⬆⬆ حیاتی |
-| شبکه `192.168.1.0/24` + DHCP روشن | — | — | ⬆⬆ حیاتی |
-| آدرس مودم در اپ خالی بماند | — | — | ⬆⬆ حیاتی |
-| اجرای «ممیزی» بعد از تغییر | ⬆ | ⬆ | ⬆ |
+| Close the WAN service columns | ⬆⬆ high | — | no effect |
+| Turn TR-069 off | ⬆ medium | ⬆ low | no effect |
+| WPA2-PSK + AES instead of Mixed/TKIP | ⬆⬆ high | ⬆ low | no effect |
+| Channel 12 → 1/6/11 and the real country | ⬆ low | ⬆⬆ high over Wi-Fi | no effect |
+| Turn IGMP Snooping on | — | ⬆ medium (with many devices) | no effect |
+| DHCP lease 24 h → 1–2 h | — | ⬆ low | ⬆⬆ high (device list) |
+| Turn time synchronisation on | ⬆ low | ⬆ low | ⬆ medium (logs/alerts) |
+| SRA on, and the old modulations off | — | ⬆⬆ high (fewer drops) | — |
+| Keep HTTP open on LAN | ⬇ (required) | — | ⬆⬆ critical |
+| Keep `192.168.1.0/24` and DHCP on | — | — | ⬆⬆ critical |
+| Leave the modem address empty in the app | — | — | ⬆⬆ critical |
+| Run the audit again after the changes | ⬆ | ⬆ | ⬆ |
 
 ---
 
-## بخش ۱ — خاموش کن
+## Part 1 — turn these off
 
-### ۱) سرویس‌های WAN در `Access Control → Services`
+### 1) WAN services in `Access Control → Services`
 
-- **چیست:** هر ردیف یک سرویس مدیریتی روی مودم است و دو ستون دارد: **LAN** و **WAN**.
-  ستون WAN یعنی «از سمت اینترنت هم قابل دسترسی باشد». در پنل تو **همهٔ** ردیف‌ها
-  (TELNET, SSH, FTP, TFTP, SNMP, HTTP, ICMP, …) روی WAN هم **Enabled** بودند.
-- **اثر تغییر:** درِ ورود از بیرون بسته می‌شود؛ دیگر هیچ کسی از سمت ISP/اینترنت نمی‌تواند
-  سراغ تلنت/SSH/FTP/SNMP مودم برود یا رمز ادمین را حدس بزند. دسترسی از LAN (همان چیزی که
-  اپ استفاده می‌کند) دست‌نخورده می‌ماند.
-- **ریسک:** هیچ‌کدام از قابلیت‌های اپ کم نمی‌شود. فقط «مدیریت از راه دور» را از دست می‌دهی که
-  در این مودم معنی عملی ندارد.
-- **یک واقعیت مهم:** WAN این مودم IPv4 آن **`100.111.51.119`** است که داخل **CGNAT** است
-  (دروازه `100.111.0.1`). یعنی از اینترنت آزاد کسی به تو نمی‌رسد؛ خطر واقعی، همسایه‌های همان
-  شبکهٔ ISP و بدافزارهای داخل شبکهٔ خودت است. پس این کار «سخت‌گیری اضافه» است نه نجات فوری —
-  ولی هزینه‌اش صفر است.
+- **What it is:** each row is one management service on the modem with two columns, **LAN** and
+  **WAN**. A WAN column means “reachable from the internet side”. In your panel **every** row
+  (TELNET, SSH, FTP, TFTP, SNMP, HTTP, ICMP, …) was **Enabled** on WAN too.
+- **Effect:** the door from outside closes; nobody on the ISP/internet side can reach the modem's
+  telnet/SSH/FTP/SNMP or guess the admin password. LAN access — the path this app uses — stays
+  untouched.
+- **Risk:** no app feature is lost. You only lose “remote management”, which on this modem is not
+  practically usable anyway.
+- **An important fact:** this modem's IPv4 WAN address is **`100.111.51.119`**, inside **CGNAT**
+  (gateway `100.111.0.1`). So the open internet cannot reach you; the real exposure is the
+  neighbours on the same ISP network and malware inside your own LAN. This step is extra
+  hardening rather than an emergency fix — but it costs nothing.
 
-### ۲) `TR-069 Client → Enable`
+### 2) `TR-069 Client → Enable`
 
-- **چیست:** پروتکلی که ISP با آن از راه دور مودم را پیکربندی و آپدیت می‌کند (ACS).
-  در پنل تو **Enable** بود، با نام کاربری/رمز Connection Request — ولی **آدرس ACS خالی**.
-- **اثر تغییر:** مودم دیگر دوره‌ای به یک سرور ناموجود زنگ نمی‌زند و درِ Connection Request
-  (که در فریمورهای قدیمی D-Link سوراخ‌های شناخته‌شده دارد) بسته می‌شود. کمی CPU و ترافیک
-  هدررفته هم کم می‌شود.
-- **ریسک:** اگر ISP تو واقعاً از ACS برای پیکربندی/عیب‌یابی استفاده کند، آن مسیر قطع می‌شود.
-  با آدرس خالی، این احتمال عملاً صفر است؛ اگر روزی ISP گفت «از راه دور نمی‌توانیم کمکت کنیم»،
-  همین یک گزینه را برگردان.
+- **What it is:** the protocol an ISP uses to configure and update the modem remotely (ACS). In
+  your panel it was **Enable**, with Connection Request credentials — but the **ACS URL was empty**.
+- **Effect:** the modem stops calling a server that does not exist, and the Connection Request
+  door (which has known holes in old D-Link firmware) closes. A little wasted CPU and traffic goes
+  away too.
+- **Risk:** if your ISP really uses ACS for configuration or diagnostics, that path is cut. With an
+  empty URL that is effectively impossible; if the ISP ever says “we cannot help you remotely”,
+  turn this one option back on.
 
-### ۳) `Wireless → Security`: از **Mixed WPA/WPA2-PSK + TKIP+AES** به **WPA2-PSK + AES**
+### 3) `Wireless → Security`: from **Mixed WPA/WPA2-PSK + TKIP+AES** to **WPA2-PSK + AES**
 
-- **چیست:** دو انتخاب جدا: «حالت احراز» (WPA یا WPA2) و «رمزنگاری» (TKIP یا AES).
-  حالت Mixed یعنی «هر کدام که کلاینت خواست» و TKIP+AES یعنی «هر دو الگوریتم مجاز».
-- **اثر تغییر:** TKIP یک رمزنگاری منسوخ است (حملهٔ Beck–Tews) و سقف سرعت را ۵۴ مگابیت
-  می‌کند؛ در حالت مخلوط، کل شبکه به ضعیف‌ترین حالت تنزل می‌کند. با AES خالص: امنیت واقعی
-  WPA2، سربار کم‌تر روی هر بسته و پینگ Wi-Fi یکنواخت‌تر.
-- **ریسک:** دستگاه خیلی قدیمی (قبل از ۲۰۰۶) ممکن است وصل نشود. اگر چنین دستگاهی داری،
-  همان یکی را مهمان کن یا حالت Mixed را برگردان.
-- **صادقانه:** خط تو ۱۶ مگابیت است، پس TKIP گلوگاه سرعت اینترنتت نیست؛ سود اصلی این تغییر
-  **امنیت** است، نه سرعت دانلود.
+- **What it is:** two separate choices — authentication mode (WPA or WPA2) and encryption (TKIP or
+  AES). Mixed means “whatever the client asks for”; TKIP+AES means “either algorithm is allowed”.
+- **Effect:** TKIP is obsolete (Beck–Tews attacks) and caps throughput at 54 Mbit; in mixed mode
+  the whole network degrades to the weakest mode. With AES only you get real WPA2 security, less
+  per-packet overhead and steadier Wi-Fi latency.
+- **Risk:** a very old device (pre-2006) may fail to connect. If you own one, either give it its own
+  guest network or put Mixed back.
+- **Honest note:** your line is 16 Mbit, so TKIP was never your download bottleneck; the benefit
+  here is **security**, not speed.
 
-### ۴) `Wireless → Advanced`: کانال **۱۲** و کشور **UZBEKISTAN**
+### 4) `Wireless → Advanced`: channel **12** and country **UZBEKISTAN**
 
-- **چیست:** کانال یعنی فرکانس کاری Wi-Fi؛ کشور یعنی جدول مجاز کانال و سقف توان ارسال.
-- **اثر تغییر:** کانال ۱۲ در بسیاری از گوشی‌ها/لپ‌تاپ‌ها (درایورهای منطقهٔ آمریکا و بعضی
-  اندرویدها) اصلاً پشتیبانی نمی‌شود، و کشور اشتباه باعث می‌شود توان و کانال‌های مجاز با
-  تنظیم واقعی نخوانَد. با `1/6/11` و کشور درست: همهٔ کلاینت‌ها وصل می‌شوند، تداخل کانال‌های
-  هم‌پوشان کمتر و قطعی/Retry کمتر.
-- **ریسک:** اگر در محلهٔ تو کانال‌های ۱/۶/۱۱ شلوغ باشند، کانال ۱۲ می‌توانست خلوت‌تر باشد.
-  اول یک اسکن Wi-Fi بزن و **خلوت‌ترین** از ۱/۶/۱۱ را انتخاب کن؛ کورکورانه ۱۱ را برندار.
-  هم‌چنین اگر `WPS` روشن است، خاموشش کن — با WPA2+AES ترکیب بدی است.
+- **What it is:** the channel is the Wi-Fi operating frequency; the country sets the allowed
+  channel table and transmit power limits.
+- **Effect:** channel 12 is not supported at all by many phones and laptops (US-region drivers and
+  some Android builds), and a wrong country means power and channel limits do not match reality.
+  With `1/6/11` and the right country every client can join, overlapping-channel interference is
+  lower, and retries/drops fall.
+- **Risk:** if 1/6/11 are crowded in your area, channel 12 might have been quieter. Scan Wi-Fi
+  first and pick the **quietest** of 1/6/11; do not blindly pick 11. Also turn `WPS` off if it is
+  on — it is a bad combination with WPA2+AES.
 
-## بخش ۲ — روشن یا اصلاح کن
+## Part 2 — turn on or fix
 
-### ۵) `Setup → LAN → IGMP Snooping`
+### 5) `Setup → LAN → IGMP Snooping`
 
-- **چیست:** سوئیچ داخلی مودم یاد می‌گیرد کدام پورت مشتری مولتی‌کست (مثلاً IPTV) می‌خواهد و
-  بسته را فقط برای او می‌فرستد؛ به‌جای پخش برای همه.
-- **الان:** **خاموش** بود.
-- **اثر تغییر:** با روشن بودن، ترافیک مولتی‌کست هوای Wi-Fi را اشغال نمی‌کند: تاخیر کمتر،
-  پرش کمتر در تماس تصویری و بازی، و باتری کمتر روی گوشی‌ها. با ۵ دستگاه سودش کم است،
-  با ۱۰ دستگاه محسوس می‌شود.
-- **ریسک:** در بعضی فریمورهای قدیمی، روشن کردنش IPTV را می‌شکند. اگر تلویزیون شبکه‌ات
-  قطع شد، همین یک گزینه را برگردان.
+- **What it is:** the modem's internal switch learns which client port wants multicast (IPTV, for
+  example) and sends the stream only there instead of broadcasting it to everyone.
+- **Now:** it was **off**.
+- **Effect:** multicast traffic stops filling the air: lower latency, fewer stutters in video calls
+  and games, less battery drain on phones. With five devices the gain is small; with ten it is
+  visible.
+- **Risk:** on some old firmware turning it on breaks IPTV. If your network TV stops working, put
+  this one option back.
 
-### ۶) `Setup → LAN → Leased Time` از **۲۴ ساعت** به **۱–۲ ساعت**
+### 6) `Setup → LAN → Leased Time` from **24 hours** to **1–2 hours**
 
-- **چیست:** مدتی که مودم یک IP را به یک دستگاه «رزرو» می‌کند. تا وقتی این زمان تمام نشود،
-  دستگاه در جدول DHCP پنل می‌ماند حتی اگر رفته باشد.
-- **اثر تغییر:** جدول پنل با واقعیت هم‌زمان می‌شود؛ IPهایی که مهمان گرفته بود زودتر آزاد
-  می‌شوند و «فهرست دستگاه‌ها» دیگر شش دستگاه نمی‌شمارد وقتی یکی حاضر است.
-- **ریسک:** تمدید DHCP کمی بیشتر می‌شود (ناچیز) و IP دستگاه‌های ثابت زودتر ممکن است عوض شود؛
-  اگر برای دستگاهی پورت‌فوروارد یا قاعدهٔ ثابت داری، برایش **Static DHCP** بگذار.
-- **چرا همان ۲۴ ساعت هم غلط نیست:** با این‌که اپ از نسخهٔ ۱٫۸٫۰ اجارهٔ DHCP را ملاک حضور
-  نمی‌گیرد، کوتاه‌کردن اجاره جدول پنل را صادق‌تر می‌کند.
+- **What it is:** how long the modem “reserves” an IP for a device. Until it expires the device
+  stays in the panel's DHCP table even after it has left.
+- **Effect:** the panel table matches reality, guest IPs are freed sooner, and the device list no
+  longer counts six devices when one is present.
+- **Risk:** slightly more DHCP renewals (negligible) and fixed devices may change IP sooner; if you
+  port-forward to a device or have a fixed rule for it, give it **Static DHCP**.
+- **Why 24 hours is not “wrong” either:** since 1.8.0 the app never uses a DHCP lease as proof of
+  presence, but a shorter lease makes the panel's own table more honest.
 
-### ۷) `Tools → Internet Time` (همگام‌سازی زمان)
+### 7) `Tools → Internet Time` (time synchronisation)
 
-- **چیست:** گرفتن زمان از سرور NTP. در پنل تو این بخش **غیرفعال** بود.
-- **اثر تغییر:** ساعت مودم درست می‌شود، پس زمان رخدادها در System Log و لاگ فایروال معنی
-  پیدا می‌کند — همان لاگی که موقع عیب‌یابی به آن نگاه می‌کنیم. زمان‌بندی ری‌استارت و
-  سنجش گواهی TLS هم درست کار می‌کند.
-- **ریسک:** عملاً صفر؛ فقط به DNS نیاز دارد. اگر خواستی، سرور را دستی روی
-  `pool.ntp.org` یا `ntp.day.ir` بگذار.
+- **What it is:** taking the time from an NTP server. In your panel this section was **disabled**.
+- **Effect:** the modem clock becomes correct, so timestamps in the System Log and firewall log
+  mean something — the same logs used during troubleshooting. Scheduled restarts and TLS
+  certificate checks also behave.
+- **Risk:** practically zero; it only needs DNS. If you want, set the server manually to
+  `pool.ntp.org` or `ntp.day.ir`.
 
-### ۸) `Advanced → DSL`: **SRA روشن** + بستن **G.dmt / G.lite / T.413 / AnnexL**
+### 8) `Advanced → DSL`: **SRA on** + **G.dmt / G.lite / T.413 / AnnexL off**
 
-- **چیست:** SRA (Seamless Rate Adaptation) اجازه می‌دهد نرخ خط **بدون قطع شدن لینک** با
-  تغییر نویز هماهنگ شود. بقیهٔ آن‌ها مدولاسیون‌های قدیمی/کم‌سرعت‌اند (G.dmt = ADSL، G.lite =
-  ADSL Lite ۱٫۵ مگ، T.413 و AnnexL آپ‌استریم‌های کم‌کیفیت) که مودم می‌تواند روی آن‌ها Fallback
-  کند و سرعت را نصف کند.
-- **اثر تغییر:** با این‌که خط تو روی **ADSL2+ AnnexM** سینک است و ۱۸۲۵۶/۱۹۵۲ attainable دارد،
-  آپ‌استریم‌ات نویزی است (SNR آپ ۲۵٫۳dB ولی **۱٬۶۱۸٬۵۳۷ بیت‌خطا** و **۲٬۳۰۶٬۱۱۹ ثانیهٔ UAS**).
-  در چنین خطی SRA و نبودِ Fallback قدیمی یعنی **قطعی کمتر** و ثبات بیشتر، نه سرعت بیشتر.
-- **ریسک:** اگر خط لحظه‌ای خراب شود، مودم راه عقب‌نشینی به حالت کند را ندارد و ممکن است
-  اصلاً سینک نشود. اگر بعد از این تغییر چراغ DSL ثابت نشد، G.dmt را برگردان.
-- **در یک کلام:** عددِ خطا و UAS آن‌قدر بالاست که مشکل اصلی سمت ISP/زوج سیم است؛
-  این تنظیم علائم را کم می‌کند، علت را نه. با ISP تماس بگیر و همین اعداد را بگو.
+- **What it is:** SRA (Seamless Rate Adaptation) lets the line rate follow noise changes **without
+  dropping the link**. The others are old/low-speed modulations (G.dmt = ADSL, G.lite = ADSL Lite
+  1.5 Mbit, T.413 and AnnexL low-quality upstream modes) that the modem can fall back to and halve
+  your speed.
+- **Effect:** your line syncs at **ADSL2+ AnnexM** with 18256/1952 attainable, and upstream is
+  noisy (upstream SNR 25.3 dB but **1,618,537 bit errors** and **2,306,119 UAS seconds**). On such
+  a line, SRA plus no legacy fallback means **fewer drops and more stability**, not more speed.
+- **Risk:** if the line degrades for a moment, the modem has no slow fallback and might not sync at
+  all. If the DSL lamp does not stay solid after this change, put G.dmt back.
+- **In one sentence:** the error and UAS numbers are so high that the real problem is the ISP or
+  the wire pair; this setting reduces the symptoms, not the cause. Call the ISP and quote these
+  numbers.
 
-## بخش ۳ — این‌ها برای خودِ اپ لازم‌اند (نه امنیت)
+## Part 3 — required for the app itself (not security)
 
-### ۹) **HTTP روی LAN باید روشن بماند**
+### 9) **HTTP must stay open on LAN**
 
-- **چیست:** اپ با همان صفحهٔ وب مودم حرف می‌زند (`cgi-bin/webproc`، ورود `obj-action=auth`).
-- **اثر تغییر:** اگر کسی برای «امنیت» HTTP را روی LAN ببندد، **تمام** قابلیت‌های پنل، بکاپ،
-  ممیزی و ورود خودکار از کار می‌افتد.
-- **قاعدهٔ درست:** HTTP روی **LAN روشن**، روی **WAN خاموش**؛ بقیهٔ سرویس‌ها هر دو طرف خاموش.
-- **ریسک:** HTTP رمزنگاری‌نشده است؛ در شبکهٔ خانه قابل قبول، در Wi-Fi عمومی نه.
+- **What it is:** the app talks to the modem's own web page (`cgi-bin/webproc`, login with
+  `obj-action=auth`).
+- **Effect:** if someone closes HTTP on LAN “for security”, **every** panel feature dies — backup,
+  audit, automatic login.
+- **The right rule:** HTTP **on for LAN**, **off for WAN**; every other service off on both sides.
+- **Risk:** HTTP is unencrypted; acceptable on a home network, not on public Wi-Fi.
 
-### ۱۰) شبکه **`192.168.1.0/24`** و **DHCP روشن**
+### 10) Keep the **`192.168.1.0/24`** network and **DHCP on**
 
-- **چیست:** آدرس شبکهٔ داخلی و سرویس‌دهی IP به کلاینت‌ها.
-- **اثر تغییر:** تشخیص خودکار دروازه و اسکن ARP روی همین ساختار کار می‌کند؛ با DHCP خاموش
-  و IP دستی، «چه کسی الان وصل است» ناقص می‌شود.
-- **ریسک:** اگر زیرشبکه را عوض کنی، اپ هم دروازه را دوباره تشخیص می‌دهد (هاردکد نشده)،
-  ولی ماسک `/24` را فرض می‌گیرد؛ برای شبکهٔ خانگی همین درست است.
+- **What it is:** the internal network address and the service that hands out IPs.
+- **Effect:** automatic gateway detection and the ARP scan rely on this structure; with DHCP off
+  and manual IPs, “who is connected right now” becomes incomplete.
+- **Risk:** if you change the subnet the app re-detects the gateway (it is not hardcoded), but it
+  assumes a `/24` mask, which is correct for a home network.
 
-### ۱۱) **آدرس مودم در تنظیمات اپ را خالی بگذار**
+### 11) **Leave the modem address empty in the app settings**
 
-- **چیست:** فیلد دستی آدرس پنل.
-- **اثر:** اپ دروازهٔ واقعی را از خود اندروید می‌گیرد؛ با عوض شدن مودم یا شبکه، خودش
-  دوباره پیدا می‌کند و «پنل در دسترس نیست» الکی نمی‌دهد.
-- **ریسک:** اگر دو روتر پشت هم داشته باشی، ممکن است دروازهٔ اشتباه انتخاب شود؛ آن وقت
-  دستی همان `192.168.1.1` را بنویس.
+- **What it is:** the manual panel address field.
+- **Effect:** the app takes the real gateway from Android itself; when the modem or the network
+  changes it finds the new one and does not raise a false “panel not reachable”.
+- **Risk:** with two routers in series the wrong gateway might be chosen; then type `192.168.1.1`
+  by hand.
 
-### ۱۲) بعد از تغییرها: **ابزارها → ممیزی تنظیمات مودم**
+### 12) After the changes: **Tools → Modem settings audit**
 
-- **چیست:** ابزار خود اپ که همان صفحه‌های پنل را می‌خواند و وضعیت هر شرط را می‌گوید.
-- **اثر:** تأیید عملی به‌جای حدس — همان لحظه می‌بینی کدام مورد هنوز «بد» است (سرویس WAN باز،
-  TR-069 روشن، TKIP، کانال/کشور، IGMP خاموش، اجارهٔ ۲۴ ساعت، زمان خاموش).
-
-</div>
+- **What it is:** the app's own tool that reads the same panel pages and reports the state of each
+  condition.
+- **Effect:** practical confirmation instead of guessing — you immediately see which item is still
+  “bad” (WAN service open, TR-069 on, TKIP, channel/country, IGMP off, 24-hour lease, time off).

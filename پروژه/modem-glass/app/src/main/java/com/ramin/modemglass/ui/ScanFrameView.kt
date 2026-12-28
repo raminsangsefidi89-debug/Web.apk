@@ -14,17 +14,8 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/**
- * کادر اسکن وسط دوربین.
- *
- *  • فقط داخل همین مربع خوانده می‌شود: همان ناحیه‌ای است که OCR روی آن اجرا می‌شود.
- *  • با دو انگشت (pinch) یا کشیدن گوشه‌ی پایین-راست بزرگ و کوچک می‌شود.
- *  • یک خط نور داخل کادر بالا و پایین می‌رود؛ وقتی MAC پیدا شود کادر سبز می‌شود و
- *    همان مقدار با انیمیشن داخل کادر می‌آید.
- */
 class ScanFrameView(context: Context) : View(context) {
 
-    /** ضلع مربع به نسبت کوچک‌ترین ضلع ویو (۰٫۲۸ تا ۰٫۹۲). */
     var fraction = 0.64f
         set(value) {
             val next = value.coerceIn(MIN, MAX)
@@ -35,10 +26,8 @@ class ScanFrameView(context: Context) : View(context) {
             invalidate()
         }
 
-    /** برای اینکه میزبان نسبت جدید را ذخیره کند. */
     var onFractionChanged: ((Float) -> Unit)? = null
 
-    /** آخرین MAC خوانده‌شده — با انیمیشن داخل کادر نشان داده می‌شود. */
     var hitText = ""
     private var hitAlpha = 0f
     private var hitScale = 1f
@@ -114,7 +103,6 @@ class ScanFrameView(context: Context) : View(context) {
         }
     }
 
-    /** کادر فعلی به مختصات ویو. */
     fun boxRect(): RectF {
         val side = min(width, height) * fraction
         val cx = width / 2f
@@ -122,10 +110,6 @@ class ScanFrameView(context: Context) : View(context) {
         return RectF(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f)
     }
 
-    /**
-     * همان کادر روی فریم دوربین (PreviewView با FILL_CENTER).
-     * OCR فقط همین مستطیل را می‌خواند.
-     */
     fun cropRect(imageW: Int, imageH: Int): Rect {
         if (imageW <= 0 || imageH <= 0 || width == 0 || height == 0) return Rect(0, 0, imageW, imageH)
         val scale = max(width / imageW.toFloat(), height / imageH.toFloat())
@@ -139,7 +123,6 @@ class ScanFrameView(context: Context) : View(context) {
         return Rect(l, t, r, bo)
     }
 
-    /** یک MAC پیدا شد: کادر سبز می‌شود و مقدار داخل آن می‌آید. */
     fun capture(mac: String) {
         hitText = mac
         hitAlpha = 1f
@@ -157,7 +140,6 @@ class ScanFrameView(context: Context) : View(context) {
         if (width == 0 || height == 0) return
         val box = boxRect()
 
-        // بیرونِ کادر تیره می‌شود تا محدوده‌ی اسکن واضح باشد
         canvas.drawRect(0f, 0f, width.toFloat(), box.top, dimPaint)
         canvas.drawRect(0f, box.bottom, width.toFloat(), height.toFloat(), dimPaint)
         canvas.drawRect(0f, box.top, box.left, box.bottom, dimPaint)
@@ -167,21 +149,18 @@ class ScanFrameView(context: Context) : View(context) {
         bracketPaint.color = accent
         linePaint.color = (accent and 0x00FFFFFF) or 0xCC000000.toInt()
 
-        // گوشه‌ها
         val arm = min(box.width(), box.height()) * 0.20f
         glowPaint.color = (accent and 0x00FFFFFF) or 0x33000000
         drawCorners(canvas, box, arm, glowPaint)
         drawCorners(canvas, box, arm, bracketPaint)
         canvas.drawRect(box, boxPaint)
 
-        // خط نورِ جارو
         val y = box.top + box.height() * (0.5f + 0.5f * kotlin.math.sin((scanPhase * 2 * Math.PI).toFloat()))
         linePaint.alpha = 210
         canvas.drawLine(box.left + dp(6f), y, box.right - dp(6f), y, linePaint)
         linePaint.alpha = 70
         canvas.drawLine(box.left + dp(6f), y - dp(5f), box.right - dp(6f), y - dp(5f), linePaint)
 
-        // مقدارِ خوانده‌شده، داخل کادر
         if (hitAlpha > 0.02f && hitText.isNotEmpty()) {
             hitPaint.alpha = (255 * hitAlpha).toInt().coerceIn(0, 255)
             val size = min(box.width() * 0.115f, dp(22f)) * hitScale

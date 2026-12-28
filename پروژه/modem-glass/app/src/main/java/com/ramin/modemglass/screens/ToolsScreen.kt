@@ -57,29 +57,29 @@ class ToolsScreen(context: Context) : Screen(context) {
     }
 
     private fun build() {
-        content.addView(pageHeader("ابزارها", "جعبه‌ابزار، اسکن MAC، کارهای پنل و بکاپ"))
+        content.addView(pageHeader("Tools", "Toolbox, MAC scan, panel actions and backup"))
         content.addView(vspace(16))
 
-        content.addView(sectionHeader("جعبه‌ابزار · ${com.ramin.modemglass.data.Toolkit.count()} ابزار"))
+        content.addView(sectionHeader("Toolbox · ${com.ramin.modemglass.data.Toolkit.count()} tools"))
         content.addView(vspace(9))
         content.addView(actionLink(
             icon = R.drawable.ic_tools,
-            title = "جعبه‌ابزار کامل",
-            subtitle = "شبکه، MAC، آی‌پی، امنیت، دستگاه و پنل — همه واقعی و همین‌جا",
+            title = "Full toolbox",
+            subtitle = "Network, MAC, IP, security, devices and the panel — all real, all here",
             accent = Palette.ACCENT
         ) { context.startActivity(Intent(context, ToolboxActivity::class.java)) })
         content.addView(vspace(9))
         content.addView(actionLink(
             icon = R.drawable.ic_router,
-            title = "کنترل پنل بدون مرورگر",
-            subtitle = "همان درخواست‌های واقعی فرم‌های مودم + بکاپ از پنل",
+            title = "Panel control without a browser",
+            subtitle = "The same real modem form requests + backup from the panel",
             accent = Palette.AMBER
         ) { context.startActivity(Intent(context, ActionsActivity::class.java)) })
         content.addView(vspace(9))
         content.addView(actionLink(
             icon = R.drawable.ic_ping,
-            title = "تونل و CLI",
-            subtitle = "دکمه‌های ارتباطی با تلنت/SSH — از داخل تونل هم، بدون باز کردن صفحهٔ پنل",
+            title = "Tunnel and CLI",
+            subtitle = "Talk to the modem over telnet/SSH — through a tunnel too, without opening the panel",
             accent = Palette.GREEN
         ) { context.startActivity(Intent(context, TunnelActivity::class.java)) })
         content.addView(vspace(16))

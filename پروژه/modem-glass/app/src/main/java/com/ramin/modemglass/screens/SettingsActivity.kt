@@ -136,15 +136,15 @@ class SettingsActivity : GlassActivity() {
         look.addView(watchStatus)
         look.addView(vspace(10))
         look.addView(toggleRow(
-            "پایش فقط وقتی این صفحه باز است",
-            "سبک‌تر برای باتری: بدون سرویس پس‌زمینه؛ فقط تا وقتی صفحهٔ دستگاه‌ها باز است اسکن می‌شود",
+            "Watch only while this screen is open",
+            "Lighter on battery: no background service; scanning happens only while the Devices screen is open",
             Prefs.watchOnlyForeground
         ) { sw ->
             sw.setOnToggle { on ->
                 Prefs.watchOnlyForeground = on
                 DeviceWatch.applyPreference(this)
                 refreshWatchStatus()
-                setStatus(if (on) "پایش فقط در صفحهٔ دستگاه‌ها" else "پایش پس‌زمینه آزاد شد")
+                setStatus(if (on) "Watch only on the Devices screen" else "Background watching allowed")
             }
         })
         look.addView(vspace(10))

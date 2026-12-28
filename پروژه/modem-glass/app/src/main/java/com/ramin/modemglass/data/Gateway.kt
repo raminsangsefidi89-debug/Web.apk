@@ -11,18 +11,6 @@ import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.Socket
 
-/**
- * پیدا کردن «واقعی» دروازه‌ی شبکه (gateway) — نه یک آدرس حدسی.
- *
- * ترتیب کار:
- *   ۱. مسیر پیش‌فرض از ConnectivityManager (دقیق‌ترین منبع در اندروید)
- *   ۲. DNS سرور محلی همان لینک (معمولاً خودِ مودم)
- *   ۳. جدول DHCP وای‌فای (dhcpInfo.gateway)
- *   ۴. جدول مسیرهای هسته ‎/proc/net/route‎
- *   ۵. در آخر: تست چند آدرس رایج خصوصی با اتصال TCP
- *
- * هر مرحله در [steps] گزارش می‌شود تا رابط کاربری همان لحظه آن را با انیمیشن نشان دهد.
- */
 object Gateway {
 
     data class Info(
@@ -42,13 +30,11 @@ object Gateway {
 
     fun cached(): Info? = cachedInfo
 
-    /** آخرین آدرس شناخته‌شده؛ فقط اگر هیچ‌وقت تشخیص داده نشده باشد از یک حدس استفاده می‌کند. */
     fun urlOrDefault(): String = cachedInfo?.url ?: NetScan.currentNet(null)?.let { "http://${it.gateway}" }
         ?: "http://192.168.1.1"
 
     fun ipOrDefault(): String = cachedInfo?.ip ?: NetScan.currentNet(null)?.gateway ?: "192.168.1.1"
 
-    /** آدرس‌هایی که مودم‌ها تقریباً همیشه روی آن‌ها هستند. */
     private val FALLBACKS = listOf(
         "192.168.1.1", "192.168.0.1", "192.168.1.254", "192.168.100.1",
         "192.168.2.1", "10.0.0.1", "10.1.1.1", "192.168.8.1", "192.168.31.1"
@@ -67,7 +53,6 @@ object Gateway {
         var ip = ""
         var source = ""
 
-        // ۱ — مسیر پیش‌فرض
         try {
             val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val net = cm.activeNetwork
@@ -93,7 +78,6 @@ object Gateway {
         } catch (_: Throwable) {
         }
 
-        // ۲ — DHCP وای‌فای
         if (ip.isEmpty()) {
             step("Asking Wi-Fi for its DHCP gateway…")
             try {
@@ -108,14 +92,12 @@ object Gateway {
             }
         }
 
-        // ۳ — جدول مسیرهای هسته
         if (ip.isEmpty()) {
             step("Reading the kernel routing table…")
             ip = kernelGateway()
             if (ip.isNotEmpty()) source = "kernel route table"
         }
 
-        // ۴ — تست واقعی: اگر جواب نداد، آدرس‌های رایج را امتحان کن
         step("Testing $ip on ports 80 / 443 / 8080…")
         var http = false
         var https = false
@@ -177,7 +159,6 @@ object Gateway {
         false
     }
 
-    /** آخرین خط پیش‌فرض جدول مسیر لینوکس (Gateway به صورت little-endian هگز است). */
     private fun kernelGateway(): String = try {
         val f = File("/proc/net/route")
         if (!f.canRead()) {

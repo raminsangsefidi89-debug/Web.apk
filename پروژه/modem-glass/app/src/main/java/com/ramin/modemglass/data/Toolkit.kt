@@ -16,10 +16,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.Locale
 
-/** ورودی یک ابزار. */
 data class ToolField(val hint: String, val value: String = "", val numeric: Boolean = false)
 
-/** خروجی یک ابزار: ردیف‌های کلید/مقدار + یک یادداشت. */
 data class ToolResult(
     val rows: List<Pair<String, String>> = emptyList(),
     val note: String = "",
@@ -31,10 +29,6 @@ data class ToolCtx(val context: Context, val values: List<String>) {
     fun v(i: Int): String = values.getOrNull(i)?.trim().orEmpty()
 }
 
-/**
- * جعبه‌ابزار: هر ابزار واقعی است و روی همین گوشی/شبکه اجرا می‌شود — هیچ نتیجه‌ای
- * از پیش نوشته نشده. ورودی‌ها وقتی لازم باشند از کاربر گرفته می‌شوند.
- */
 object Toolkit {
 
     val all: List<Tool> by lazy { build() }
@@ -45,9 +39,9 @@ object Toolkit {
 
     // ---------------------------------------------------------------- helpers
 
-    private fun ms(v: Long): String = if (v < 0) "بی‌پاسخ" else "$v ms"
+    private fun ms(v: Long): String = if (v < 0) "No reply" else "$v ms"
 
-    private fun yes(b: Boolean): String = if (b) "باز / فعال" else "بسته / غیرفعال"
+    private fun yes(b: Boolean): String = if (b) "Open / active" else "Closed / inactive"
 
     private fun pct(part: Long, whole: Long): String =
         if (whole <= 0) "0%" else String.format(Locale.US, "%.0f%%", part * 100.0 / whole)
@@ -181,33 +175,32 @@ object Toolkit {
 
     private fun build(): List<Tool> = listOf(
 
-        // ------------------------------------------------------------- شبکه
-        Tool("gateway", "شبکه", "تشخیص دروازهٔ شبکه",
-            "مسیر پیش‌فرض، DHCP، جدول مسیرها و تست پورت — بدون آدرس حدسی") {
+        Tool("gateway", "Network", "Gateway detection",
+            "Default route, DHCP, kernel routes and a port probe — no guessed address") {
             val info = Gateway.detect(it.context, force = true)
             ToolResult(
                 rows = listOf(
-                    "آدرس" to info.ip,
-                    "آدرس پنل" to info.url,
-                    "منبع تشخیص" to info.source,
-                    "پورت ۸۰" to yes(info.http),
-                    "پورت ۴۴۳" to yes(info.https),
-                    "پاسخ می‌دهد" to if (info.reachable) "بله" else "نه"
+                    "Address" to info.ip,
+                    "Panel address" to info.url,
+                    "Detection source" to info.source,
+                    "Port 80" to yes(info.http),
+                    "Port 443" to yes(info.https),
+                    "Answers" to if (info.reachable) "Yes" else "No"
                 ),
-                note = "همین آدرس در تب «پنل» بارگذاری می‌شود.",
+                note = "This address is what the Panel tab loads.",
                 copy = info.url
             )
         },
-        Tool("gateway-ports", "شبکه", "پورت‌های باز دروازه",
-            "۸۰، ۴۴۳، ۲۲، ۲۳، ۲۱، ۷۵۴۷ (TR-069)، ۱۹۰۰ و ۸۰۸۰") {
+        Tool("gateway-ports", "Network", "Open gateway ports",
+            "80, 443, 22, 23, 21, 7547 (TR-069), 1900 and 8080") {
             val ip = Gateway.detect(it.context).ip
             val ports = listOf(80, 443, 8080, 22, 23, 21, 7547, 1900, 53, 8443)
             val rows = ArrayList<Pair<String, String>>()
             for (p in ports) rows.add("$p" to yes(tcp(ip, p, 500)))
-            ToolResult(rows, note = "میزبان: $ip")
+            ToolResult(rows, note = "Host: $ip")
         },
-        Tool("router-audit", "شبکه", "بازرسی امنیتی مودم",
-            "تل‌نت، TR-069، UPnP، صفحهٔ ادمین و رمز پیش‌فرض") {
+        Tool("router-audit", "Network", "Modem security check",
+            "Telnet, TR-069, UPnP, admin page and default password") {
             val ip = Gateway.detect(it.context).ip
             val telnet = tcp(ip, 23, 600)
             val tr069 = tcp(ip, 7547, 600)
@@ -220,65 +213,65 @@ object Toolkit {
                 false
             }
             val rows = listOf(
-                "تل‌نت (۲۳)" to if (telnet) "باز — خطرناک" else "بسته",
-                "TR-069 (۷۵۴۷)" to if (tr069) "باز — مدیریت اپراتور" else "بسته",
-                "UPnP (SSDP)" to if (upnp > 0) "$upnp سرویس پاسخ داد" else "پاسخی نداد",
-                "صفحهٔ مدیریت" to if (admin) "در دسترس" else "در دسترس نیست",
-                "رمز پیش‌فرض admin/admin" to if (defaultCreds) "بله — عوضش کن" else "نه / نامشخص"
+                "Telnet (23)" to if (telnet) "Open — risky" else "Closed",
+                "TR-069 (7547)" to if (tr069) "Open — carrier management" else "Closed",
+                "UPnP (SSDP)" to if (upnp > 0) "services answered" else "No answer",
+                "Admin page" to if (admin) "Reachable" else "Not reachable",
+                "Default admin/admin password" to if (defaultCreds) "Yes — change it" else "No / unknown"
             )
             ToolResult(rows, ok = !(telnet || defaultCreds || tr069),
-                note = if (telnet || defaultCreds) "حداقل یک مورد نیاز به تغییر دارد." else "موردی بحرانی پیدا نشد.")
+                note = if (telnet || defaultCreds) "At least one item needs a change." else "Nothing critical found.")
         },
-        Tool("ping-gw", "شبکه", "پینگ دروازه",
-            "چهار بستهٔ ICMP/پینگ به مودم") {
+        Tool("ping-gw", "Network", "Gateway ping",
+            "Four ICMP echo requests to the modem") {
             val ip = Gateway.detect(it.context).ip
             val r = NetTools.ping(ip, 4)
             ToolResult(
                 rows = listOf(
-                    "میزبان" to ip,
-                    "پاسخ" to "${r.received} از ${r.sent}",
-                    "میانگین" to String.format(Locale.US, "%.1f ms", r.avgMs)
+                    "Host" to ip,
+                    "Reply" to "of",
+                    "Average" to String.format(Locale.US, "%.1f ms", r.avgMs)
                 ),
                 ok = r.received > 0
             )
         },
-        Tool("ping-net", "شبکه", "پینگ اینترنت",
-            "۸.۸.۸.۸ با نرخ گم‌شدن بسته") {
+        Tool("ping-net", "Network", "Internet ping",
+            "8.8.8.8 and packet loss") {
             val r = NetTools.ping("8.8.8.8", 4)
             val loss = if (r.sent == 0) 100 else (r.sent - r.received) * 100 / r.sent
             ToolResult(
                 rows = listOf(
-                    "پاسخ" to "${r.received} از ${r.sent}",
-                    "گم‌شدن بسته" to "$loss%",
-                    "میانگین" to String.format(Locale.US, "%.1f ms", r.avgMs)
+                    "Reply" to "of",
+                    "Packet loss" to "$loss%",
+                    "Average" to String.format(Locale.US, "%.1f ms", r.avgMs)
                 ),
                 ok = r.received > 0
             )
         },
-        Tool("dns-lookup", "شبکه", "جست‌وجوی DNS", "دامنه را به آدرس تبدیل می‌کند",
-            listOf(ToolField("دامنه", "dlink.com"))) {
+        Tool("dns-lookup", "Network", "DNS lookup", "Resolves a domain to an address",
+            listOf(ToolField("Domain", "dlink.com"))) {
             val host = it.v(0)
             val out = try {
                 NetTools.dnsLookup(host)
             } catch (_: Throwable) {
                 emptyList()
             }
-            if (out.isEmpty()) ToolResult(note = "پاسخی نیامد", ok = false)
-            else ToolResult(out.mapIndexed { i, a -> "آدرس ${i + 1}" to a }, copy = out.first())
+            if (out.isEmpty()) ToolResult(note = "No response", ok = false)
+            else ToolResult(out.mapIndexed { i, a -> "Address" to a }, copy = out.first())
         },
-        Tool("dns-bench", "شبکه", "مقایسهٔ سرورهای DNS",
-            "زمان پاسخ دروازه، Cloudflare، Google و Quad9") {
+        Tool("dns-bench", "Network", "DNS server comparison",
+            "Response time of gateway, Cloudflare, Google and Quad9") {
             val gw = Gateway.detect(it.context).ip
             val rows = listOf(
-                "دروازه ($gw)" to ms(dnsMs(gw, "dlink.com")),
+                "Gateway" to ms(dnsMs(gw, "dlink.com")),
                 "1.1.1.1" to ms(dnsMs("1.1.1.1", "dlink.com")),
                 "8.8.8.8" to ms(dnsMs("8.8.8.8", "dlink.com")),
                 "9.9.9.9" to ms(dnsMs("9.9.9.9", "dlink.com"))
             )
-            ToolResult(rows, note = "کمترین زمان = بهترین سرور برای این شبکه.")
+            ToolResult(rows, note = "Lowest time wins for this network.")
         },
-        Tool("rdns", "شبکه", "DNS معکوس", "آدرس → نام میزبان",
-            listOf(ToolField("آدرس IP", "8.8.8.8"))) {
+        Tool("rdns", "Network", "Reverse DNS", "Address to hostname",
+            listOf(ToolField("IP address", "8.8.8.8"))) {
             val ip = it.v(0)
             val name = try {
                 InetAddress.getByName(ip).canonicalHostName
@@ -286,29 +279,29 @@ object Toolkit {
                 ""
             }
             ToolResult(
-                listOf("آدرس" to ip, "نام" to (name.ifEmpty { "بدون نام" })),
+                listOf("Address" to ip, "Name" to (name.ifEmpty { "No name" })),
                 ok = name.isNotEmpty() && name != ip,
                 copy = name
             )
         },
-        Tool("port-scan", "شبکه", "اسکن پورت یک میزبان", "پورت‌های رایج یک آدرس را تست می‌کند",
-            listOf(ToolField("میزبان (IP یا نام)", ""))) {
+        Tool("port-scan", "Network", "Port scan of one host", "Probes common ports of a single address",
+            listOf(ToolField("Host (IP or name)", ""))) {
             val host = it.v(0)
-            if (host.isEmpty()) ToolResult(note = "آدرس لازم است", ok = false)
+            if (host.isEmpty()) ToolResult(note = "An address is required", ok = false)
             else {
                 val r = NetTools.portScan(host)
                 ToolResult(
                     rows = listOf(
-                        "میزبان" to host,
-                        "تست‌شده" to "${r.tried} پورت",
-                        "باز" to if (r.open.isEmpty()) "هیچ" else r.open.joinToString(", ")
+                        "Host" to host,
+                        "Probed" to "ports",
+                        "open" to if (r.open.isEmpty()) "None" else r.open.joinToString(", ")
                     ),
                     copy = r.open.joinToString(",")
                 )
             }
         },
-        Tool("http-headers", "شبکه", "سرآیندهای HTTP", "بنر سرور و وضعیت صفحهٔ ادمین",
-            listOf(ToolField("میزبان یا URL", ""))) {
+        Tool("http-headers", "Network", "HTTP headers", "Server banner and admin page status",
+            listOf(ToolField("Host or URL", ""))) {
             val raw = it.v(0).ifEmpty { Gateway.detect(it.context).ip }
             val url = if (raw.startsWith("http")) raw else "http://$raw"
             try {
@@ -318,38 +311,38 @@ object Toolkit {
                     .build()
                 client.newCall(okhttp3.Request.Builder().url(url).get().build()).execute().use { resp ->
                     val rows = listOf(
-                        "کد وضعیت" to "${resp.code}",
-                        "سرور" to (resp.header("Server") ?: "—"),
-                        "نوع محتوا" to (resp.header("Content-Type") ?: "—"),
-                        "قدرت‌یابی" to (resp.header("X-Powered-By") ?: "—"),
-                        "کوکی" to if (resp.header("Set-Cookie") != null) "تنظیم می‌شود" else "—"
+                        "Status code" to "${resp.code}",
+                        "Server" to (resp.header("Server") ?: "—"),
+                        "Content type" to (resp.header("Content-Type") ?: "—"),
+                        "Powered by" to (resp.header("X-Powered-By") ?: "—"),
+                        "Cookies" to if (resp.header("Set-Cookie") != null) "Set" else "—"
                     )
                     ToolResult(rows, ok = resp.isSuccessful)
                 }
             } catch (t: Throwable) {
-                ToolResult(note = "اتصال برقرار نشد: ${t.message}", ok = false)
+                ToolResult(note = "Could not connect: ${t.message}", ok = false)
             }
         },
-        Tool("tls", "شبکه", "بررسی HTTPS", "آیا پنل روی HTTPS هم جواب می‌دهد؟",
-            listOf(ToolField("میزبان", ""))) {
+        Tool("tls", "Network", "HTTPS check", "Does the panel answer on HTTPS too?",
+            listOf(ToolField("Host", ""))) {
             val host = it.v(0).ifEmpty { Gateway.detect(it.context).ip }
             ToolResult(
                 listOf(
-                    "میزبان" to host,
-                    "۴۴۳" to yes(tcp(host, 443, 900)),
-                    "۸۴۴۳" to yes(tcp(host, 8443, 900))
+                    "Host" to host,
+                    "443" to yes(tcp(host, 443, 900)),
+                    "8443" to yes(tcp(host, 8443, 900))
                 )
             )
         },
-        Tool("public-ip", "شبکه", "آدرس عمومی", "آی‌پی که اینترنت می‌بیند") {
+        Tool("public-ip", "Network", "Public IP", "The IP the internet sees") {
             val ip = NetInfo.collect(it.context, withPublicIp = true).publicIp
             ToolResult(
-                listOf("آدرس عمومی" to (ip?.takeIf { v -> v.isKnown() } ?: "در دسترس نیست")),
+                listOf("Public IP" to (ip?.takeIf { v -> v.isKnown() } ?: "Not reachable")),
                 ok = ip?.isKnown() == true,
                 copy = ip.orEmpty()
             )
         },
-        Tool("ipv6", "شبکه", "آدرس‌های IPv6", "همهٔ آدرس‌های IPv6 این گوشی") {
+        Tool("ipv6", "Network", "IPv6 addresses", "Every IPv6 address on this phone") {
             val out = ArrayList<Pair<String, String>>()
             try {
                 for (nif in java.net.NetworkInterface.getNetworkInterfaces()) {
@@ -362,13 +355,13 @@ object Toolkit {
                 }
             } catch (_: Throwable) {
             }
-            if (out.isEmpty()) ToolResult(note = "IPv6 فعال نیست", ok = false)
+            if (out.isEmpty()) ToolResult(note = "IPv6 is not enabled", ok = false)
             else ToolResult(out.take(6), copy = out.first().first)
         },
-        Tool("wol", "شبکه", "بیدار کردن با شبکه (WoL)", "بستهٔ جادویی UDP به MAC",
+        Tool("wol", "Network", "Wake on LAN (WoL)", "Magic UDP packet to a MAC",
             listOf(ToolField("MAC", "", numeric = false))) {
             val mac = MacOcr.normalize(it.v(0))
-            if (mac == null) ToolResult(note = "MAC معتبر نیست (۱۷ کاراکتر: XX:XX:XX:XX:XX:XX)", ok = false)
+            if (mac == null) ToolResult(note = "MAC is not valid (17 characters: XX:XX:XX:XX:XX:XX)", ok = false)
             else {
                 val bytes = ByteArray(6) { 0xFF.toByte() } + ByteArray(16) {
                     val i = it % 6
@@ -383,15 +376,15 @@ object Toolkit {
                 } catch (_: Throwable) {
                     false
                 }
-                ToolResult(listOf("MAC" to mac, "ارسال شد" to if (ok) "بله" else "نه"), ok = ok)
+                ToolResult(listOf("MAC" to mac, "Sent" to if (ok) "Yes" else "No"), ok = ok)
             }
         },
-        Tool("arp", "شبکه", "جدول ARP", "MACهایی که هسته دیده است") {
+        Tool("arp", "Network", "ARP table", "MACs the kernel has seen") {
             val table = NetScan.arpTable()
-            if (table.isEmpty()) ToolResult(note = "هستهٔ اندروید جدول ARP را نمی‌دهد؛ از اسکن شبکه استفاده کن", ok = false)
+            if (table.isEmpty()) ToolResult(note = "Android does not expose the ARP table; use the network scan instead", ok = false)
             else ToolResult(table.map { (ip, mac) -> ip to mac }.sortedBy { ipNum(it.first) }.take(20))
         },
-        Tool("dhcp-list", "شبکه", "کلاینت‌های DHCP مودم", "همان جدولی که خود مودم نشان می‌دهد") {
+        Tool("dhcp-list", "Network", "Modem DHCP clients", "The same table the modem itself shows") {
             val list = try {
                 RouterApi.configure(Prefs.routerUrl)
                 RouterApi.login()
@@ -399,26 +392,26 @@ object Toolkit {
             } catch (_: Throwable) {
                 emptyList()
             }
-            if (list.isEmpty()) ToolResult(note = "جدول خوانده نشد — رمز پنل را بررسی کن", ok = false)
+            if (list.isEmpty()) ToolResult(note = "Could not read the table — check the panel password", ok = false)
             else ToolResult(list.map { it.ip to (it.name.ifEmpty { it.mac }) }.take(20))
         },
-        Tool("traffic", "شبکه", "مصرف داده", "کل دریافت/ارسال از زمان روشن شدن") {
+        Tool("traffic", "Network", "Data usage", "Total received/sent since boot") {
             val rx = TrafficStats.getTotalRxBytes()
             val tx = TrafficStats.getTotalTxBytes()
             ToolResult(
-                listOf("دریافت" to human(if (rx < 0) 0 else rx), "ارسال" to human(if (tx < 0) 0 else tx)),
-                note = if (rx < 0) "این دستگاه آمار ترافیک نمی‌دهد" else "از آخرین بوت"
+                listOf("Received" to human(if (rx < 0) 0 else rx), "Sent" to human(if (tx < 0) 0 else tx)),
+                note = if (rx < 0) "This device reports no traffic counters" else "Since last boot"
             )
         },
-        Tool("ntp", "شبکه", "اختلاف ساعت با اینترنت", "SNTP روی پورت ۱۲۳") {
+        Tool("ntp", "Network", "Clock drift vs internet", "SNTP on port 123") {
             val off = ntpOffsetMs()
-            if (off == Long.MIN_VALUE) ToolResult(note = "سرور زمان پاسخ نداد", ok = false)
+            if (off == Long.MIN_VALUE) ToolResult(note = "The time server did not answer", ok = false)
             else ToolResult(
-                listOf("اختلاف" to "$off ms", "وضعیت" to if (kotlin.math.abs(off) < 2000) "همگام" else "ساعت را تنظیم کن"),
+                listOf("Offset" to "$off ms", "Status" to if (kotlin.math.abs(off) < 2000) "In sync" else "Set the clock"),
                 ok = kotlin.math.abs(off) < 60000
             )
         },
-        Tool("captive", "شبکه", "اینترنت واقعی است؟", "درخواست ۲۰۴ گوگل") {
+        Tool("captive", "Network", "Is the internet really there?", "Google 204 request") {
             val ok = try {
                 val client = okhttp3.OkHttpClient.Builder()
                     .connectTimeout(4, java.util.concurrent.TimeUnit.SECONDS)
@@ -430,19 +423,19 @@ object Toolkit {
                 false
             }
             ToolResult(
-                listOf("نتیجه" to if (ok) "اینترنت وصل است" else "بدون اینترنت یا نیازمند ورود به پورتال"),
+                listOf("Result" to if (ok) "Internet is up" else "No internet, or a captive portal is in the way"),
                 ok = ok
             )
         },
-        Tool("net-speed", "شبکه", "تست سرعت", "دانلود و آپلود واقعی با زمان‌سنجی") {
+        Tool("net-speed", "Network", "Speed test", "Real download and upload with timing") {
             val down = SpeedTest.download()
             val up = SpeedTest.upload()
             val ping = NetTools.ping("8.8.8.8", 2)
             ToolResult(
                 listOf(
-                    "دانلود" to String.format(Locale.US, "%.1f Mbps", down.first),
-                    "آپلود" to String.format(Locale.US, "%.1f Mbps", up.first),
-                    "پینگ" to String.format(Locale.US, "%.0f ms", ping.avgMs)
+                    "Download" to String.format(Locale.US, "%.1f Mbps", down.first),
+                    "Upload" to String.format(Locale.US, "%.1f Mbps", up.first),
+                    "Ping" to String.format(Locale.US, "%.0f ms", ping.avgMs)
                 ),
                 note = down.second.ifEmpty { up.second },
                 ok = down.first > 0
@@ -450,87 +443,86 @@ object Toolkit {
         },
 
         // --------------------------------------------------------------- MAC
-        Tool("mac-check", "MAC", "اعتبارسنجی MAC", "فقط ۱۷ کاراکتر استاندارد را قبول می‌کند",
+        Tool("mac-check", "MAC", "MAC validation", "Accepts only the standard 17 characters",
             listOf(ToolField("MAC", ""))) {
             val raw = it.v(0)
             val mac = MacOcr.normalize(raw)
             if (mac == null) {
                 ToolResult(
-                    listOf("ورودی" to raw, "طول" to "${raw.length} کاراکتر", "نتیجه" to "معتبر نیست"),
-                    note = "شکل درست: ‎XX:XX:XX:XX:XX:XX‎ — ۱۲ هگز و ۵ دونقطه.",
+                    listOf("Input" to raw, "Length" to "characters", "Result" to "Not valid"),
+                    note = "Correct form: XX:XX:XX:XX:XX:XX — 12 hex digits and 5 colons.",
                     ok = false
                 )
             } else {
                 ToolResult(
                     listOf(
-                        "استاندارد" to mac,
-                        "طول" to "${MacOcr.LENGTH} کاراکتر",
-                        "سازنده" to Oui.vendorFor(mac).ifEmpty { "نامشخص" }
+                        "Standard" to mac,
+                        "Length" to "characters",
+                        "Vendor" to Oui.vendorFor(mac).ifEmpty { "Unknown" }
                     ),
                     ok = true,
                     copy = mac
                 )
             }
         },
-        Tool("mac-formats", "MAC", "قالب‌های MAC", "کولون، خط تیره، سیسکو و ساده",
+        Tool("mac-formats", "MAC", "MAC formats", "Colon, hyphen, Cisco and plain",
             listOf(ToolField("MAC", ""))) {
             val mac = MacOcr.normalize(it.v(0))
-            if (mac == null) ToolResult(note = "MAC معتبر نیست", ok = false)
+            if (mac == null) ToolResult(note = "Not a valid MAC", ok = false)
             else ToolResult(MacOcr.variants(mac), copy = mac)
         },
-        Tool("mac-eui64", "MAC", "IPv6 از MAC", "آدرس link-local با EUI-64",
+        Tool("mac-eui64", "MAC", "IPv6 from MAC", "Link-local address with EUI-64",
             listOf(ToolField("MAC", ""))) {
             val mac = MacOcr.normalize(it.v(0))
-            if (mac == null) ToolResult(note = "MAC معتبر نیست", ok = false)
+            if (mac == null) ToolResult(note = "Not a valid MAC", ok = false)
             else {
                 val v6 = MacOcr.eui64(mac)
                 ToolResult(listOf("MAC" to mac, "IPv6" to v6), copy = v6)
             }
         },
-        Tool("mac-type", "MAC", "نوع MAC", "چندپخشی/یکپخشی و محلی/جهانی",
+        Tool("mac-type", "MAC", "MAC type", "Multicast/unicast and local/global",
             listOf(ToolField("MAC", ""))) {
             val mac = MacOcr.normalize(it.v(0))
-            if (mac == null) ToolResult(note = "MAC معتبر نیست", ok = false)
+            if (mac == null) ToolResult(note = "Not a valid MAC", ok = false)
             else {
                 val first = mac.substringBefore(':').toInt(16)
                 ToolResult(
                     listOf(
                         "MAC" to mac,
-                        "پخش" to if (first and 0x01 != 0) "چندپخشی" else "یک‌پخشی (تک دستگاه)",
-                        "مدیریت" to if (first and 0x02 != 0) "محلی/نرم‌افزاری" else "جهانی (کارخانه)",
-                        "سازنده" to Oui.vendorFor(mac).ifEmpty { "نامشخص" }
+                        "Broadcast" to if (first and 0x01 != 0) "Multicast" else "Unicast (single device)",
+                        "Administration" to if (first and 0x02 != 0) "Local / software" else "Global (factory)",
+                        "Vendor" to Oui.vendorFor(mac).ifEmpty { "Unknown" }
                     )
                 )
             }
         },
-        Tool("mac-vendor", "MAC", "سازنده از MAC", "جست‌وجو در جدول OUI آفلاین",
-            listOf(ToolField("MAC یا پیشوند", ""))) {
+        Tool("mac-vendor", "MAC", "Vendor from MAC", "Offline OUI table lookup",
+            listOf(ToolField("MAC or prefix", ""))) {
             val mac = MacOcr.normalize(it.v(0))
             val vendor = if (mac != null) Oui.vendorFor(mac) else {
                 Oui.vendorFor(it.v(0).replace("-", ":").uppercase())
             }
-            ToolResult(listOf("ورودی" to it.v(0), "سازنده" to vendor.ifEmpty { "در جدول آفلاین نیست" }), ok = vendor.isNotEmpty())
+            ToolResult(listOf("Input" to it.v(0), "Vendor" to vendor.ifEmpty { "Not in the offline table" }), ok = vendor.isNotEmpty())
         },
-        Tool("mac-random", "MAC", "ساخت MAC تصادفی", "یک آدرس معتبر (اختیاری محلی)") {
+        Tool("mac-random", "MAC", "Random MAC generator", "A valid address (locally administered is fine)") {
             val rnd = java.util.Random()
             val bytes = ByteArray(6) { rnd.nextInt(256).toByte() }
             bytes[0] = ((bytes[0].toInt() and 0xFC) or 0x02).toByte()   // unicast + locally administered
             val mac = bytes.joinToString(":") { "%02X".format(it) }
-            ToolResult(listOf("MAC" to mac, "نوع" to "یک‌پخشی محلی"), copy = mac)
+            ToolResult(listOf("MAC" to mac, "Type" to "Unicast, local"), copy = mac)
         },
-        Tool("mac-from-text", "MAC", "استخراج MAC از متن", "هر متنی را بچسبان؛ فقط MAC معتبر می‌ماند",
-            listOf(ToolField("متن", ""))) {
+        Tool("mac-from-text", "MAC", "Extract MAC from text", "Paste any text; only valid MACs survive",
+            listOf(ToolField("Text", ""))) {
             val hits = MacOcr.scan(it.v(0))
-            if (hits.isEmpty()) ToolResult(note = "MAC معتبری در متن نبود", ok = false)
-            else ToolResult(hits.map { h -> h.mac to h.vendor.ifEmpty { "نامشخص" } }, copy = hits.first().mac)
+            if (hits.isEmpty()) ToolResult(note = "No valid MAC in that text", ok = false)
+            else ToolResult(hits.map { h -> h.mac to h.vendor.ifEmpty { "Unknown" } }, copy = hits.first().mac)
         },
 
-        // --------------------------------------------------------------- آی‌پی
-        Tool("subnet", "آی‌پی", "ماشین‌حساب زیرشبکه", "شبکه، برادکست و بازهٔ میزبان‌ها",
-            listOf(ToolField("مثلاً 192.168.1.10/24", ""))) {
+        Tool("subnet", "IP", "Subnet calculator", "Network, broadcast and usable hosts",
+            listOf(ToolField("e.g. 192.168.1.10/24", ""))) {
             val parsed = cidr(it.v(0))
             if (parsed == null) {
-                ToolResult(note = "قالب درست نیست: IP/عدد بین ۰ تا ۳۲", ok = false)
+                ToolResult(note = "Wrong format: use IP/number from 0 to 32", ok = false)
             } else {
             val ip = parsed.first
             val bits = parsed.second
@@ -540,32 +532,32 @@ object Toolkit {
             val hosts = if (bits >= 31) 0L else (1L shl (32 - bits)) - 2
             ToolResult(
                 listOf(
-                    "شبکه" to intToIp(net),
-                    "ماسک" to intToIp(mask),
-                    "برادکست" to intToIp(bcast),
-                    "میزبان‌ها" to "$hosts",
-                    "بازه" to "${intToIp(net + 1)} تا ${intToIp(bcast - 1)}"
+                    "Network" to intToIp(net),
+                    "Mask" to intToIp(mask),
+                    "Broadcast" to intToIp(bcast),
+                    "Hosts" to "$hosts",
+                    "Range" to "to"
                 ),
                 copy = intToIp(net)
             )
             }
         },
-        Tool("ip-int", "آی‌پی", "IP ↔ عدد", "تبدیل آدرس به عدد ۳۲بیتی و برعکس",
-            listOf(ToolField("IP یا عدد", ""))) {
+        Tool("ip-int", "IP", "IP to number", "Convert an address to its 32-bit number and back",
+            listOf(ToolField("IP or number", ""))) {
             val raw = it.v(0)
             val asNumber = raw.toLongOrNull()
             if (asNumber != null) {
-                ToolResult(listOf("عدد" to "$asNumber", "آدرس" to intToIp(asNumber)), copy = intToIp(asNumber))
+                ToolResult(listOf("Number" to "$asNumber", "Address" to intToIp(asNumber)), copy = intToIp(asNumber))
             } else if (raw.split(".").size == 4) {
-                ToolResult(listOf("آدرس" to raw, "عدد" to "${ipNum(raw)}"), copy = "${ipNum(raw)}")
+                ToolResult(listOf("Address" to raw, "Number" to "${ipNum(raw)}"), copy = "${ipNum(raw)}")
             } else {
-                ToolResult(note = "یک IP یا یک عدد بده", ok = false)
+                ToolResult(note = "Give an IP or a number", ok = false)
             }
         },
-        Tool("ip-class", "آی‌پی", "نوع آدرس", "خصوصی/عمومی، کلاس و multicast",
-            listOf(ToolField("آدرس IP", ""))) {
+        Tool("ip-class", "IP", "Address type", "Private/public, class and multicast",
+            listOf(ToolField("IP address", ""))) {
             val ip = it.v(0)
-            if (ip.split(".").size != 4) ToolResult(note = "آدرس معتبر نیست", ok = false)
+            if (ip.split(".").size != 4) ToolResult(note = "Not a valid address", ok = false)
             else {
                 val n = ipNum(ip)
                 val priv = (n >= ipNum("10.0.0.0") && n <= ipNum("10.255.255.255")) ||
@@ -577,40 +569,40 @@ object Toolkit {
                     in 128..191 -> "B"
                     in 192..223 -> "C"
                     in 224..239 -> "D (multicast)"
-                    else -> "E (رزرو)"
+                    else -> "E (reserved)"
                 }
                 ToolResult(
                     listOf(
-                        "آدرس" to ip,
-                        "کلاس" to cls,
-                        "خصوصی" to if (priv) "بله" else "نه",
-                        "لوپ‌بک" to if (loop) "بله" else "نه"
+                        "Address" to ip,
+                        "Class" to cls,
+                        "Private" to if (priv) "Yes" else "No",
+                        "Loopback" to if (loop) "Yes" else "No"
                     )
                 )
             }
         },
-        Tool("ipv6-ula", "آی‌پی", "ساخت IPv6 محلی", "پیشوند ULA تصادفی (fd00::/8)") {
+        Tool("ipv6-ula", "IP", "Build a local IPv6", "Random ULA prefix (fd00::/8)") {
             val rnd = java.util.Random()
             val groups = (0 until 4).map { "%04x".format(rnd.nextInt(65536)) }
             val v6 = "fd" + groups[0].take(2) + ":" + groups[0].drop(2) + ":" + groups[1] + ":" +
                 groups[2] + ":" + groups[3] + "::1"
-            ToolResult(listOf("پیشوند" to "fd${groups[0]}::/48", "نمونه" to v6), copy = v6)
+            ToolResult(listOf("Prefix" to "fd${groups[0]}::/48", "Example" to v6), copy = v6)
         },
-        Tool("split24", "آی‌پی", "شکستن شبکهٔ /۲۴", "چهار زیرشبکهٔ /۲۶",
-            listOf(ToolField("مثلاً 192.168.1.0/24", ""))) {
+        Tool("split24", "IP", "Split a /24", "Four /26 subnets",
+            listOf(ToolField("e.g. 192.168.1.0/24", ""))) {
             val parsed = cidr(it.v(0))
             if (parsed == null || parsed.second != 24) {
-                ToolResult(note = "قالب درست: 192.168.1.0/24", ok = false)
+                ToolResult(note = "Correct form: 192.168.1.0/24", ok = false)
             } else {
                 val base = ipNum(parsed.first) and 0xFFFFFF00L
                 val rows = (0 until 4).map { i ->
                     val start = base + i * 64
-                    "زیرشبکه ${i + 1}" to "${intToIp(start)}/26 · ${intToIp(start + 1)}–${intToIp(start + 62)}"
+                    "Subnet" to "${intToIp(start)}/26 · ${intToIp(start + 1)}–${intToIp(start + 62)}"
                 }
                 ToolResult(rows)
             }
         },
-        Tool("ports-ref", "آی‌پی", "جدول پورت‌های رایج", "مرجع سریع سرویس‌ها") {
+        Tool("ports-ref", "IP", "Common ports table", "Quick service reference") {
             ToolResult(
                 listOf(
                     "21" to "FTP", "22" to "SSH", "23" to "Telnet", "25" to "SMTP",
@@ -620,11 +612,10 @@ object Toolkit {
             )
         },
 
-        // ------------------------------------------------------------- امنیت
-        Tool("wifi-strength", "امنیت", "قدرت رمز وای‌فای", "طول، تنوع و تخمین آنتروپی",
-            listOf(ToolField("رمز وای‌فای", ""))) {
+        Tool("wifi-strength", "Security", "Wi-Fi password strength", "Length, variety and an entropy estimate",
+            listOf(ToolField("Wi-Fi password", ""))) {
             val p = it.v(0)
-            if (p.isEmpty()) ToolResult(note = "رمز را وارد کن", ok = false)
+            if (p.isEmpty()) ToolResult(note = "Type the password", ok = false)
             else {
                 val kinds = listOf(
                     p.any { ch -> ch.isLowerCase() },
@@ -635,30 +626,30 @@ object Toolkit {
                 val pool = 26 + 26 + 10 + 33
                 val bits = (p.length * (Math.log(pool.toDouble()) / Math.log(2.0))).toInt()
                 val level = when {
-                    p.length < 8 -> "خیلی ضعیف"
-                    bits < 50 -> "ضعیف"
-                    bits < 70 -> "متوسط"
-                    else -> "قوی"
+                    p.length < 8 -> "Very weak"
+                    bits < 50 -> "Weak"
+                    bits < 70 -> "Medium"
+                    else -> "Strong"
                 }
                 ToolResult(
                     listOf(
-                        "طول" to "${p.length} کاراکتر",
-                        "تنوع کاراکتر" to "$kinds از ۴",
-                        "آنتروپی تقریبی" to "$bits بیت",
-                        "ارزیابی" to level
+                        "Length" to "characters",
+                        "Character variety" to "of 4",
+                        "Approximate entropy" to "bits",
+                        "Verdict" to level
                     ),
                     ok = bits >= 70
                 )
             }
         },
-        Tool("wpa-key", "امنیت", "ساخت کلید WPA", "۶۳ کاراکتر یا ۶۴ رقم هگز") {
+        Tool("wpa-key", "Security", "Build a WPA key", "63 characters or 64 hex digits") {
             val chars = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
             val rnd = java.util.Random()
             val key = (0 until 63).map { chars[rnd.nextInt(chars.length)] }.joinToString("")
-            ToolResult(listOf("کلید" to key), note = "در تنظیمات بی‌سیم مودم قابل استفاده است.", copy = key)
+            ToolResult(listOf("Key" to key), note = "Usable in the modem wireless settings.", copy = key)
         },
-        Tool("hash", "امنیت", "هش متن", "SHA-256 و MD5",
-            listOf(ToolField("متن", ""))) {
+        Tool("hash", "Security", "Hash text", "SHA-256 and MD5",
+            listOf(ToolField("Text", ""))) {
             val t = it.v(0)
             val sha = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(t.toByteArray()).joinToString("") { "%02x".format(it) }
@@ -666,8 +657,8 @@ object Toolkit {
                 .digest(t.toByteArray()).joinToString("") { "%02x".format(it) }
             ToolResult(listOf("SHA-256" to sha, "MD5" to md5), copy = sha)
         },
-        Tool("b64", "امنیت", "Base64", "کد کردن یا برگرداندن",
-            listOf(ToolField("متن", ""))) {
+        Tool("b64", "Security", "Base64", "Encode or decode",
+            listOf(ToolField("Text", ""))) {
             val t = it.v(0)
             val decoded = try {
                 String(android.util.Base64.decode(t, android.util.Base64.DEFAULT))
@@ -675,14 +666,14 @@ object Toolkit {
                 ""
             }
             if (decoded.isNotEmpty() && decoded.all { ch -> ch.code in 32..126 || ch == '\n' }) {
-                ToolResult(listOf("حالت" to "decode", "نتیجه" to decoded), copy = decoded)
+                ToolResult(listOf("Mode" to "decode", "Result" to decoded), copy = decoded)
             } else {
                 val enc = android.util.Base64.encodeToString(t.toByteArray(), android.util.Base64.NO_WRAP)
-                ToolResult(listOf("حالت" to "encode", "نتیجه" to enc), copy = enc)
+                ToolResult(listOf("Mode" to "encode", "Result" to enc), copy = enc)
             }
         },
-        Tool("urlcode", "امنیت", "URL encode/decode", "برای آدرس‌های پنل",
-            listOf(ToolField("متن یا آدرس", ""))) {
+        Tool("urlcode", "Security", "URL encode/decode", "Useful for panel addresses",
+            listOf(ToolField("Text or address", ""))) {
             val t = it.v(0)
             val enc = java.net.URLEncoder.encode(t, "UTF-8")
             val dec = try {
@@ -692,8 +683,8 @@ object Toolkit {
             }
             ToolResult(listOf("encode" to enc, "decode" to dec), copy = enc)
         },
-        Tool("hextext", "امنیت", "متن ↔ هگز", "نمایش بایت‌به‌بایت",
-            listOf(ToolField("متن", ""))) {
+        Tool("hextext", "Security", "Text to hex and back", "Byte-by-byte view",
+            listOf(ToolField("Text", ""))) {
             val t = it.v(0)
             val hex = t.toByteArray().joinToString(" ") { "%02X".format(it) }
             val back = try {
@@ -704,22 +695,21 @@ object Toolkit {
             } catch (_: Throwable) {
                 ""
             }
-            ToolResult(listOf("هگز" to hex, "برگشت" to back.ifEmpty { "—" }), copy = hex)
+            ToolResult(listOf("Hex" to hex, "Back" to back.ifEmpty { "—" }), copy = hex)
         },
 
-        // ------------------------------------------------------------ دستگاه
-        Tool("device", "دستگاه", "مشخصات گوشی", "مدل، اندروید و معماری") {
+        Tool("device", "Device", "Phone details", "Model, Android and architecture") {
             ToolResult(
                 listOf(
-                    "مدل" to "${Build.MANUFACTURER} ${Build.MODEL}",
-                    "اندروید" to "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
-                    "معماری" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "—"),
-                    "نام دستگاه" to Build.DEVICE
+                    "Model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+                    "Android" to "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                    "Architecture" to (Build.SUPPORTED_ABIS.firstOrNull() ?: "—"),
+                    "Device name" to Build.DEVICE
                 ),
                 copy = "${Build.MANUFACTURER} ${Build.MODEL}"
             )
         },
-        Tool("battery", "دستگاه", "باتری و دما", "درصد و دمای فعلی") {
+        Tool("battery", "Device", "Battery and temperature", "Current level and temperature") {
             val intent = it.context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
@@ -727,46 +717,46 @@ object Toolkit {
             val charging = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING
             ToolResult(
                 listOf(
-                    "شارژ" to "${level * 100 / if (scale == 0) 100 else scale}%",
-                    "دما" to String.format(Locale.US, "%.1f °C", temp / 10.0),
-                    "در حال شارژ" to if (charging) "بله" else "نه"
+                    "Charge" to "${level * 100 / if (scale == 0) 100 else scale}%",
+                    "Temperature" to String.format(Locale.US, "%.1f °C", temp / 10.0),
+                    "Charging" to if (charging) "Yes" else "No"
                 )
             )
         },
-        Tool("perms", "دستگاه", "مجوزهای اپ", "چه چیزی به این اپ اجازه داده شده") {
+        Tool("perms", "Device", "App permissions", "What this app has been granted") {
             val pm = it.context.packageManager
             val info = pm.getPackageInfo(it.context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
             val rows = ArrayList<Pair<String, String>>()
             info.requestedPermissions?.forEachIndexed { i, p ->
                 val granted = info.requestedPermissionsFlags?.getOrNull(i)?.and(1) == 1
-                rows.add(p.substringAfterLast('.') to if (granted) "داده شده" else "داده نشده")
+                rows.add(p.substringAfterLast('.') to if (granted) "Granted" else "Not granted")
             }
-            ToolResult(rows, note = "${rows.size} مجوز درخواست شده")
+            ToolResult(rows, note = "permissions requested")
         },
-        Tool("watch", "دستگاه", "وضعیت پایش شبکه", "سرویس پس‌زمینه و تعداد آنلاین") {
+        Tool("watch", "Device", "Network watcher state", "Background service and online count") {
             ToolResult(
                 listOf(
-                    "سرویس" to if (WatchService.running) "در حال اجرا" else "خاموش",
-                    "دستگاه آنلاین" to "${Repo.count()}",
-                    "اعلان‌ها" to if (Prefs.notifications) "روشن" else "خاموش"
+                    "Service" to if (WatchService.running) "Running" else "Disabled",
+                    "Devices online" to "${Repo.count()}",
+                    "Notifications" to if (Prefs.notifications) "Enabled" else "Disabled"
                 ),
                 ok = WatchService.running
             )
         },
-        Tool("backup-stat", "دستگاه", "خلاصهٔ بکاپ‌ها", "تعداد و حجم فایل‌های بکاپ") {
+        Tool("backup-stat", "Device", "Backup summary", "Count and total size of backup files") {
             val list = Backups.list(it.context)
             ToolResult(
                 listOf(
-                    "تعداد" to "${list.size}",
-                    "حجم" to human(Backups.totalSize(it.context)),
-                    "آخرین" to (list.firstOrNull()?.name ?: "—")
+                    "Count" to "${list.size}",
+                    "Size" to human(Backups.totalSize(it.context)),
+                    "Latest" to (list.firstOrNull()?.name ?: "—")
                 ),
                 ok = list.isNotEmpty()
             )
         },
-        Tool("export-csv", "دستگاه", "خروجی CSV دستگاه‌ها", "همهٔ دستگاه‌های آنلاین در یک فایل") {
+        Tool("export-csv", "Device", "Devices CSV export", "Every online device in one file") {
             val devices = Repo.devices.value
-            if (devices.isEmpty()) ToolResult(note = "فهرست خالی است — اول اسکن کن", ok = false)
+            if (devices.isEmpty()) ToolResult(note = "List is empty — scan first", ok = false)
             else {
                 val csv = StringBuilder("ip,mac,name,vendor\n")
                 for (d in devices) {
@@ -776,88 +766,87 @@ object Toolkit {
                 file.writeText(csv.toString())
                 Backups.changed.value = System.currentTimeMillis()
                 ToolResult(
-                    listOf("فایل" to file.name, "تعداد" to "${devices.size}", "حجم" to human(file.length())),
-                    note = "داخل پوشهٔ بکاپ اپ ذخیره شد."
+                    listOf("File" to file.name, "Count" to "${devices.size}", "Size" to human(file.length())),
+                    note = "saved inside the app backup folder."
                 )
             }
         },
-        Tool("notif-test", "دستگاه", "آزمایش اعلان", "یک اعلان واقعی می‌فرستد") {
-            DeviceWatch.alert(it.context, "آزمایش DL2640", "اگر این را می‌بینی، اعلان‌ها کار می‌کنند.", id = 4321)
-            ToolResult(listOf("وضعیت" to "اعلان ارسال شد"), ok = true)
+        Tool("notif-test", "Device", "Notification test", "Sends one real notification") {
+            DeviceWatch.alert(it.context, "DL2640 test", "If you see this, notifications work.", id = 4321)
+            ToolResult(listOf("Status" to "Notification sent"), ok = true)
         },
-        Tool("time", "دستگاه", "زمان و تاریخ", "یونیکس، ISO و منطقهٔ زمانی") {
+        Tool("time", "Device", "Time and date", "Unix, ISO and time zone") {
             val now = System.currentTimeMillis()
             val iso = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
                 .format(java.util.Date(now))
             ToolResult(
                 listOf(
-                    "یونیکس" to "${now / 1000}",
-                    "تاریخ" to iso,
-                    "منطقه" to java.util.TimeZone.getDefault().id
+                    "Unix" to "${now / 1000}",
+                    "Date" to iso,
+                    "Zone" to java.util.TimeZone.getDefault().id
                 ),
                 copy = iso
             )
         },
-        Tool("uuid", "دستگاه", "ساخت UUID", "شناسهٔ یکتا برای هر کاری") {
+        Tool("uuid", "Device", "UUID generator", "A unique identifier for each job") {
             val id = java.util.UUID.randomUUID().toString()
             ToolResult(listOf("UUID" to id), copy = id)
         },
 
-        // ------------------------------------------------ پنل و وای‌فای (تکمیلی)
-        Tool("wan-status", "پنل مودم", "وضعیت خط و WAN", "نرخ‌ها، SNR و تضعیف از خود پنل") {
+        Tool("wan-status", "Modem panel", "Line and WAN status", "Rates, SNR and attenuation from the panel") {
             val st = readStatus()
             ToolResult(
                 listOf(
                     "WAN" to st.wanIp.ifEmpty { "—" },
-                    "دانلود" to st.downRate.ifEmpty { "—" },
-                    "آپلود" to st.upRate.ifEmpty { "—" },
+                    "Download" to st.downRate.ifEmpty { "—" },
+                    "Upload" to st.upRate.ifEmpty { "—" },
                     "SNR" to st.snr.ifEmpty { "—" },
-                    "تضعیف" to st.attenuation.ifEmpty { "—" },
-                    "کلاینت LAN" to st.lanClients.ifEmpty { "—" }
+                    "Attenuation" to st.attenuation.ifEmpty { "—" },
+                    "LAN clients" to st.lanClients.ifEmpty { "—" }
                 ),
                 note = st.message,
                 ok = st.reachable
             )
         },
-        Tool("router-info", "پنل مودم", "شناسنامهٔ مودم", "مدل، فریم‌ور و آپ‌تایم") {
+        Tool("router-info", "Modem panel", "Modem identity", "Model, firmware and uptime") {
             val st = readStatus()
             ToolResult(
                 listOf(
-                    "مدل" to st.model.ifEmpty { "D-Link DSL-2640U" },
-                    "فریم‌ور" to st.firmware.ifEmpty { "—" },
-                    "آپ‌تایم" to st.uptime.ifEmpty { "—" },
+                    "Model" to st.model.ifEmpty { "D-Link DSL-2640U" },
+                    "Firmware" to st.firmware.ifEmpty { "—" },
+                    "Uptime" to st.uptime.ifEmpty { "—" },
                     "LAN" to st.lanIp.ifEmpty { "—" },
                     "SSID" to st.ssid.ifEmpty { Prefs.modemSsid.ifEmpty { "—" } }
                 ),
                 ok = st.reachable
             )
         },
-        Tool("panel-actions", "پنل مودم", "کارهای کشف‌شده", "چند فرم واقعی روی پنل پیدا شد") {
+        Tool("panel-actions", "Modem panel", "Discovered actions", "How many real forms were found on the panel") {
             val list = PanelActions.actions
             ToolResult(
                 listOf(
-                    "تعداد اکشن" to "${list.size}",
-                    "صفحه‌های خوانده‌شده" to "${PanelActions.scannedPages}",
-                    "نمونه" to (list.take(3).joinToString(" · ") { it.label }.ifEmpty { "—" })
+                    "Actions" to "${list.size}",
+                    "Pages read" to "${PanelActions.scannedPages}",
+                    "Example" to (list.take(3).joinToString(" · ") { it.label }.ifEmpty { "—" })
                 ),
                 note = PanelActions.lastError.orEmpty(),
                 ok = list.isNotEmpty()
             )
         },
-        Tool("wifi-info", "وای‌فای", "جزئیات وای‌فای", "SSID، سیگنال، کانال و امنیت") {
+        Tool("wifi-info", "Wi-Fi", "Wi-Fi details", "SSID, signal, channel and security") {
             val c = NetInfo.collect(it.context, withPublicIp = false)
             ToolResult(
                 listOf(
-                    "شبکه" to (c.ssid ?: "—"),
-                    "سیگنال" to (c.signalText ?: "—"),
-                    "نرخ لینک" to (c.linkText ?: "—"),
-                    "فرکانس/کانال" to listOfNotNull(c.frequencyText, c.channelText).joinToString(" · ").ifEmpty { "—" },
-                    "امنیت" to (c.security ?: "—"),
+                    "Network" to (c.ssid ?: "—"),
+                    "Signal" to (c.signalText ?: "—"),
+                    "Link rate" to (c.linkText ?: "—"),
+                    "Frequency/channel" to listOfNotNull(c.frequencyText, c.channelText).joinToString(" · ").ifEmpty { "—" },
+                    "Security" to (c.security ?: "—"),
                     "BSSID" to (c.bssid ?: "—")
                 )
             )
         },
-        Tool("neighbors", "وای‌فای", "شبکه‌های اطراف", "تعداد شبکه‌های دیده‌شده و شلوغی کانال") {
+        Tool("neighbors", "Wi-Fi", "Nearby networks", "Networks seen and channel congestion") {
             val wm = it.context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
             val results = try {
                 @Suppress("DEPRECATION")
@@ -866,43 +855,43 @@ object Toolkit {
                 emptyList()
             }
             if (results.isEmpty()) {
-                ToolResult(note = "برای دیدن شبکه‌های اطراف، مجوز موقعیت و روشن بودن وای‌فای لازم است", ok = false)
+                ToolResult(note = "Location permission and Wi-Fi must be on to see nearby networks", ok = false)
             } else {
                 val channels = results.groupingBy { it.frequency }.eachCount().entries
                     .sortedByDescending { it.value }.take(3)
                     .map { (f, n) -> "$f MHz ×$n" }
                 ToolResult(
                     listOf(
-                        "تعداد" to "${results.size}",
-                        "شلوغ‌ترین" to channels.joinToString(" · "),
-                        "قوی‌ترین" to (results.maxByOrNull { it.level }?.SSID ?: "—")
+                        "Count" to "${results.size}",
+                        "Most crowded" to channels.joinToString(" · "),
+                        "Strongest" to (results.maxByOrNull { it.level }?.SSID ?: "—")
                     )
                 )
             }
         },
-        Tool("jitter", "شبکه", "لرزش و پایداری", "پنج پینگ پشت‌سرهم: کمینه/میانگین/بیشینه") {
+        Tool("jitter", "Network", "Jitter and stability", "Five pings in a row: min/average/max") {
             val times = ArrayList<Double>()
             repeat(5) {
                 val r = NetTools.ping("8.8.8.8", 1)
                 if (r.received > 0) times.add(r.avgMs)
             }
-            if (times.isEmpty()) ToolResult(note = "پاسخی نیامد", ok = false)
+            if (times.isEmpty()) ToolResult(note = "No response", ok = false)
             else {
                 val min = times.minOrNull() ?: 0.0
                 val max = times.maxOrNull() ?: 0.0
                 val avg = times.average()
                 ToolResult(
                     listOf(
-                        "کمینه" to String.format(Locale.US, "%.0f ms", min),
-                        "میانگین" to String.format(Locale.US, "%.0f ms", avg),
-                        "بیشینه" to String.format(Locale.US, "%.0f ms", max),
-                        "لرزش" to String.format(Locale.US, "%.0f ms", max - min)
+                        "Min" to String.format(Locale.US, "%.0f ms", min),
+                        "Average" to String.format(Locale.US, "%.0f ms", avg),
+                        "Max" to String.format(Locale.US, "%.0f ms", max),
+                        "Jitter" to String.format(Locale.US, "%.0f ms", max - min)
                     ),
                     ok = max - min < 120
                 )
             }
         },
-        Tool("hostname", "شبکه", "نام میزبان گوشی", "نام محلی و آدرس") {
+        Tool("hostname", "Network", "Phone hostname", "Local name and address") {
             val ip = NetScan.selfIp()
             val name = try {
                 InetAddress.getByName(ip).canonicalHostName
@@ -911,48 +900,48 @@ object Toolkit {
             }
             ToolResult(
                 listOf(
-                    "آدرس" to (ip.ifEmpty { "—" }),
-                    "نام" to (name.ifEmpty { "بدون نام" }),
+                    "Address" to (ip.ifEmpty { "—" }),
+                    "Name" to (name.ifEmpty { "No name" }),
                     "MAC" to NetScan.selfMac().ifEmpty { "—" }
                 ),
                 copy = ip
             )
         },
-        Tool("mac-history-cam", "MAC", "تاریخچهٔ اسکن دوربین", "همهٔ MACهایی که این نشست خوانده شد") {
+        Tool("mac-history-cam", "MAC", "Camera scan history", "Every MAC read in this session") {
             val entries = MacHistory.entries()
-            if (entries.isEmpty()) ToolResult(note = "هنوز با دوربین چیزی خوانده نشده", ok = false)
-            else ToolResult(entries.take(12).map { it.mac to (it.vendor.ifEmpty { "نامشخص" }) }, copy = entries.first().mac)
+            if (entries.isEmpty()) ToolResult(note = "Nothing scanned with the camera yet", ok = false)
+            else ToolResult(entries.take(12).map { it.mac to (it.vendor.ifEmpty { "Unknown" }) }, copy = entries.first().mac)
         },
-        Tool("events", "دستگاه", "رویدادهای شبکه", "آخرین وصل/قطع‌ها") {
+        Tool("events", "Device", "Network events", "Latest joins and departures") {
             val list = DeviceStore.events.value
-            if (list.isEmpty()) ToolResult(note = "رویدادی ثبت نشده", ok = false)
+            if (list.isEmpty()) ToolResult(note = "No events recorded", ok = false)
             else ToolResult(
                 list.take(12).map {
                     val whenText = android.text.format.DateFormat.format("HH:mm:ss", it.at).toString()
                     val what = when (it.kind) {
-                        DeviceStore.Event.Kind.JOINED -> "وصل شد"
-                        DeviceStore.Event.Kind.LEFT -> "قطع شد"
-                        else -> "بار اول"
+                        DeviceStore.Event.Kind.JOINED -> "Joined"
+                        DeviceStore.Event.Kind.LEFT -> "Left"
+                        else -> "First seen"
                     }
                     "$what · $whenText" to it.label.ifEmpty { it.ip }
                 }
             )
         },
-        Tool("link-details", "شبکه", "جزئیات لینک", "MTU، آی‌پی، ماسک و DNS") {
+        Tool("link-details", "Network", "Link details", "MTU, IP, mask and DNS") {
             val c = NetInfo.collect(it.context, withPublicIp = false)
             ToolResult(
                 listOf(
-                    "آی‌پی" to (c.ip ?: "—"),
-                    "ماسک" to (c.netmask ?: "—"),
-                    "دروازه" to (c.gateway ?: "—"),
-                    "DNS ۱" to (c.dns1 ?: "—"),
-                    "DNS ۲" to (c.dns2 ?: "—"),
+                    "IP" to (c.ip ?: "—"),
+                    "Mask" to (c.netmask ?: "—"),
+                    "Gateway" to (c.gateway ?: "—"),
+                    "DNS 1" to (c.dns1 ?: "—"),
+                    "DNS 2" to (c.dns2 ?: "—"),
                     "MTU" to (c.mtuText ?: "—"),
                     "DHCP" to (c.dhcpServer ?: "—")
                 )
             )
         },
-        Tool("panel-audit", "پنل مودم", "ممیزی تنظیمات مودم", "خودِ پنل را می‌خواند و می‌گوید چه چیزی را خاموش/روشن کن") {
+        Tool("panel-audit", "Modem panel", "Modem settings audit", "Reads the panel itself and says what to turn off or on") {
             val r = PanelAudit.run()
             var bad = 0
             val rows = r.findings.map {
@@ -961,38 +950,36 @@ object Toolkit {
             }
             ToolResult(rows, note = r.note, ok = bad == 0, copy = r.findings.joinToString("\n") { "${it.label}: ${it.value}" })
         },
-        Tool("panel-leases", "پنل مودم", "اجاره‌های DHCP پنل", "این‌که مودم چه چیزی را «مشتری» می‌داند") {
+        Tool("panel-leases", "Modem panel", "Panel DHCP leases", "What the modem thinks of as a client") {
             val (rows, note) = PanelAudit.leases()
-            ToolResult(rows, note = note + " · توجه: این جدول فقط نام می‌دهد، نه حضورداشتن", ok = rows.isNotEmpty())
+            ToolResult(rows, note = note + " · note: this table proves names, not presence", ok = rows.isNotEmpty())
         },
-        Tool("scan-now", "دستگاه", "اسکن شبکه", "فهرست تازه‌ی دستگاه‌های آنلاین") {
+        Tool("scan-now", "Device", "Network scan", "A fresh list of online devices") {
             Repo.deepScan()
             val list = Repo.devices.value
             ToolResult(
-                listOf("آنلاین" to "${list.count { it.online }}", "کل" to "${list.size}") +
-                    list.take(8).map { it.ip to (it.name.ifEmpty { it.mac.ifEmpty { "بدون نام" } }) },
+                listOf("Online" to "${list.count { it.online }}", "Total" to "${list.size}") +
+                    list.take(8).map { it.ip to (it.name.ifEmpty { it.mac.ifEmpty { "No name" } }) },
                 ok = list.isNotEmpty()
             )
         }
     )
 
-    /** وضعیت مودم از پنل، با یک بار تلاش برای ورود. */
     private suspend fun readStatus(): RouterStatus = withContext(Dispatchers.IO) {
         try {
             RouterApi.configure(Prefs.routerUrl)
             if (!RouterApi.login()) {
                 val quick = RouterApi.status(false)
-                if (quick.reachable) quick else RouterStatus(message = "پنل جواب نداد")
+                if (quick.reachable) quick else RouterStatus(message = "Panel did not answer")
             } else {
                 RouterApi.status(true)
             }
         } catch (t: Throwable) {
-            RouterStatus(message = t.message ?: "خطا در خواندن پنل")
+            RouterStatus(message = t.message ?: "Could not read the panel")
         }
     }
 }
 
-/** یک ابزار در جعبه‌ابزار. */
 data class Tool(
     val id: String,
     val group: String,

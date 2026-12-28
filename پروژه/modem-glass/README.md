@@ -1,32 +1,31 @@
-<div dir="rtl">
-
 <img src="docs/hero.svg" alt="DL2640" width="100%">
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-2.0-7C6BFF?style=flat-square" alt="Kotlin">
   <img src="https://img.shields.io/badge/Android-8%2B%20(minSdk%2026)-34D399?style=flat-square" alt="minSdk 26">
-  <img src="https://img.shields.io/badge/APK-44.3%20MB%20universal-37B6FF?style=flat-square" alt="APK universal — approximately 44 MB">
-  <img src="https://img.shields.io/badge/3D%20mesh-3%2C020%20vertices-FFB347?style=flat-square" alt="mesh">
+  <img src="https://img.shields.io/badge/APK-universal%20%2B%203%20ABIs-37B6FF?style=flat-square" alt="APK splits">
+  <img src="https://img.shields.io/badge/CLI-BCM96338%20over%20telnet-FFB347?style=flat-square" alt="CLI">
 </p>
 
 <p align="center">
-اپلیکیشن اندروید برای <b>مدیریت و نمایش سه‌بعدی مودم D-Link DSL-2640U/N</b><br>
-طراحی <b>Liquid Glass</b>، چراغ‌های کهربایی زنده، ورود خودکار به پنل و ۳۷ قابلیت شبکه.
+An Android app for <b>managing the D-Link DSL-2640U/N modem</b> and for talking to its real
+Broadcom CLI — glass UI, live lamps, automatic panel login, a telnet/SSH tunnel screen and
+61 network tools.
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.6.0/ModemGlass-1.6.0-universal.apk"><img src="../../docs/btn-universal.svg" width="215" alt="دانلود"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.6.0/ModemGlass-1.6.0-arm64-v8a.apk"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/download/v1.6.0/ModemGlass-1.6.0-armeabi-v7a.apk"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0"><img src="../../docs/btn-universal.svg" width="215" alt="Download"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 📸 صفحه‌های برنامه (رابط انگلیسی)
+## 📸 Screens
 
 <table align="center">
 <tr>
-<td><img src="docs/screen-home.svg" width="180" alt="home"><br><sub>Home — live 3D model</sub></td>
+<td><img src="docs/screen-home.svg" width="180" alt="home"><br><sub>Home — live model</sub></td>
 <td><img src="docs/screen-connection.svg" width="180" alt="connection"><br><sub>Connection — Wi-Fi · DHCP</sub></td>
 <td><img src="docs/screen-devices.svg" width="180" alt="devices"><br><sub>Connected devices</sub></td>
 </tr>
@@ -37,323 +36,348 @@
 </tr>
 </table>
 
-> پیش‌نمای طراحی، نه اسکرین‌شات دستگاه واقعی؛ چیدمان، فاصله‌ها، کارت‌ها، رنگ‌ها و متن‌ها از کد برنامه گرفته شده‌اند.
-> تصویر مودم سه‌بعدی، رندر واقعی همان مش و همان موتور نورپردازی برنامه است (tools/render_model.py).
+> Design previews, not photos of a real device: layout, spacing, cards, colours and copy are
+> taken from the app's own code. The modem image is a real render of the same mesh and the same
+> lighting engine the app uses (`tools/render_model.py`).
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## ✨ قابلیت‌ها
+## 🆕 Version 1.10.0 — real devices, real commands, English everywhere
 
-<img src="docs/features.svg" alt="قابلیت‌ها" width="100%">
+**1) The device list now comes from the modem itself**
+- `arp show` over telnet is read first: it is one round-trip and it is the truth about what is
+  on the bridge right now. When it answers, the app shows that list instead of sweeping 254
+  addresses.
+- Names are resolved in this order and every row says where its name came from:
+  **DHCP name** (`/etc/udhcpd.conf` static leases + the lease files) → **mDNS/NetBIOS** learned
+  on this phone → **vendor (OUI)** → **Unknown device**. A vendor guess is never presented as a
+  hostname, and a row you cannot name says so.
+- The Devices screen gained a small source label under each vendor line, so “DHCP name” and
+  “Vendor (OUI)” are visibly different things.
 
-| # | قابلیت | توضیح کوتاه |
+**2) The CLI catalog is only what this firmware really has**
+- The router's own `help` lists 40 commands (`adsl atm brctl cat ddns df dumpcfg echo ifconfig
+  kill arp defaultgateway dhcpserver dns lan passwd ppp remoteaccess restoredefault route save
+  swversion wan ping ps pwd macaddr dumpcfg2 clearpsi siproxd sntp sysinfo tftp wlctl logout
+  reboot help`). Nothing outside that list is invented.
+- For command families (`adsl`, `wan`, `ppp`, `dhcpserver`, `wlctl`, `siproxd`) the bare command
+  runs first: the modem prints its own usage text, and that text becomes tappable chips.
+  Whatever spelling actually worked is remembered per button.
+
+**3) Home screen action row — no panel, no browser**
+- **DSL stats · ARP devices · Save config · Reboot** run straight from the home screen over the
+  telnet session. Reboot asks twice.
+- Wi-Fi off deliberately does **not** live there. It sits in the Danger zone of the tunnel
+  screen, because switching the radio off cuts the phone's own control link and leaves you
+  needing a cable.
+
+**4) Maximum discovery, read-only first**
+- One button walks the safe probes: usage text of every command family, `/proc` and `/etc`
+  files, `ps`, `df`, `brctl show`, `ifconfig`, `route`, `arp show`, lease files, LED paths
+  (`/proc/leds`, `/proc/bcm963xx/leds`, `wlctl led`).
+- `wlctl radio off → on` is offered as an explicit, double-confirmed test that restores the radio
+  immediately. If the first command kills our own session, the app says exactly that instead of
+  pretending the radio came back.
+- Anything that does not exist on this build (a lamp-off command, sleep, halt) is reported as
+  missing rather than faked.
+
+**5) Everything is English**
+- Not a single Persian string is left in the app: 610 string literals were translated, and every
+  Persian code comment was removed or rewritten. This README and `docs/` are English too.
+
+**6) Hero image rebuilt**
+- The home-screen modem is now a background-free PNG cut-out (`assets/modem_hero.webp`,
+  1000 × 1283, 104 KB) rendered with `CENTER_INSIDE` — it is visible from the first frame, on
+  every screen width, with no black box and no transparent-hole artefacts. The transparent WebM
+  loop remains as the animated option.
+
+<img src="../../docs/divider.svg" alt="" width="100%">
+
+## ✨ Features
+
+<img src="docs/features.svg" alt="features" width="100%">
+
+| # | Feature | Short description |
 |---|---|---|
-| ۱ | نمای سه‌بعدی چرخان | مش واقعی مدل، رندر سخت‌افزاری با Canvas |
-| ۲ | چراغ‌های زنده | Power / DSL / Internet / LAN1-4 / WLAN / Status |
-| ۳ | چرخش و زوم | کشیدن انگشت، پینچ، دوبار لمس برای بازنشانی |
-| ۴ | ورود خودکار | `POST /cgi-bin/webproc` با `obj-action=auth` |
-| ۵ | ورود عمومی فرم | پیدا کردن فرم لاگین صفحهٔ اصلی و ارسال آن |
-| ۶ | پنل داخل برنامه | WebView شیشه‌ای + تزریق جاوااسکریپت + Basic Auth |
-| ۷ | فهرست دستگاه‌ها | خواندن جدول DHCP مودم |
-| ۸ | اسکن شبکهٔ محلی | TCP sweep + جدول ARP |
-| ۹ | تشخیص سازنده | OUI آفلاین از روی MAC |
-| ۱۰ | اسکنر MAC با دوربین | OCR زندهٔ صفحه‌ها و کپی خودکار MAC در کلیپ‌بورد |
-| ۱۱ | پینگ | زمان پاسخ هر دستگاه |
-| ۱۲ | جستجوی DNS | رزولوشن نام دامنه |
-| ۱۳ | اسکن پورت | پورت‌های باز دستگاه |
-| ۱۴ | تست سرعت | دانلود / آپلود اینترنت |
-| ۱۵ | اطلاعات شبکهٔ شما | IP، درگاه، زیرشبکه |
-| ۱۶ | خط ADSL | سرعت سینک، SNR، تضعیف خط |
-| ۱۷ | وضعیت مودم | Uptime، فریم‌ور، مدل |
-| ۱۸ | QR وای‌فای | اشتراک مهمان بدون تایپ رمز |
-| ۱۹ | هشدار دستگاه جدید | WorkManager، پس‌زمینه هر ۳۰ دقیقه |
-| ۲۰ | کاشی تنظیمات سریع | باز کردن پنل از Quick Settings |
-| ۲۱ | میان‌بر لانچر | Shortcut صفحهٔ اصلی |
-| ۲۲ | ذخیرهٔ امن رمز | Android Keystore + AES-GCM، مانده روی گوشی |
-| ۲۳ | رابط انگلیسی + انیمیشن | فونت Inter، شیشهٔ واقع‌نما، ورود نرم کارت‌ها و صفحه‌ها |
-| ۲۴ | اکشن‌های خودکار پنل | کشف فرم‌های واقعی مودم و اجرای آن‌ها بدون مرورگر |
-| ۲۵ | بکاپ واقعی | انتخاب فایل تا ۲۰ مگابایت، هش SHA-256، بازگردانی تنظیمات |
-| ۲۶ | حالت تیرهٔ پنل | معکوس‌سازی رنگ و هیو روی صفحهٔ وب مودم |
-| ۲۷ | امضای ثابت | APK امضاشده؛ داده‌ها بعد از آپدیت می‌مانند |
-| ۲۸ | جزئیات واقعی اتصال | وای‌فای/VPN، سرعت لینک، سیگنال، فرکانس، کانال، DHCP و IP عمومی — از خود گوشی |
-| ۲۹ | انتخاب یک‌بارهٔ مدل | پیش‌فرض D-Link DSL-2640U، ذخیرهٔ دائمی و تغییر از تنظیمات |
-| ۳۰ | بدون داده = بدون ردیف | هر مقدار نامعلوم به‌کل حذف می‌شود؛ خط تیره هیچ‌جا دیده نمی‌شود |
-| ۳۱ | انتخاب مودم از لیست وای‌فای | اسکن شبکه‌های اطراف، دکمهٔ تازه‌سازی و انتخاب — قابل تغییر در تنظیمات |
-| ۳۲ | تاریخچهٔ خواندن MAC | هر MAC خوانده‌شده با دکمهٔ کپی جداگانه؛ بهترین گزینه طلایی می‌شود |
-| ۳۳ | رمز وای‌فای + QR واقعی | خواندن کلید ذخیره‌شده (با روت) یا ورود دستی، سپس QR واقعی و قابل اسکن |
-| ۳۴ | تلاش ۲۰ بارهٔ پنل | تا بیست بار لود دوباره تا صفحه بیاید، بدون قفل‌شدن برنامه |
-| ۳۵ | اسکن سریع دستگاه‌ها | جاروی /۲۴ با ۴۸ اتصال هم‌زمان؛ لیست همیشه پر می‌شود |
-| ۳۶ | ژرفای شبکه | امنیت وای‌فای، شبکه‌های اطراف، MAC درگاه و گوشی، MTU، تأخیر درگاه و DNS |
-| ۳۷ | همیشه در پس‌زمینه | سرویس پیش‌زمینه با نوتیفیکیشن بی‌صدا هر ۶۰ ثانیه شبکه را می‌خواند، ورود/خروج دستگاه را خبر می‌دهد و پس از ری‌استارت برمی‌گردد |
-| ۳۸ | موشن‌گرافیک مدل | لوپ سینمایی ۸ ثانیه‌ای (۹۶۰×۶۰۰، WebM) از همان مدل با بافت‌های واقعی، مدار دوربین نرم، بازتاب کف و درخشش چراغ‌ها؛ روی گوشی ضعیف خودکار جای مدل زنده را می‌گیرد |
+| 1 | Rotating 3D view | Real mesh, hardware-accelerated Canvas render |
+| 2 | Live lamps | Power / DSL / Internet / LAN1-4 / WLAN / Status |
+| 3 | Drag, pinch, double-tap | Rotate, zoom, reset |
+| 4 | Automatic login | `POST /cgi-bin/webproc` with `obj-action=auth` |
+| 5 | Generic form login | Finds the login form on the page and submits it |
+| 6 | Panel inside the app | Glass WebView + JS injection + Basic Auth |
+| 7 | Device list | Modem ARP table + DHCP names, with name source |
+| 8 | Local network scan | TCP sweep + ARP table fallback |
+| 9 | Vendor detection | Offline OUI lookup from the MAC |
+| 10 | Camera MAC scanner | Live OCR of the label, MAC copied to the clipboard |
+| 11 | Ping | Round-trip time per device |
+| 12 | DNS lookup | Domain resolution |
+| 13 | Port scan | Open ports on a host |
+| 14 | Speed test | Download / upload |
+| 15 | Your network info | IP, gateway, subnet |
+| 16 | DSL line | Sync rate, SNR, attenuation |
+| 17 | Modem status | Uptime, firmware, model |
+| 18 | Wi-Fi QR | Guest sharing without typing a password |
+| 19 | New-device alerts | WorkManager, optional background check every 30 min |
+| 20 | Quick Settings tile | Open the panel from the shade |
+| 21 | Launcher shortcut | Home-screen shortcut |
+| 22 | Secure password storage | Android Keystore + AES-GCM, stays on the phone |
+| 23 | Glass UI + animation | Inter font, real translucency, soft card entrances |
+| 24 | Panel actions | Discovers the modem's real forms and posts them without a browser |
+| 25 | Real backup | Router-downloaded file auto-captured, SHA-256, restore of app settings |
+| 26 | Panel dark mode | Colour inversion/hue on the modem page |
+| 27 | Stable signature | Signed APK; data survives updates |
+| 28 | Real connection details | Wi-Fi/VPN, link speed, signal, frequency, channel, DHCP, public IP |
+| 29 | One-time model choice | Default D-Link DSL-2640U, stored permanently, changeable in Settings |
+| 30 | No data, no row | Unknown values are removed entirely — no dashes anywhere |
+| 31 | Modem picked from Wi-Fi list | Scan nearby networks, refresh, choose — changeable later |
+| 32 | MAC read history | Every scanned MAC with its own copy button; best match in gold |
+| 33 | Wi-Fi key + real QR | Read the saved key (with root) or type it, then a scannable QR |
+| 34 | 20 panel attempts | Up to twenty reloads until the page answers, without freezing the app |
+| 35 | Fast device sweep | /24 sweep with 48 parallel connections |
+| 36 | Network depth | Wi-Fi security, nearby networks, gateway/phone MAC, MTU, gateway DNS |
+| 37 | Optional background watch | Foreground service with a silent notification, 60-second reads, boot restart |
+| 38 | Model motion loop | 8-second cinematic loop (960×600 WebM) of the same model |
+| 39 | Tunnel & CLI screen | Real telnet (IAC) and SSH (JSch) clients with a learned command catalog |
+| 40 | Home-screen modem commands | DSL stats, ARP devices, save config, reboot — telnet only |
+| 41 | Maximum discovery | Safe probes of every command family plus the router's own usage text |
+| 42 | Honest name sources | DHCP · mDNS/NetBIOS · Vendor (OUI) · Unknown, labelled per device |
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 🆕 نسخهٔ ۱٫۹٫۰ — تونل و CLI
+## 🆕 Version 1.9.0 — tunnel and CLI
 
-**دکمه‌های ارتباطی، بدون باز کردن صفحهٔ پنل.** صفحهٔ تازه «تونل و CLI» (`screens/TunnelActivity`)
-روی تلنت — و اگر جایی سرور SSH باشد روی SSH — چند فرمان آماده را می‌فرستد و خروجی خام مودم را
-همان‌جا نشان می‌دهد. یک چیز را صریح بگوییم: **خودِ DSL-2640U نمی‌تواند Tailscale اجرا کند**؛
-برای رسیدن از بیرون خانه به یک subnet router در همان شبکه نیاز داری (رزبری‌پای، مینی‌پی‌سی،
-گوشی قدیمی با Termux یا روتر OpenWrt). اپ در هر دو حالت یکی است: همان هدف، همان دکمه‌ها.
+**Communication buttons without opening the panel.** The Tunnel & CLI screen
+(`screens/TunnelActivity`) sends prepared commands over telnet — or SSH where an SSH server
+exists — and shows the modem's raw output right there. One honest statement: **the DSL-2640U
+itself cannot run Tailscale**; to reach the LAN from outside the house you need a subnet router
+on the same network (Raspberry Pi, mini PC, an old phone with Termux, or an OpenWrt router). The
+app works the same either way: same target, same buttons.
 
-**۱) هدف، بدون هاردکد**
-- خالی = دروازهٔ واقعیِ همین شبکه (همان تشخیص خودکار ۱٫۸٫۰).
-- برای تونل، آدرس یا نام MagicDNS را در «هدف اتصال» می‌گذاری؛ اپ هر بار پورت‌های تلنت/SSH/HTTP را
-  تست می‌کند و تأخیر هرکدام را نشان می‌دهد. آدرس ‎100.64.0.0/10‎ و رابط‌های `tun*`/`wg*`/`tailscale*`
-  هم به‌عنوان وضعیت تونل نمایش داده می‌شوند.
+- **Target, never hardcoded** — empty means the real gateway of the current network. For a
+  tunnel you enter the address or MagicDNS name; telnet/SSH/HTTP ports are probed with latency
+  shown per port. `100.64.0.0/10` addresses and `tun*`/`wg*`/`tailscale*` interfaces are shown as
+  tunnel state.
+- **Real telnet client (IAC)** — full option negotiation (`WONT` to `DO`, `DONT` to `WILL`,
+  `SB…SE` blocks stripped), automatic `Login/Password`, and “read until the modem goes quiet”
+  because this CLI has no stable prompt.
+- **SSH with JSch, no native code** — each command runs in an `exec` channel; protocol order
+  (auto / telnet only / SSH only) is selectable.
+- **Commands learn** — every button has several spellings; the first that returns a real answer
+  is remembered and tried first next time.
+- **Three danger levels** — read-only runs immediately, control needs one confirmation, and
+  destructive commands (reboot, factory reset, `clearpsi`) need two.
+- **Free shell behind a switch** — no input box until you turn it on; `help` first, then anything.
+- **Backup from the same target** — “config backup from panel” works over the tunnel too.
 
-**۲) کلاینت تلنت واقعی (IAC)**
-- مذاکرهٔ بایت‌های IAC کامل انجام می‌شود (به `DO` با `WONT` و به `WILL` با `DONT` جواب می‌دهیم،
-  بلوک‌های `SB…SE` حذف می‌شوند)، ورود `Login/Password` خودکار با همان اعتبارنامهٔ ذخیره‌شده انجام
-  می‌شود، و خواندن «تا وقتی مودم ساکت شود» است — چون CLI این فریمور پرامپت ثابت ندارد.
+> Step-by-step tunnel setup (Raspberry Pi / Windows / OpenWrt, route verification and four
+> security rules): [`docs/tunnel-setup.md`](docs/tunnel-setup.md)
 
-**۳) SSH با JSch (بدون کد بومی)**
-- اگر پورت ۲۲ باز باشد و تلنت نباشد، هر فرمان در کانال `exec` اجرا می‌شود. ترتیب پروتکل
-  (خودکار / فقط تلنت / فقط SSH) قابل انتخاب است.
+<img src="../../docs/divider.svg" alt="" width="100%">
 
-**۴) دستورها یاد می‌گیرند**
-- هر دکمه چند «املا» دارد (`adsl info` / `adsl show` / `adsl status` …). اولین املايی که خروجی
-  معنادار داد ذخیره می‌شود و بار بعد همان اول امتحان می‌شود؛ اگر خروجی `invalid`/`unknown` باشد
-  خودکار می‌رود سراغ املای بعدی. دکمهٔ «فراموشی دستورها» این حافظه را پاک می‌کند.
+## 🆕 Version 1.8.0 — only devices that are here now
 
-**۵) سه سطح خطر**
-- **فقط‌خواندنی** (آمار خط، سینک، لاگ، ARP، اجاره‌های DHCP، ping و traceroute از خودِ مودم، DNS، Uptime)
-  بی‌تأیید اجرا می‌شود · **کنترل** (وصل مجدد PPPoE، Resync، ذخیرهٔ تنظیمات، Wi-Fi روشن/خاموش) یک تأیید
-  می‌خواهد · **خطرناک** (ری‌استارت، ریست کارخانه) دو تأیید.
+- Three layers are checked together: **ICMP ping** + **real TCP connection** to ports (80, 443,
+  53, 22, 62078, 445, 8080, 9100) + the **ARP table** — but ARP and DHCP leases only supply the
+  name and MAC, never “online”.
+- A device that does not answer disappears from the list, even if the modem still holds its
+  lease. On the real panel the DHCP table listed six devices while “Station Info” showed one;
+  since 1.8.0 the app shows the one.
+- Circular avatars with a scanning arc, a pulse at discovery time and a slow light trail while
+  the device stays reachable; your own device has the accent ring and comes first.
+- Monitoring only while the screen is open by default (20-second scans); the always-on
+  background option remains in Settings.
+- Modem settings audit (61 tools in total) with a picture of what to change and, for every item,
+  what it is, what it was, what to do, the effect and the risk.
 
-**۶) شل آزاد، پشت یک سوییچ**
-- تا خودت روشنش نکنی جعبهٔ تایپ وجود ندارد. برای کشف دستورهای همین فریمور: دکمهٔ `help` و بعد
-  دستور دلخواه. هر چه مودم بگوید خام در کنسول می‌آید، با کپی و پاک کردن.
+![Suggested modem settings](docs/modem-settings-audit.png)
 
-**۷) بکاپ از همان هدف**
-- «بکاپ config از پنل» با همان آدرس هدف کار می‌کند؛ یعنی از داخل تونل هم می‌توانی `config.xml` را
-  بگیری و در بخش بکاپ ذخیره کنی.
+> Every item is explained separately: **what it is, what it currently was, what to do, its
+> effect and its risk** → [`docs/modem-settings-explained.md`](docs/modem-settings-explained.md)
 
-> راه‌اندازی تونل، قدم به قدم (رزبری‌پای / ویندوز / OpenWrt، تأیید مسیر، و چهار قانون امنیتی):
-> [`docs/tunnel-setup.md`](docs/tunnel-setup.md)
+## 🆕 Version 1.7.0
 
-## 🆕 نسخهٔ ۱٫۸٫۰
+- **Notifications with names only** — a device is announced only if it has a real name, and no
+  MAC ever appears in a notification.
+- **Backup = the file the panel produces** — anything downloaded from the panel page
+  (`config.xml`, zip…) is captured instantly in the backup folder.
+- **Rounded corners on the site itself** (`clipToOutline` on the WebView, not just the frame).
+- **Real gateway detection** with staged animation: default route → link DNS → Wi-Fi DHCP →
+  kernel route table → port 80/443 probe. `192.168.1.1` is no longer hardcoded.
+- **Panel control without a browser** and, if the modem refuses, an honest “not accepted” state
+  with the flat rendering of the panel and an alternative path.
+- **Camera MAC scanner rewritten**: only the strict `XX:XX:XX:XX:XX:XX` shape (17 characters =
+  12 hex digits + 5 colons), lower case promoted, digit-lookalike letters corrected only inside
+  a two-character pair, with a resizable scan frame in the centre of the viewfinder.
 
-**۱) صفحهٔ دستگاه‌ها: فقط «همین حالا»**
-- حالا سه لایه با هم چک می‌شود: **پینگ ICMP** + **اتصال واقعی به پورت‌ها** (۸۰، ۴۴۳، ۵۳، ۲۲، ۶۲۰۷۸، ۴۴۵، ۸۰۸۰، ۹۱۰۰) + **جدول ARP** — ولی ARP و جدول اجارهٔ DHCP فقط برای **نام و MAC** استفاده می‌شوند، نه برای «حاضر بودن».
-- هر دستگاهی که در اسکن جواب ندهد از فهرست حذف می‌شود؛ حتی اگر مودم هنوز ۲۴ ساعت اجاره‌اش را نگه داشته باشد.
-- در پنل خودت این را دیدیم: جدول DHCP شش دستگاه داشت ولی «Station Info» فقط یکی را نشان می‌داد. از این نسخه، اپ همان یکی را نشان می‌دهد.
+<img src="../../docs/divider.svg" alt="" width="100%">
 
-**۲) گرافیک دایره‌ای + جاروب رادار**
-- هر دستگاه یک آواتار دایره‌ای دارد: کمان خط‌چین در حال اسکن، **پالس** لحظهٔ پیدا شدن، و بعد یک دنبالهٔ نوری که آرام دور حلقه می‌گردد (یعنی همین حالا زنده است).
-- دستگاه خودت حلقهٔ مشکی‌اکسنت و نشان دارد و اول فهرست است.
-- هنگام اسکن، **جاروب رادار** (شعاع چرخان + موج‌های مرکز + سه دایرهٔ راهنما) پشت شبکه روشن می‌شود و بعد محو می‌شود.
+## 🧊 The model — a clean, background-free cut-out
 
-**۳) پایش فقط وقتی صفحه باز است**
-- پیش‌فرض تازه: هیچ سرویس پس‌زمینه‌ای نمی‌ماند؛ خود صفحه هر ۲۰ ثانیه اسکن می‌کند. در تنظیمات می‌توانی «همیشه در پس‌زمینه» را برگردانی.
+<img src="docs/3d-preview.png" alt="3D model render" width="100%">
 
-![تنظیمات پیشنهادی مودم](docs/modem-settings-audit.png)
+- Source of truth: `tools/model/dlink-dsl-2640u.glb` (photo-real D-Link DSL-2640U, 42,217
+  triangles, nine materials, full UVs).
+- `tools/make_textures.py` builds the real product textures (dark ABS shell with noise, top panel
+  with the raised **D-Link** logo, the pearl lamp strip printed Power · DSL · Internet ·
+  LAN 1-4 · WLAN · Status, and the lamp light map) because the glTF textures were empty.
+- `assets/modem_motion.webm` is rendered with a real alpha channel (VP9 + `yuva420p`,
+  `alpha_mode=1`), so the modem sits on the app's own glass gradient with no black rectangle.
+- `assets/modem_hero.webp` (new in 1.10.0) is the still cut-out used from the first frame, so the
+  card is never empty and never shows a box.
+- Motion is harmonic in `t`, so frame 0 and the last frame match and the loop is seamless
+  (10 s, 24 fps, 960×600).
+- `tools/glb_to_assets.py` bakes the mesh (12,000 triangles, vertex colours) for the live
+  fallback view; `tools/make_motion.py` renders the loop.
 
-> هر مورد از این تصویر، جداگانه توضیح داده شده: **چیست، الان چه بود، چه کار کن، چه اثری دارد
-> و چه ریسکی دارد** → [`docs/modem-settings-explained.md`](docs/modem-settings-explained.md)
+<img src="../../docs/divider.svg" alt="" width="100%">
 
-**۴) ممیزی تنظیمات مودم (دو ابزار تازه، مجموعاً ۶۱)**
-- «ممیزی تنظیمات مودم» خودِ پنل را می‌خواند و می‌گوید چه چیزی را خاموش/روشن کن (سرویس‌های WAN، WPA، کانال/کشور، UPnP، IGMP، مدت اجاره، TR-069، زمان).
-- «اجاره‌های DHCP پنل» نشان می‌دهد مودم چه چیزی را مشتری می‌داند — برای مقایسه با فهرست واقعی.
+## 🏗 Architecture
 
-## 🆕 نسخهٔ ۱٫۷٫۰
-
-- **اعلان‌ها فقط با نام**: هر دستگاه فقط اگر نام واقعی داشته باشد اعلان می‌گیرد و در متن
-  اعلان هیچ MACی نوشته نمی‌شود — فقط نام دستگاه.
-- **بکاپ = فایلی که از پنل «در می‌آید»**: هر دانلودی از صفحهٔ پنل (config.xml، zip، …) همان
-  لحظه در پوشهٔ بکاپ ذخیره می‌شود؛ دکمهٔ «انتخاب فایل از گوشی» حذف شد. یک دکمهٔ
-  «دریافت بکاپ از پنل» هم همان درخواست واقعی دکمهٔ Backup را می‌فرستد.
-- **گوشه‌های خود سایت گرد شد** (`clipToOutline` روی WebView، نه فقط قاب).
-- **تشخیص واقعی gateway** با انیمیشن مرحله‌به‌مرحله: مسیر پیش‌فرض اندروید → DNS لینک →
-  DHCP وای‌فای → جدول مسیرهای هسته → تست پورت ۸۰/۴۴۳. دیگر `192.168.1.1` ثابت نیست.
-- **شیفت رنگ تیره حذف شد**؛ پنل با رنگ واقعی خودش نمایش داده می‌شود.
-- **کنترل پنل بدون مرورگر**: همان فرم `‎/cgi-bin/webproc‎` با کوکی `sessionid` فرستاده می‌شود؛
-  اگر مودم قبول نکند، حالت «پذیرفته نشد» با تصویر تخت (بدون گرادیان) از خود پنل نشان
-  داده می‌شود و راه جایگزین توضیح داده می‌شود.
-- **فهرست دستگاه‌ها واقعی است**: فقط دستگاهی که همین حالا جواب می‌دهد در فهرست است؛ با
-  قطع شدن، از فهرست حذف می‌شود. ردیف گوشی خودت با برچسب **«این دستگاه»** و آدرسش
-  اول فهرست می‌آید.
-- **اسکن MAC با دوربین بازنویسی شد**: فقط شکل کامل `XX:XX:XX:XX:XX:XX` (۱۷ کاراکتر =
-  ۱۲ هگز + ۵ دونقطه) پذیرفته می‌شود، حرف کوچک بزرگ می‌شود، و حرف‌های شبیه‌رقم فقط داخل
-  همان جفت دو کاراکتری اصلاح می‌شوند؛ دیگر ارقام جدا از هم ترکیب نمی‌شوند. یک **کادر
-  اسکن در مرکز دوربین** هست، فقط داخل آن خوانده می‌شود، با دو انگشت یا گوشهٔ کادر
-  بزرگ/کوچک می‌شود و MAC پیدا‌شده با انیمیشن داخل همان کادر می‌آید.
-- **جعبه‌ابزار با ۵۹ ابزار واقعی** (شبکه، MAC، آی‌پی، امنیت، دستگاه، پنل، وای‌فای):
-  بازرسی امنیتی مودم (تل‌نت/TR-069/UPnP/رمز پیش‌فرض)، مقایسهٔ DNS، WoL، EUI-64، ماشین‌حساب
-  زیرشبکه، بنچمارک لینک، خروجی CSV دستگاه‌ها و … .
-
-## 🧊 مدل سه‌بعدی — کلیپ شفاف و بدون پس‌زمینه
-
-<img src="docs/3d-preview.png" alt="رندر مدل سه‌بعدی مودم" width="100%">
-
-مدل دیگر دست‌ساز نیست: هستهٔ آن همان فایل **`tools/model/dlink-dsl-2640u.glb`** است
-(مدل فوتورئال D-Link DSL-2640U با ۴۲٬۲۱۷ مثلث، ۹ متریال و UV کامل).
-
-- `tools/make_textures.py` بافت‌های واقعی محصول را می‌سازد (پوستهٔ ABS سبز تیره با نویز،
-  پنل بالایی با لوگوی برجستهٔ **D-Link**، نوار مرواریدی نشانگرها با چاپ Power · DSL · Internet ·
-  LAN 1-4 · WLAN · Status و نقشهٔ نور چراغ‌ها) — چون بافت‌های داخل glTF خالی بودند.
-- **کلیپ اصلی حالا بدون هیچ پس‌زمینه‌ای است**: خروجی `assets/modem_motion.webm` با کانال
-  آلفای واقعی (VP9 + `yuva420p`، `alpha_mode=1`) رندر می‌شود، پس مودم روی گرادیان شیشه‌ای
-  خودِ اپ می‌نشیند و هیچ مستطیل یا کادر سیاهی دیده نمی‌شود. تصویر ثابت شفاف هم
-  (`modem_poster.png`) برای لحظهٔ لود کنارش هست.
-- **اسم مدل، بزرگ، پشت مودم**: «D-Link» و «DSL-2640U» به‌عنوان بخشی از صحنه رندر می‌شوند
-  (کمی پارالاکس دارند) و مودم رویشان می‌آید — نه یک نوشتهٔ روی ویدیو.
-- چرخش آرام و یکنواخت: همهٔ حرکت‌ها هارمونیکِ t هستند، پس فریم ۰ و فریم آخر یکی می‌شوند
-  و حلقه بی‌درز است (۱۰ ثانیه، ۲۴ فریم بر ثانیه، ۹۶۰×۶۰۰، **۱٬۱۲۹٬۰۵۷ بایت**).
-- `tools/glb_to_assets.py` مش را می‌پزد (۱۲٬۰۰۰ مثلث، رنگ در رأس‌ها) برای نمای زندهٔ
-  جایگزین؛ و `tools/make_motion.py` همان glTF را با تکسچر پیکسلی، نورپردازی سه‌نوری و
-  درخشش چراغ‌ها به این لوپ تبدیل می‌کند.
-- پخش آلفا در اپ با WebView (Chromium کانال آلفای VP9 را ترکیب می‌کند) انجام می‌شود و
-  اگر دستگاه پخش نکند، همان تصویر ثابت شفاف می‌ماند — کارت هیچ‌وقت خالی نمی‌شود.
-- نوشتهٔ «Live 3D model» از بالای کارت حذف شد و نمای زنده فقط به‌عنوان گزینهٔ جایگزین
-  در تنظیمات می‌ماند.
-
-## 🏗 معماری
-
-<img src="docs/architecture.svg" alt="معماری" width="100%">
+<img src="docs/architecture.svg" alt="architecture" width="100%">
 
 ```
 پروژه/modem-glass/
 ├── app/src/main/java/com/ramin/modemglass/
-│   ├── MainActivity.kt          پوسته: پس‌زمینهٔ زنده + نوار ناوبری شیشه‌ای
-│   ├── App.kt                   راه‌اندازی Prefs / Repo / پایش دوره‌ای
-│   ├── ui/                      AuroraView، GlassDrawable، Modem3DView، Mesh، Widgets
-│   ├── data/                    RouterApi، Html، NetScan، NetTools، SpeedTest،
-│   │                            DeviceWatch، RouterTileService، Prefs، Repo
-│   └── screens/                 خانه / دستگاه‌ها / ابزارها / پنل / درباره
-├── app/src/main/assets/         modem_mesh.bin (مش پخته‌شده) + modem_motion.webm + poster
-├── tools/model/dlink-dsl-2640u.glb   مدل مرجع فوتورئال (منبع حقیقت)
-├── tools/glb_to_assets.py       تبدیل glTF به مش اپ (پخت رنگ، ساده‌سازی، چراغ‌ها)
-├── tools/make_textures.py       ساخت بافت‌های واقعی محصول (پوسته، پنل، نوار چراغ‌ها)
-├── tools/make_motion.py         رندر لوپ موشن‌گرافیک + پوستر
-└── docs/                        تصاویر همین راهنما
+│   ├── MainActivity.kt          shell: live background + glass bottom bar
+│   ├── App.kt                   Prefs / Repo / optional background watch
+│   ├── ui/                      AuroraView, GlassDrawable, Modem3DView, MotionHero, Mesh, Widgets
+│   ├── data/                    RouterApi, Html, NetScan, NetTools, SpeedTest, Cli, ArpDevices,
+│   │                            TelnetClient, SshClient, Tunnel, DeviceWatch, Prefs, Repo
+│   └── screens/                 Home / Devices / Tools / Panel / Tunnel / About
+├── app/src/main/assets/         modem_mesh.bin + modem_motion.webm + modem_hero.webp + poster
+├── tools/model/dlink-dsl-2640u.glb   reference model (source of truth)
+├── tools/glb_to_assets.py       glTF → app mesh (colour baking, simplification, lamps)
+├── tools/make_textures.py       real product textures (shell, panel, lamp strip)
+├── tools/make_motion.py         renders the motion loop + poster
+└── docs/                        the pictures used by this file
 ```
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 🔌 چطور به مودم وصل می‌شود؟
+## 🔌 How it talks to the modem
 
-<img src="docs/login-flow.svg" alt="سه لایهٔ ورود" width="100%">
+<img src="docs/login-flow.svg" alt="three login layers" width="100%">
 
-1. **ورود اختصاصی دی‌لینک** — `POST /cgi-bin/webproc` با فیلدهای
-   `obj-action=auth`، `:username`، `:password` و کوکی `sessionid`.
-2. **ورود عمومی فرم** — خواندن صفحهٔ اصلی، پیدا کردن فرم لاگین و ارسال آن
-   (برای فریم‌ورهایی با ساختار متفاوت).
-3. **پنل داخلی + جاوااسکریپت** — باز شدن `192.168.1.1` داخل برنامه و پر کردن خودکار فرم؛
-   درخواست‌های `Basic Auth` هم خودکار پاسخ می‌گیرند.
+1. **D-Link specific login** — `POST /cgi-bin/webproc` with `obj-action=auth`, `:username`,
+   `:password` and the `sessionid` cookie.
+2. **Generic form login** — read the landing page, find the login form, submit it (for firmware
+   with a different structure).
+3. **Embedded panel + JavaScript** — open the panel in-app and fill the form automatically; Basic
+   Auth challenges are answered automatically too.
 
-اطلاعات (مدل، فریم‌ور، Uptime، سینک/SNR/تضعیف خط، SSID) از صفحهٔ اصلی و صفحه‌های
-شناخته‌شدهٔ مودم خوانده و با الگوهای متنی تفسیر می‌شود؛ اگر صفحه‌ای پیدا نشد، فیلد «—» می‌ماند
-و بقیهٔ برنامه کار می‌کند.
+Values (model, firmware, uptime, sync/SNR/attenuation, SSID) are read from the landing page and
+known panel pages with text patterns. If a page is not found, the field stays empty and the rest
+of the app keeps working.
 
-**اکشن‌های خودکار پنل:** برنامه بعد از ورود، صفحه‌ها و فرم‌های واقعی پنل را ایندکس می‌کند و
-همان درخواستی را می‌فرستد که دکمه‌های خود مودم می‌فرستند؛ اگر فریم‌ور اجازه نداد،
-همان MAC برای درج دستی نشان داده می‌شود.
-
-<img src="../../docs/divider.svg" alt="" width="100%">
-
-## 🔐 امنیت و حریم خصوصی
-
-- رمز مودم با کلید سخت‌افزاری **AndroidKeystore** (AES/GCM) رمز می‌شود.
-- هیچ سرور واسطی وجود ندارد؛ همهٔ ارتباط‌ها مستقیم با `192.168.1.1` در شبکهٔ محلی است.
-- `usesCleartextTraffic` فقط برای HTTP سادهٔ خود مودم فعال است (مودم TLS ندارد).
-- برنامه هیچ داده‌ای جمع‌آوری، ارسال یا تبلیغ نمی‌کند.
+**Panel actions:** after login the app indexes the panel's real pages and forms and posts exactly
+what the modem's own buttons post; if the firmware refuses, the MAC is shown for manual entry.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 🚀 نصب و ساخت
+## 🔐 Security and privacy
 
-**نصب (نسخهٔ ۱٫۹٫۰):** فایل `ModemGlass-1.9.0-arm64-v8a.apk` (سبک‌تر، برای گوشی‌های امروزی) یا
-`ModemGlass-1.9.0-universal.apk` را کامل دانلود و نصب کنید (اندروید ۸ و بالاتر).
+- The modem password is encrypted with a hardware-backed **AndroidKeystore** key (AES/GCM).
+- There is no intermediate server: every request goes straight to the gateway on the local LAN.
+- `usesCleartextTraffic` is enabled only for the modem's own plain HTTP (it has no TLS).
+- The app collects nothing, sends nothing and shows no advertising.
 
-### دانلود مستقیم از Google Drive
+<img src="../../docs/divider.svg" alt="" width="100%">
 
-| فایل | حجم | لینک مستقیم (دانلود) | صفحهٔ فایل |
+## 🚀 Install and build
+
+**Install (version 1.10.0):** download `ModemGlass-1.10.0-arm64-v8a.apk` (smaller, for current
+phones) or `ModemGlass-1.10.0-universal.apk` completely, then install (Android 8 and newer).
+
+### Direct downloads (Google Drive)
+
+| File | Size | Direct download | File page |
 |---|---|---|---|
-| universal (پیشنهادی) | ۴۶٫۹ MB | [دانلود](https://drive.google.com/uc?export=download&id=160d2cPV0BFuPZB2z8QMBbXC5jHe7_HMp) | [بازکردن](https://drive.google.com/file/d/160d2cPV0BFuPZB2z8QMBbXC5jHe7_HMp/view) |
-| arm64-v8a | ۱۶٫۹ MB | [دانلود](https://drive.google.com/uc?export=download&id=1RHnHb0hJhr385mAlxEFCSV_GgVeb2Zct) | [بازکردن](https://drive.google.com/file/d/1RHnHb0hJhr385mAlxEFCSV_GgVeb2Zct/view) |
-| armeabi-v7a | ۱۲٫۶ MB | [دانلود](https://drive.google.com/uc?export=download&id=1ZfukEgqoCF9WE47MuZomxgKq3zIpWr9g) | [بازکردن](https://drive.google.com/file/d/1ZfukEgqoCF9WE47MuZomxgKq3zIpWr9g/view) |
+| universal (recommended) | see release page | [download](../../releases) | [releases](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0) |
+| arm64-v8a | see release page | [download](../../releases) | [releases](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0) |
+| armeabi-v7a | see release page | [download](../../releases) | [releases](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0) |
 
-هر سه فایل برای «هر کسی که لینک را دارد» قابل خواندن‌اند (بدون ورود به حساب).
+All three files are readable by anyone with the link.
 
-> اگر هنگام نصب پیام **App not installed / package appears to be invalid** دیدید: ۱) نسخهٔ قبلی را حذف کنید (امضای نسخه‌های قدیمی‌تر متفاوت بوده)، ۲) مطمئن شوید فایل کامل دانلود شده (۱۴ یا ۴۴ مگابایت)، ۳) در تنظیمات، نصب از منابع نامشخص را برای مرورگر/فایل‌منیجر فعال کنید.
-برای اطمینان از سالم بودن فایل، `SHA256SUMS.txt` را بررسی کنید:
+> If Android says **App not installed / package appears to be invalid**: 1) uninstall the old
+> version (older builds were signed with a different key), 2) make sure the download finished,
+> 3) allow installing from unknown sources for your browser/file manager. Verify the file with
+> `SHA256SUMS.txt`:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
 ```
 
-**ساخت از سورس** (برای استفادهٔ شخصی، مطابق مجوز):
+**Build from source** (personal use, per the licence):
 
 ```bash
 cd پروژه/modem-glass
-./gradlew assembleRelease     # خروجی در app/build/outputs/apk/release/
+./gradlew assembleRelease     # output in app/build/outputs/apk/release/
 ```
 
-هر push روی `main` یا شاخه‌های `arena/*` به‌صورت خودکار بیلد می‌شود:
-GitHub Actions → ۵ فایل APK (چهار ABI + universal) → ریلیز `modemglass-latest`.
-با ساخت تگ `v*` ریلیز پایدار با همان فایل‌ها و `SHA256SUMS.txt` منتشر می‌شود.
+Every push to `main` or to `arena/*` builds automatically: GitHub Actions → five APKs (four ABIs
++ universal) → `modemglass-latest` release. Creating a `v*` tag publishes a stable release with
+the same files plus `SHA256SUMS.txt`.
 
-امضا با Secrets انجام می‌شود: `KEYSTORE_BASE64`، `KEYSTORE_PASSWORD`، `KEY_ALIAS`، `KEY_PASSWORD`.
+Signing uses the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The
+version number comes from `app/build.gradle.kts`.
 
-شمارهٔ نسخه از `app/build.gradle.kts` خوانده می‌شود.
+### Published releases
 
-### ریلیزهای منتشرشده
-
-| تگ | فایل‌ها | وضعیت |
+| Tag | Files | Status |
 |---|---|---|
-| `v1.9.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
-| `v1.8.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.7.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.6.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.5.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.4.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | ✅ پایدار |
-| `v1.3.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.2.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.1.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `v1.0.0` | پنج APK + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 آرشیو |
-| `modemglass-latest` | بیلدهای خودکار + checksum | 🔄 آزمایشی |
+| `v1.10.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | ✅ stable |
+| `v1.9.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
+| `v1.8.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
+| `v1.7.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
+| `v1.6.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
+| `v1.5.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
+| `v1.4.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
+| `v1.3.0` and older | five APKs + checksums | 🗄 archive |
+| `modemglass-latest` | automatic builds + checksum | 🔄 rolling |
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## ⚠️ محدودیت‌های صادقانه
+## ⚠️ Honest limitations
 
-- ساختار پنل مودم‌های قدیمی دی‌لینک بین فریم‌ورها متفاوت است؛ بعضی مقادیر ممکن است خوانده نشوند.
-- «اکشن‌های خودکار پنل» به فرم‌های واقعی فریم‌ور وابسته است؛ اگر صفحه‌ای کشف نشود، همان صفحه در قاب شیشه‌ای باز می‌شود.
-- تست سرعت به اینترنت نیاز دارد و در برخی شبکه‌ها محدود است.
-- مودم روی HTTP ساده کار می‌کند و TLS ندارد.
+- The panel structure of old D-Link firmware differs between builds; some values may not be read.
+- “Panel actions” depend on the real forms of the firmware; if a page is not discovered, the page
+  itself opens in the glass frame.
+- The speed test needs internet and is limited on some networks.
+- The modem speaks plain HTTP and has no TLS.
+- This firmware's CLI has no lamp-off, sleep or halt command. The app tests the candidate paths
+  and reports them as missing rather than pretending they exist.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 📚 منابعی که استفاده شد
+## 📚 Sources used
 
-- مستندات و راهنماهای DSL-2640U (فرم لاگین `/cgi-bin/webproc`، صفحهٔ DHCP Clients، پیام خطای رمز)
-- مشخصات مدل: صفحهٔ محصول دیجی‌کالا (DKP-5287) + دیتاشیت دی‌لینک (۱۷۴×۱۱۹×۳۲ میلی‌متر، N150، ۴ پورت LAN)
-- زبان طراحی شیشه‌ای: [tammo1007/ui-design-minimal](https://github.com/tammo1007/ui-design-minimal)،
-  [shayann07/liquidglass](https://github.com/shayann07/liquidglass)،
+- DSL-2640U manuals (login form `/cgi-bin/webproc`, DHCP Clients page, wrong-password message)
+- Model specifications: the product page (DKP-5287) and the D-Link datasheet
+  (174 × 119 × 32 mm, N150, four LAN ports)
+- Glass design language: [tammo1007/ui-design-minimal](https://github.com/tammo1007/ui-design-minimal),
+  [shayann07/liquidglass](https://github.com/shayann07/liquidglass),
   [mkj0kjay/vue-web-liquid-glass](https://github.com/mkj0kjay/vue-web-liquid-glass)
-- الگوریتم‌ها: painter's algorithm با bucket sort، Blinn–Phong ساده، rim/fresnel، vertex clustering
+- Algorithms: painter's algorithm with bucket sort, simple Blinn–Phong, rim/fresnel, vertex
+  clustering
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 👤 سازنده
+## 👤 Author
 
 <p align="center">
 <b>Ramin sangsefidi</b><br>
-<sub>سازندهٔ برنامه</sub>
+<sub>Creator of the app</sub>
 </p>
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
-## 📜 مجوز
+## 📜 Licence
 
-استفاده، کپی و اشتراک **بدون تغییر** با ذکر **Ramin sangsefidi** مجاز است؛ انتشار نسخهٔ تغییر یافته یا اثر مشتق **ممنوع** است (CC BY-ND 4.0).
-شرح کامل: [LICENSE](../../LICENSE) — قوانین مخزن: [AGENTS.md](../../AGENTS.md)
+Use, copy and share **unchanged** with credit to **Ramin sangsefidi** is allowed; publishing a
+modified or derivative work is **not** (CC BY-ND 4.0). Full text: [LICENSE](../../LICENSE) —
+repository rules: [AGENTS.md](../../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.9.0">📦 ریلیز نسخهٔ ۱.۹.۰</a> ·
-<a href="../../README.md">🏠 صفحهٔ پروژه‌ها</a>
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0">📦 Release 1.10.0</a> ·
+<a href="../../README.md">🏠 Project index</a>
 </p>
-
-</div>

@@ -1,94 +1,98 @@
-<div dir="rtl">
+# Tunnel to the modem (Tailscale) — step by step
 
-# راه‌اندازی تونل تا مودم (Tailscale) — قدم به قدم
+The **D-Link DSL-2640U** has no Tailscale, no SSH and not enough RAM for either. So “tunnel”
+always means: **one always-on device on the same home network** that runs Tailscale and announces
+“the `192.168.1.0/24` network is behind me”. Your phone, anywhere in the world (with the Tailscale
+app), joins that network, and DL2640 talks to the same `192.168.1.1` as if it were at home.
 
-مودم **D-Link DSL-2640U** نه Tailscale دارد، نه SSH، نه رم کافی برای چنین کاری. پس «تونل» همیشه
-یعنی: **یک دستگاه همیشه‌روشن در همان شبکهٔ خانه** که Tailscale رویش اجرا شود و اعلام کند
-«شبکهٔ `192.168.1.0/24` پشت من است». گوشیِ تو از هر جای دنیا (با اپ Tailscale) وارد همان
-شبکه می‌شود و اپ DL2640 با همان `192.168.1.1` حرف می‌زند — انگار در خانه‌ای.
+If you have no always-on device, this screen still works fully from inside the house (target =
+automatic gateway); it just does not work “from outside”.
 
-اگر هیچ دستگاه همیشه‌روشنی نداری، این صفحه از داخل خانه هم کامل کار می‌کند (هدف = دروازهٔ خودکار)
-و فقط «از بیرون» کار نمی‌کند.
-
-## معماری
+## Architecture
 
 ```
-گوشی (4G، هر جای دنیا)
-  └─ اپ Tailscale (حالت متصل)
-        └─ WireGuard ──► دستگاه خانه (subnet router: 192.168.1.0/24)
-                              └─ LAN ──► 192.168.1.1 : 23 (telnet) / 80 (پنل)
+phone (4G, anywhere)
+  └─ Tailscale app (connected)
+        └─ WireGuard ──► home device (subnet router: 192.168.1.0/24)
+                              └─ LAN ──► 192.168.1.1 : 23 (telnet) / 80 (panel)
 ```
 
-## مسیر الف — رزبری‌پای یا مینی‌پی‌سی لینوکسی (توصیه‌شده)
+## Route A — Raspberry Pi or a small Linux PC (recommended)
 
 ```bash
-# ۱) نصب
+# 1) install
 curl -fsSL https://tailscale.com/install.sh | sh
 
-# ۲) ورود و اعلام شبکهٔ خانه
+# 2) log in and announce the home network
 sudo tailscale up --advertise-routes=192.168.1.0/24 --accept-dns=false
-# خروجی یک لینک ورود می‌دهد؛ در مرورگر بازش کن و با همان حساب وارد شو.
+# it prints a login link; open it in a browser and sign in with the same account.
 
-# ۳) بررسی
+# 3) check
 tailscale status
-ip route            # باید 192.168.1.0/24 را روی رابط محلی ببینی
+ip route            # you should see 192.168.1.0/24 on the local interface
 ```
 
-بعد در **کنسول مدیریت Tailscale** → *Machines* → روی همان دستگاه → *Edit route settings* →
-`192.168.1.0/24` را **Approve** کن. بدون این تأیید، مسیر اعلام می‌شود ولی عبور داده نمی‌شود.
+Then in the **Tailscale admin console** → *Machines* → that device → *Edit route settings* →
+**Approve** `192.168.1.0/24`. Without that approval the route is advertised but traffic is not
+routed.
 
-## مسیر ب — کامپیوتر ویندوزی همیشه‌روشن
+## Route B — an always-on Windows PC
 
-1. Tailscale for Windows را نصب و وارد شو.
-2. در PowerShell (با دسترسی Administrator):
+1. Install Tailscale for Windows and sign in.
+2. In PowerShell (Administrator):
    ```powershell
    tailscale up --advertise-routes=192.168.1.0/24
    ```
-3. همان تأیید مسیر در کنسول مدیریت.
-4. نکته: کامپیوتر نباید sleep شود، وگرنه تونل می‌خوابد.
+3. Approve the route in the admin console, as above.
+4. Note: the PC must not sleep, otherwise the tunnel sleeps with it.
 
-## مسیر ج — روتر OpenWrt یا GL.iNet
+## Route C — an OpenWrt or GL.iNet router
 
 ```bash
-opkg update && opkg install tailscale   # یا در GL.iNet از پنل: Applications → Tailscale
+opkg update && opkg install tailscale   # or on GL.iNet: Applications → Tailscale
 tailscale up --advertise-routes=192.168.1.0/24 --accept-routes
 ```
 
-تأیید مسیر در کنسول مدیریت، مثل بالا. مزیتش این است که همیشه روشن است و به مودم سیم دارد.
+Approve the route in the admin console, as above. The advantage: it is always on and it has a
+cable to the modem.
 
-## مسیر د — گوشی قدیمی اندروید (فقط اگر ناچاری)
+## Route D — an old Android phone (only if you must)
 
-اپ رسمی Tailscale روی اندروید **subnet router نمی‌شود**. راه دور-از-دسترس با Termux و
-`tailscaled --tun=userspace-networking` هم مسیر شفاف برای «هر پورت» نمی‌دهد (فقط پروکسی SOCKS/HTTP).
-پس این مسیر را به‌عنوان راه‌حل حساب نکن؛ اگر گوشی قدیمی داری، بهتر است یک رزبری‌پای Zero بگیری.
+The official Tailscale Android app **cannot be a subnet router**. The `tailscaled
+--tun=userspace-networking` route through Termux does not give transparent “any port” routing
+either (SOCKS/HTTP proxying only). Do not count this as a solution; a Raspberry Pi Zero is a
+better buy.
 
-## در اپ چه کار کنی
+## What to do inside the app
 
-1. **ابزارها → تونل و CLI**.
-2. «هدف اتصال» را بگذار روی `192.168.1.1` — یا اگر MagicDNS روشن است، نام دستگاه مودم را بگذار.
-   (خالی گذاشتن = دروازهٔ خودکار؛ در حالت تونل درست کار نمی‌کند چون دروازهٔ گوشی، شبکهٔ موبایل است.)
-3. «تست دسترسی» بزن: باید **تلنت باز** ببینی. اگر بسته بود، در پنل مودم:
-   `Management → Access Control → Services` → ردیف **TELNET** → ستون **LAN** = Enabled
-   (ستون **WAN** باید خاموش بماند).
-4. «اتصال» بزن، بعد دکمه‌ها: «فهرست دستورها (help)» را اول بزن تا بفهمیم همین فریمور چه دستورهایی
-   دارد؛ از آن به بعد دکمه‌های دیگر خودشان املايی را که جواب می‌دهد پیدا و ذخیره می‌کنند.
+1. **Tools → Tunnel & CLI**.
+2. Set “target” to `192.168.1.1` — or, with MagicDNS on, the modem's device name. (Leaving it
+   empty means the automatic gateway, which is wrong in tunnel mode because the phone's gateway is
+   the mobile network.)
+3. Press “Test reachability”: you should see **telnet open** (this firmware really does answer on
+   port 23). If it is closed, in the modem panel go to
+   `Management → Access Control → Services` → the **TELNET** row → **LAN** column = Enabled (the
+   **WAN** column must stay off).
+4. Press “Connect”, then press **Discover commands** first: it prints this build's own `help`
+   output and the usage text of every command family. From then on the buttons remember the
+   spelling that actually answered.
 
-## امنیت — چهار قانون
+## Security — four rules
 
-1. **TELNET روی LAN، هرگز روی WAN.** اگر ستون WAN باز باشد، هر کسی در شبکهٔ ISP می‌تواند
-   سراغ مودم برود.
-2. تلنت **متن ساده** است؛ رمزش را خودِ WireGuard می‌پیچد. پس تونل را با **ACL** در Tailscale
-   محدود کن (فقط دستگاه‌های خودت به `192.168.1.0/24` دسترسی داشته باشند).
-3. بعد از کار، تلنت را از پنل **خاموش** کن؛ نیازی نیست همیشه باز بماند.
-4. رمز ادمین مودم را عوض کن؛ `admin/admin` روی این فریمور یعنی هر کسی در LAN، همه‌کاره است.
+1. **TELNET on LAN, never on WAN.** With the WAN column open, anyone on the ISP network can reach
+   the modem.
+2. Telnet is **plain text**; WireGuard is what protects it. So restrict the tunnel with a
+   Tailscale **ACL** (only your own devices may reach `192.168.1.0/24`).
+3. When you are done, **turn telnet off** in the panel; it does not need to stay open.
+4. Change the modem's admin password; `admin/admin` on this firmware means anyone on the LAN owns
+   everything.
 
-## عیب‌یابی سریع
+## Quick troubleshooting
 
-| نشانه | معنی | کار |
+| Symptom | Meaning | What to do |
 | --- | --- | --- |
-| «تست دسترسی» هر دو پورت بسته | یا تونل وصل نیست، یا تلنت روی LAN خاموش است | `tailscale ping 192.168.1.1` در دستگاه خانه؛ بعد سرویس TELNET |
-| تلنت باز است ولی «اتصال» خطا می‌دهد | صفحهٔ ورود این فریمور با نام دیگری می‌آید | رمز را در تنظیمات اپ چک کن؛ اگر باز هم نشد، خروجی خام را برای من بفرست |
-| دکمه‌ها «invalid/unknown» می‌دهند | این فریمور آن دستور را ندارد | «فهرست دستورها (help)» یا شل آزاد؛ دستور درست را یک بار بزن، خودش ذخیره می‌شود |
-| پنل بالا می‌آید ولی بکاپ نمی‌آید | جلسهٔ پنل منقضی شده | اول «تست دسترسی»، بعد دوباره «بکاپ config از پنل» |
-
-</div>
+| “Test reachability” shows every port closed | the tunnel is not connected, or telnet is off on LAN | `tailscale ping 192.168.1.1` on the home device; then check the TELNET service row |
+| Telnet is open but “Connect” fails | this firmware's login prompt differs | check the password in Settings; if it still fails, send me the raw output |
+| Buttons answer `invalid` / `unknown` | this firmware does not have that command | press **Discover commands** or use the free shell; run the right command once and it is remembered |
+| The panel opens but no backup arrives | the panel session expired | “Test reachability” first, then “config backup from panel” again |
+| The radio test says the session dropped | `wlctl radio off` cut our own link | that is the honest answer; switch Wi-Fi back on from the panel, then use telnet over a cable |

@@ -11,8 +11,8 @@ android {
         applicationId = "com.ramin.modemglass"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.9.0"
+        versionCode = 12
+        versionName = "1.10.0"
         resourceConfigurations += listOf("en")
     }
 
@@ -25,8 +25,8 @@ android {
         }
     }
 
-    // امضای پایدار: Secrets → keystore/release.p12 → debug keystore
-    // امضای ثابت یعنی نسخه‌های بعدی روی نسخهٔ قبلی نصب می‌شوند و داده‌های ذخیره‌شده می‌مانند.
+    // Stable signing: Secrets → keystore/release.p12 → debug keystore
+    // A fixed key means later versions install over older ones and keep their data.
     signingConfigs {
         create("release") {
             val ks = System.getenv("KEYSTORE_FILE")?.let { file(it) }
@@ -105,10 +105,10 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.zxing.core)
 
-    // SSH خالص جاوا (بدون کد بومی) برای دکمه‌های CLI روی میزبان‌های SSH
+    // Pure-Java SSH (no native code) for the CLI buttons on SSH hosts
     implementation("com.github.mwiede:jsch:2.28.9")
 
-    // دوربین + تشخیص متن روی دستگاه (برای خواندن MAC از عکس)
+    // Camera + on-device text recognition (to read a MAC from a label)
     implementation("androidx.camera:camera-core:1.3.4")
     implementation("androidx.camera:camera-camera2:1.3.4")
     implementation("androidx.camera:camera-lifecycle:1.3.4")

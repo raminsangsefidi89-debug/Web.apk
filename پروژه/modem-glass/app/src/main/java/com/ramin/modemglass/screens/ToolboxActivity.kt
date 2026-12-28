@@ -31,10 +31,6 @@ import com.ramin.modemglass.ui.typeBold
 import com.ramin.modemglass.ui.vspace
 import kotlinx.coroutines.launch
 
-/**
- * جعبه‌ابزار: همهٔ ابزارها واقعی‌اند و همین‌جا اجرا می‌شوند.
- * جست‌وجو، گروه‌بندی و یک برگهٔ نتیجه برای هر ابزار.
- */
 class ToolboxActivity : GlassActivity() {
 
     private lateinit var listHost: LinearLayout
@@ -42,18 +38,18 @@ class ToolboxActivity : GlassActivity() {
     private lateinit var countLabel: TextView
     private var filter = ""
 
-    override fun title(): String = "جعبه‌ابزار"
-    override fun subtitle(): String = "${Toolkit.count()} ابزار واقعی · شبکه، MAC، آی‌پی، امنیت"
+    override fun title(): String = "Toolbox"
+    override fun subtitle(): String = "${Toolkit.count()} real tools · network, MAC, IP, security"
 
     override fun build() {
         content.removeAllViews()
         content.addView(label(
-            "${Toolkit.count()} ابزار دیگر اضافه شد. هر کدام روی همین گوشی یا همین شبکه اجرا می‌شود؛ " +
-                "هیچ نتیجه‌ای از پیش نوشته نشده. ابزارهایی که ورودی می‌خواهند، همان‌جا فرم نشان می‌دهند.",
+            "${Toolkit.count()} more tools. Each one runs on this phone or this network;" +
+                "nothing is pre-written. Tools that need input show their form right there.",
             11.5f, Palette.INK2
         ))
         content.addView(vspace(12))
-        search = textInput("جست‌وجو در ابزارها…", "")
+        search = textInput("Search tools…", "")
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -80,10 +76,10 @@ class ToolboxActivity : GlassActivity() {
             it.title.contains(filter, true) || it.subtitle.contains(filter, true) ||
                 it.group.contains(filter, true) || it.id.contains(filter, true)
         }
-        countLabel.text = "${list.size} ابزار از ${all.size}"
+        countLabel.text = "${list.size} tools of ${all.size}"
         if (list.isEmpty()) {
             val empty = glassCard(radiusDp = 20f, padDp = 16f)
-            empty.addView(label("ابزاری با این نام پیدا نشد.", 12f, Palette.INK2))
+            empty.addView(label("No tool matches that name.", 12f, Palette.INK2))
             listHost.addView(empty)
             return
         }
@@ -111,7 +107,7 @@ class ToolboxActivity : GlassActivity() {
             addView(vspace(3))
             addView(label(tool.subtitle, 10.5f, Palette.INK2))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        card.addView(label(if (tool.inputs.isEmpty()) "اجرا" else "ورودی", 10f, accent, medium = true).apply {
+        card.addView(label(if (tool.inputs.isEmpty()) "Run" else "Input", 10f, accent, medium = true).apply {
             background = GlassDrawable(context, 11f, accent)
             setPadding(dp(9f), dp(5f), dp(9f), dp(5f))
         })
@@ -121,13 +117,13 @@ class ToolboxActivity : GlassActivity() {
     }
 
     private fun accentFor(group: String): Int = when (group) {
-        "شبکه" -> Palette.ACCENT
+        "Network" -> Palette.ACCENT
         "MAC" -> Palette.AMBER
-        "آی‌پی" -> Palette.ACCENT_2
-        "امنیت" -> Palette.RED
-        "دستگاه" -> Palette.GREEN
-        "پنل مودم" -> Palette.AMBER
-        "وای‌فای" -> 0xFF63E6BE.toInt()
+        "IP" -> Palette.ACCENT_2
+        "Security" -> Palette.RED
+        "Device" -> Palette.GREEN
+        "Modem panel" -> Palette.AMBER
+        "Wi-Fi" -> 0xFF63E6BE.toInt()
         else -> Palette.INK2
     }
 
@@ -152,13 +148,13 @@ class ToolboxActivity : GlassActivity() {
         }
         val ref = arrayOfNulls<android.app.Dialog>(1)
         box.addView(row {
-            addView(fullButton("اجرا", R.drawable.ic_check, accent = true) {
+            addView(fullButton("Run", R.drawable.ic_check, accent = true) {
                 val values = inputs.map { it.text.toString() }
                 ref[0]?.dismiss()
                 run(tool, values)
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
-            addView(fullButton("بستن", R.drawable.ic_close, accent = false) { ref[0]?.dismiss() },
+            addView(fullButton("Close", R.drawable.ic_close, accent = false) { ref[0]?.dismiss() },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         ref[0] = Sheets.show(this, box)
@@ -169,12 +165,12 @@ class ToolboxActivity : GlassActivity() {
             val working = column { }
             working.addView(label(tool.title, 15f, Palette.INK).apply { typeBold() })
             working.addView(vspace(10))
-            working.addView(label("در حال اجرا…", 12f, Palette.ACCENT))
+            working.addView(label("Running…", 12f, Palette.ACCENT))
             val dialog = Sheets.show(this@ToolboxActivity, working)
             val result: ToolResult = try {
                 tool.run(ToolCtx(this@ToolboxActivity, values))
             } catch (t: Throwable) {
-                ToolResult(note = t.message ?: "اجرا نشد", ok = false)
+                ToolResult(note = t.message ?: "Could not run", ok = false)
             }
             dialog.dismiss()
             showResult(tool, result)
@@ -186,12 +182,12 @@ class ToolboxActivity : GlassActivity() {
         box.addView(label(tool.title, 16f, Palette.INK).apply { typeBold() })
         box.addView(vspace(4))
         box.addView(label(
-            if (result.ok) "انجام شد" else "بدون نتیجهٔ قطعی",
+            if (result.ok) "Done" else "No definite result",
             11f, if (result.ok) Palette.GREEN else Palette.AMBER, medium = true
         ))
         box.addView(vspace(12))
         if (result.rows.isEmpty()) {
-            box.addView(label("ردیفی برای نمایش نیست.", 11.5f, Palette.INK2))
+            box.addView(label("Nothing to show.", 11.5f, Palette.INK2))
         }
         for ((k, v) in result.rows) {
             val r = row { }
@@ -207,7 +203,7 @@ class ToolboxActivity : GlassActivity() {
         }
         box.addView(vspace(12))
         box.addView(row {
-            addView(fullButton("کپی نتیجه", R.drawable.ic_copy, accent = true) {
+            addView(fullButton("Copy result", R.drawable.ic_copy, accent = true) {
                 val text = buildString {
                     append(tool.title).append('\n')
                     for ((k, v) in result.rows) append(k).append(": ").append(v).append('\n')
@@ -216,7 +212,7 @@ class ToolboxActivity : GlassActivity() {
                 copy(text)
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(hspace(9))
-            addView(fullButton("بستن", R.drawable.ic_close, accent = false) { },
+            addView(fullButton("Close", R.drawable.ic_close, accent = false) { },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         })
         Sheets.show(this, box)
@@ -226,7 +222,7 @@ class ToolboxActivity : GlassActivity() {
         try {
             val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
             cm.setPrimaryClip(android.content.ClipData.newPlainText("DL2640", text))
-            toast("کپی شد")
+            toast("Copied")
         } catch (_: Throwable) {
         }
     }

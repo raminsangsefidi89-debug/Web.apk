@@ -10,7 +10,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
-/** وضعیت مشترک برنامه بین صفحه‌ها */
 object Repo {
 
     val status = MutableStateFlow(RouterStatus())
@@ -20,9 +19,9 @@ object Repo {
     val refreshing = MutableStateFlow(false)
     val lastRefresh = MutableStateFlow(0L)
     val message = MutableStateFlow("")
-    /** متن مرحلهٔ فعلی اسکن (برای انیمیشن مرحله‌به‌مرحله روی صفحهٔ دستگاه‌ها) */
+
     val scanStep = MutableStateFlow("")
-    /** زمان سیستم که هر دستگاه برای آخرین بار واقعاً جواب داد */
+
     val seenAt = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     private var enrichJob: Job? = null
@@ -58,7 +57,6 @@ object Repo {
         }
     }
 
-    /** خواندن سریع وضعیت + دستگاه‌ها از پنل مودم */
     suspend fun quickRefresh(deep: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         refreshing.value = true
         try {
@@ -92,7 +90,6 @@ object Repo {
         }
     }
 
-    /** اسکن کامل شبکه محلی (ping/tcp sweep + جدول ARP) */
     /** Always ends with a usable list: panel table, then a fast local sweep. */
     suspend fun ensureDevices(force: Boolean = false): List<Device> {
         quickRefresh(force)
@@ -119,40 +116,59 @@ object Repo {
         }
     }
 
-
-    /**
-     * اسکن «سخت‌گیرانه»: فقط دستگاهی که همین لحظه جواب می‌دهد.
-     *
-     *  • هیچ ردیفی از جدول ARP یا جدول اجارهٔ DHCP به‌عنوان «حاضر» پذیرفته نمی‌شود؛
-     *    آن دو فقط برای «نام» و «MAC» استفاده می‌شوند.
-     *  • هر دستگاهی که ICMP یا یکی از پورت‌های واقعی را جواب دهد، همان لحظه
-     *    به فهرست اضافه می‌شود (رادار یکی‌یکی روشن می‌شود).
-     *  • در پایان، فهرست به‌طور کامل جایگزین می‌شود؛ پس دستگاهی که در این اسکن
-     *    جواب نداده باشد از صفحه حذف می‌شود.
-     */
     suspend fun liveScan(): Int = withContext(Dispatchers.IO) {
         scanning.value = true
         scanProgress.value = 0f
         try {
             val net = NetScan.currentNet(App.instance) ?: run {
-                message.value = "به وای‌فای وصل نیستی"
+                message.value = "You are not on Wi-Fi"
                 scanStep.value = ""
                 scanning.value = false
                 return@withContext 0
             }
-            scanStep.value = "شبکهٔ محلی: ${net.base}.0/24"
+            scanStep.value = "local subnet"
 
-            // نام‌ها از پنل مودم خوانده می‌شوند — فقط برای نام، نه برای حضورداشتن
             val panelNames = HashMap<String, Device>()
             try {
                 if (RouterApi.status(false).reachable) {
-                    scanStep.value = "خواندن نام دستگاه‌ها از پنل مودم…"
+                    scanStep.value = "Reading device names from the modem panel…"
                     RouterApi.devices().forEach { panelNames[it.ip] = it }
                 }
             } catch (_: Throwable) {
             }
 
-            scanStep.value = "پینگ + تست پورت روی ۲۵۴ آدرس…"
+            // The modem's own table costs one telnet round-trip and already knows the
+            // names it handed out, so it beats a 254-address sweep whenever it answers.
+            val arpRows = try {
+                ArpDevices.fetch()
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            if (arpRows.isNotEmpty()) {
+                scanStep.value = "Modem ARP table"
+                val rows = arpRows.map { row ->
+                    Device(
+                        ip = row.ip,
+                        mac = row.mac,
+                        name = row.name,
+                        vendor = row.vendor,
+                        online = true,
+                        source = "arp",
+                        nameSource = row.nameSource
+                    )
+                }
+                applyLive(rows)
+                val now = System.currentTimeMillis()
+                seenAt.value = rows.associate { it.ip to now }
+                Prefs.lastScanAt = now
+                scanStep.value = ""
+                scanProgress.value = 0f
+                scanning.value = false
+                message.value = rows.size.toString() + " devices, direct from the modem's ARP table"
+                return@withContext rows.size
+            }
+
+            scanStep.value = "Ping + port probe of 254 addresses…"
             val arp = NetScan.arpTable()
             val found = LinkedHashMap<String, Device>()
             val lock = Any()
@@ -183,7 +199,7 @@ object Repo {
                 }
             )
 
-            scanStep.value = "حذف دستگاه‌هایی که جواب ندادند…"
+            scanStep.value = "Dropping devices that did not answer…"
             applyLive(found.values.toList())
             scanStep.value = ""
             Prefs.lastScanAt = System.currentTimeMillis()
@@ -192,12 +208,12 @@ object Repo {
             } catch (_: Throwable) {
             }
             enrichAllNames()
-            message.value = if (found.isEmpty()) "هیچ دستگاهی جواب نداد" else ""
+            message.value = if (found.isEmpty()) "No device answered" else ""
             scanning.value = false
             scanProgress.value = 0f
             found.size
         } catch (t: Throwable) {
-            message.value = "اسکن نشد: " + (t.message ?: "")
+            message.value = "Scan failed: " + (t.message ?: "")
             scanStep.value = ""
             scanning.value = false
             scanProgress.value = 0f
@@ -205,7 +221,6 @@ object Repo {
         }
     }
 
-    /** ادغام نتایج مودم و اسکن محلی (بدون تکرار) */
     fun merge(incoming: List<Device>) {
         val map = LinkedHashMap<String, Device>()
         for (d in devices.value) {
@@ -227,10 +242,6 @@ object Repo {
         devices.value = map.values.sortedBy { ipNum(it.ip) }
     }
 
-    /**
-     * لیست «واقعی» شبکه: فقط دستگاه‌هایی که همین حالا جواب داده‌اند.
-     * هر دستگاهی که قطع شود از لیست بیرون می‌رود (نه اینکه با نقطه‌ی خاکستری بماند).
-     */
     fun applyLive(found: List<Device>) {
         val previous = devices.value.associateBy { key(it) }
         val out = ArrayList<Device>()
@@ -250,7 +261,6 @@ object Repo {
         lastRefresh.value = System.currentTimeMillis()
     }
 
-    /** گوشی خودمان هم در شبکه آدرس دارد: همان یک ردیف با برچسب «این دستگاه». */
     private fun addSelf(list: MutableList<Device>) {
         val ip = NetScan.selfIp()
         if (ip.isEmpty()) return
@@ -262,28 +272,24 @@ object Repo {
                 existing.copy(
                     ip = existing.ip.ifEmpty { ip },
                     mac = existing.mac.ifEmpty { mac },
-                    name = "این دستگاه",
+                    name = "This device",
                     source = "self"
                 )
             )
         } else {
-            list.add(Device(ip, mac, "این دستگاه", android.os.Build.MODEL, true, "self"))
+            list.add(Device(ip, mac, "This device", android.os.Build.MODEL, true, "self"))
         }
     }
 
     /** Does this row belong to the phone that is running the app? */
     fun isSelf(d: Device): Boolean =
-        d.source == "self" || d.name == "این دستگاه" || (d.ip.isNotEmpty() && d.ip == NetScan.selfIp())
+        d.source == "self" || d.name == "This device" || (d.ip.isNotEmpty() && d.ip == NetScan.selfIp())
 
-    /**
-     * نام واقعی یک دستگاه. اگر هیچ نامی وجود نداشته باشد رشته‌ی خالی برمی‌گردد،
-     * پس نوتیفیکیشن هرگز MAC را به جای نام نشان نمی‌دهد.
-     */
     fun nameOf(ip: String, mac: String, discovered: String): String {
         val custom = Prefs.deviceNames[mac.uppercase()]
         if (!custom.isNullOrBlank()) return custom
         if (discovered.isNotBlank()) return discovered
-        if (ip.isNotEmpty() && ip == NetScan.selfIp()) return "این دستگاه"
+        if (ip.isNotEmpty() && ip == NetScan.selfIp()) return "This device"
         return ""
     }
 
