@@ -14,9 +14,9 @@ Broadcom CLI — glass UI, live lamps, automatic panel login, a telnet/SSH tunne
 </p>
 
 <p align="center">
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0"><img src="../../docs/btn-universal.svg" width="215" alt="Download"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
-  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.1"><img src="../../docs/btn-universal.svg" width="215" alt="Download"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.1"><img src="../../docs/btn-arm64.svg" width="215" alt="arm64"></a>
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.1"><img src="../../docs/btn-arm32.svg" width="215" alt="arm32"></a>
 </p>
 
 <img src="../../docs/divider.svg" alt="" width="100%">
@@ -317,12 +317,12 @@ phones) or `ModemGlass-1.10.1-universal.apk` completely, then install (Android 8
 
 | File | Size | Direct download | File page |
 |---|---|---|---|
-| universal (recommended) | 47.1 MB | [download](https://drive.google.com/uc?export=download&id=1uyzzPv88uLtsaG24BS3JdHwkT45zadTv) | [open](https://drive.google.com/file/d/1uyzzPv88uLtsaG24BS3JdHwkT45zadTv/view) |
-| arm64-v8a | 17.0 MB | [download](https://drive.google.com/uc?export=download&id=12jRRNy-71YG3gC9s_rX5kj_5tROpHq_u) | [open](https://drive.google.com/file/d/12jRRNy-71YG3gC9s_rX5kj_5tROpHq_u/view) |
-| armeabi-v7a | 12.7 MB | [download](https://drive.google.com/uc?export=download&id=1mcKICQpR5pbjH0FI8vLeAxCeZ_e45vse) | [open](https://drive.google.com/file/d/1mcKICQpR5pbjH0FI8vLeAxCeZ_e45vse/view) |
-| SHA-256 checksums | 1 KB | [download](https://drive.google.com/uc?export=download&id=1wyCI-r7Se6dxlfQ5lHABbtB1Gwl5VRzN) | [open](https://drive.google.com/file/d/1wyCI-r7Se6dxlfQ5lHABbtB1Gwl5VRzN/view) |
+| universal (recommended) | 45.8 MB | [download](https://drive.google.com/uc?export=download&id=1DmgYjlBREyWwE7-m6XfVZ3m7zkuw2ajr) | [open](https://drive.google.com/file/d/1DmgYjlBREyWwE7-m6XfVZ3m7zkuw2ajr/view) |
+| arm64-v8a | 15.6 MB | [download](https://drive.google.com/uc?export=download&id=1-nrAn68owjcEXiPa6tKrY1EicWxeCmQq) | [open](https://drive.google.com/file/d/1-nrAn68owjcEXiPa6tKrY1EicWxeCmQq/view) |
+| armeabi-v7a | 11.4 MB | [download](https://drive.google.com/uc?export=download&id=119I1_jAPvug5ijDITHrRAzy_Z0j2OgPL) | [open](https://drive.google.com/file/d/119I1_jAPvug5ijDITHrRAzy_Z0j2OgPL/view) |
+| SHA-256 checksums | 1 KB | [download](https://drive.google.com/uc?export=download&id=1ZybhBDQDLMyI0RwWDqlxA0WxSP_FnQu5) | [open](https://drive.google.com/file/d/1ZybhBDQDLMyI0RwWDqlxA0WxSP_FnQu5/view) |
 
-All files are readable by anyone with the link (no sign-in). The previous 1.9.0 files were
+All files are readable by anyone with the link (no sign-in). The previous 1.10.0 files were
 removed from Drive.
 
 > If Android says **App not installed / package appears to be invalid**: 1) uninstall the old
@@ -406,6 +406,6 @@ modified or derivative work is **not** (CC BY-ND 4.0). Full text: [LICENSE](../.
 repository rules: [AGENTS.md](../../AGENTS.md)
 
 <p align="center">
-<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0">📦 Release 1.10.0</a> ·
+<a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.1">📦 Release 1.10.0</a> ·
 <a href="../../README.md">🏠 Project index</a>
 </p>
