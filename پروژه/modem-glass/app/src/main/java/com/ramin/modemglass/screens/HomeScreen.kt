@@ -2,6 +2,7 @@ package com.ramin.modemglass.screens
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
@@ -22,7 +23,6 @@ import com.ramin.modemglass.data.CliAction
 import com.ramin.modemglass.data.toRate
 import com.ramin.modemglass.ui.GlassDrawable
 import com.ramin.modemglass.ui.Modem3DView
-import com.ramin.modemglass.ui.MotionHero
 import com.ramin.modemglass.ui.Palette
 import com.ramin.modemglass.ui.Screen
 import com.ramin.modemglass.ui.Sheets
@@ -57,7 +57,6 @@ class HomeScreen(
 ) : Screen(context) {
 
     private lateinit var model: Modem3DView
-    private var motion: MotionHero? = null
     private lateinit var heroStage: FrameLayout
     private lateinit var statusChip: LinearLayout
     private lateinit var statusDot: View
@@ -156,24 +155,44 @@ class HomeScreen(
         )
 
         heroStage = frame
-        model = Modem3DView(context)
-        model.onTooSlow = { switchToMotion() }
+
+        // The hero is a lit cut-out render: glow behind the case and a warm floor line, so a
+        // nearly black router still reads on the dark glass card. No decoder, no video, no
+        // WebView — the picture is on screen from the first frame on every phone.
+        val still = ImageView(context)
+        still.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        still.setImageBitmap(heroBitmap())
+        still.visibility = if (still.drawable != null) View.VISIBLE else View.GONE
         frame.addView(
-            model,
+            still,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
-        if (Prefs.heroVideo) showMotion()
 
-        // transparent catcher: dragging anywhere inside the card rotates the model
-        val catcher = View(context)
-        catcher.isClickable = true
-        catcher.setOnTouchListener { v, ev ->
-            val moved = ev.actionMasked == android.view.MotionEvent.ACTION_MOVE
-            model.feed(ev)
-            if (!moved) v.performClick()
-            true
+        // Live 3D is optional (Settings → Battery), because it costs frames and battery.
+        if (Prefs.live3d && still.drawable != null) {
+            model = Modem3DView(context)
+            frame.addView(
+                model,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+            still.visibility = View.GONE
+            // transparent catcher: dragging anywhere inside the card rotates the model
+            val catcher = View(context)
+            catcher.isClickable = true
+            catcher.setOnTouchListener { v, ev ->
+                val moved = ev.actionMasked == android.view.MotionEvent.ACTION_MOVE
+                model.feed(ev)
+                if (!moved) v.performClick()
+                true
+            }
+            frame.addView(catcher, FrameLayout.LayoutParams(-1, -1))
+        } else if (Prefs.live3d) {
+            model = Modem3DView(context)
+            frame.addView(
+                model,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
         }
-        frame.addView(catcher, FrameLayout.LayoutParams(-1, -1))
 
         val bottom = row {
             setPadding(dp(18f), 0, dp(18f), dp(14f))
@@ -181,11 +200,10 @@ class HomeScreen(
             addView(heroBadge, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val reset = iconCircle(R.drawable.ic_refresh, 34f, Palette.INK, Palette.ACCENT)
             reset.setOnClickOnce {
-                val m = motion
-                if (m != null && m.visibility == View.VISIBLE) {
-                    m.resume()
-                } else {
+                if (::model.isInitialized) {
                     model.resetView()
+                } else {
+                    toast("Still render — turn on the live 3D view in Settings → Battery")
                 }
             }
             addView(reset)
@@ -200,40 +218,11 @@ class HomeScreen(
         return frame
     }
 
-    /** The GPU is dropping frames: play the rendered loop of the same model instead. */
-    private fun switchToMotion() {
-        if (!Prefs.heroVideo) {
-            Prefs.heroVideo = true
-            toast("Smooth video mode on — same model, lighter on this phone")
-        }
-        showMotion()
-    }
-
-    private fun showMotion() {
-        if (motion == null) {
-            val m = MotionHero(context)
-            m.onFail = {
-                // no alpha decoder: the still frame of the same render stays on screen
-                if (::heroBadge.isInitialized) heroBadge.text = "Still image"
-            }
-            motion = m
-            heroStage.addView(
-                m,
-                0,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            )
-            m.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                m.fitTo(v.width, v.height)
-            }
-        }
-        val m = motion ?: return
-        m.visibility = View.VISIBLE
-        m.resume()
-        model.visibility = View.GONE
-        if (::heroBadge.isInitialized) heroBadge.text = "Slow rotation · no background"
+    /** The staged cut-out, decoded once per screen. */
+    private fun heroBitmap(): android.graphics.Bitmap? = try {
+        context.assets.open("modem_hero.webp").use { BitmapFactory.decodeStream(it) }
+    } catch (t: Throwable) {
+        null
     }
 
     private fun modemLine(): String {
@@ -542,15 +531,16 @@ class HomeScreen(
         rebuildKpis(st)
         // the badge under the card only reports the modem state; it never sits on
         // top of the model any more
-        if (Prefs.heroVideo) {
-            heroBadge.text = if (online) "Modem online · slow rotation" else "Slow rotation · no background"
-        } else {
-            heroBadge.text = if (online) "Live view · online" else "Live view"
+        heroBadge.text = when {
+            Prefs.live3d && online -> "Live 3D · online"
+            Prefs.live3d -> "Live 3D view"
+            online -> "Modem online · still render"
+            else -> "Still render · no background"
         }
         heroBadge.setTextColor(if (online) Palette.GREEN else Palette.INK2)
         renderInfo(st)
         launchJob { refreshConnection() }
-        model.setLedStates(
+        if (::model.isInitialized) model.setLedStates(
             power = st.reachable,
             dsl = st.reachable,
             internet = st.online,
@@ -576,13 +566,11 @@ class HomeScreen(
     private fun LinearLayout.children(): List<View> = (0 until childCount).map { getChildAt(it) }
 
     override fun onHide() {
-        motion?.pause()
     }
 
     override fun onShow() {
         startCollectors()
-        if (::model.isInitialized && !Prefs.heroVideo) model.nudge()
-        motion?.resume()
+        if (::model.isInitialized) model.nudge()
         if (::modemSubtitle.isInitialized) modemSubtitle.text = modemLine()
         renderInfo(Repo.status.value)
         refresh(false)

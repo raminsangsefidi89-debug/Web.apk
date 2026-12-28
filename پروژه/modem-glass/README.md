@@ -86,10 +86,35 @@ Broadcom CLI — glass UI, live lamps, automatic panel login, a telnet/SSH tunne
   Persian code comment was removed or rewritten. This README and `docs/` are English too.
 
 **6) Hero image rebuilt**
-- The home-screen modem is now a background-free PNG cut-out (`assets/modem_hero.webp`,
-  1000 × 1283, 104 KB) rendered with `CENTER_INSIDE` — it is visible from the first frame, on
-  every screen width, with no black box and no transparent-hole artefacts. The transparent WebM
-  loop remains as the animated option.
+- The home-screen modem is a background-free cut-out (`assets/modem_hero.webp`, 1000 × 1283)
+  rendered with `CENTER_INSIDE` — visible from the first frame, on every screen width, with no
+  black box and no transparent-hole artefacts.
+
+## 🆕 Version 1.10.1 — a model you can actually see, and a battery card
+
+**1) The model was invisible, and now it is not**
+- Measured cause: the cut-out was almost black (mean luminance 44 of 255, 90th percentile 87).
+  On the near-black glass card it read as “no model”, and the WebView of the motion loop was
+  drawn on top of the still from the first frame.
+- The render now has its own light: a cool radial glow behind the case, a warm floor line under
+  the base, and a gamma + gain lift so the shell, the lamp row and the ports all read. The
+  picture is decoded from the asset directly — no WebView, no decoder, no timing to lose.
+
+**2) The video loop is gone**
+- `modem_motion.webm`, both posters and `MotionHero` were removed, which takes about 1.2 MB out
+  of the APK and removes a whole class of “it never started” failures.
+
+**3) Battery section in Settings**
+- **Battery saver / Balanced / Maximum**, applied the moment you tap one.
+  Saver: no background service, no auto refresh, no animations, still render only.
+  Balanced: animations on, the open device list refreshes every 20 s.
+  Maximum: refresh every 10 s, background watching allowed, live 3D allowed.
+- Separate switches that really do something: **Card animations** (all entrances go through
+  `animateIn`, which now honours the setting), **Auto refresh the device list**, and **Live 3D
+  model in the hero card** (the real mesh, rotatable by finger — off by default because it costs
+  frames and battery).
+- The card shows this phone's own **level, charging state and temperature**, read from the
+  battery broadcast, never from the modem.
 
 <img src="../../docs/divider.svg" alt="" width="100%">
 
@@ -285,8 +310,8 @@ what the modem's own buttons post; if the firmware refuses, the MAC is shown for
 
 ## 🚀 Install and build
 
-**Install (version 1.10.0):** download `ModemGlass-1.10.0-arm64-v8a.apk` (smaller, for current
-phones) or `ModemGlass-1.10.0-universal.apk` completely, then install (Android 8 and newer).
+**Install (version 1.10.1):** download `ModemGlass-1.10.1-arm64-v8a.apk` (smaller, for current
+phones) or `ModemGlass-1.10.1-universal.apk` completely, then install (Android 8 and newer).
 
 ### Direct downloads (Google Drive)
 
@@ -327,7 +352,8 @@ version number comes from `app/build.gradle.kts`.
 
 | Tag | Files | Status |
 |---|---|---|
-| `v1.10.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | ✅ stable |
+| `v1.10.1` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | ✅ stable |
+| `v1.10.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
 | `v1.9.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
 | `v1.8.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
 | `v1.7.0` | five APKs + `SHA256SUMS.txt` + `BUILD.txt` | 🗄 archive |
@@ -344,7 +370,7 @@ version number comes from `app/build.gradle.kts`.
 - The panel structure of old D-Link firmware differs between builds; some values may not be read.
 - “Panel actions” depend on the real forms of the firmware; if a page is not discovered, the page
   itself opens in the glass frame.
-- The speed test needs internet and is limited on some networks.
+- The live 3D hero is opt-in: it is a software renderer, so on a weak phone the still render looks better and lasts longer on a charge.
 - The modem speaks plain HTTP and has no TLS.
 - This firmware's CLI has no lamp-off, sleep or halt command. The app tests the candidate paths
   and reports them as missing rather than pretending they exist.

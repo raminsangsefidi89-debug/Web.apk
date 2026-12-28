@@ -47,10 +47,41 @@ object Prefs {
         get() = s().getBoolean("auto_login", true)
         set(v) = s().edit().putBoolean("auto_login", v).apply()
 
-    /** The transparent rendered loop is the default hero (the live view is the fallback). */
-    var heroVideo: Boolean
-        get() = s().getBoolean("hero_video", true)
-        set(v) = s().edit().putBoolean("hero_video", v).apply()
+    /** The still, lit cut-out is the hero. Live 3D is an opt-in extra (see the battery card). */
+    var live3d: Boolean
+        get() = s().getBoolean("hero_live3d", false)
+        set(v) = s().edit().putBoolean("hero_live3d", v).apply()
+
+    /** saver · balanced · max — see the Battery card in Settings. */
+    var batteryMode: String
+        get() = s().getString("battery_mode", "balanced") ?: "balanced"
+        set(v) = s().edit().putString("battery_mode", v).apply()
+
+    /** Card entrance animations and the small motion effects. */
+    var motionEffects: Boolean
+        get() = s().getBoolean("motion_effects", true)
+        set(v) = s().edit().putBoolean("motion_effects", v).apply()
+
+    /** Automatic refresh of the device list while its screen is open. */
+    var autoScan: Boolean
+        get() = s().getBoolean("auto_scan", true)
+        set(v) = s().edit().putBoolean("auto_scan", v).apply()
+
+    /** True when the current mode still allows animations. */
+    fun effectsOn(): Boolean = motionEffects && batteryMode != "saver"
+
+    /** How often the open Devices screen scans again, by mode. */
+    fun scanEveryMs(): Long = when (batteryMode) {
+        "saver" -> 60_000L
+        "max" -> 10_000L
+        else -> 20_000L
+    }
+
+    /** True when the open Device screen may scan on its own. */
+    fun autoScanOn(): Boolean = autoScan && batteryMode != "saver"
+
+    /** Background watching needs the "max" or "balanced" mode; saver never runs a service. */
+    fun watchAllowed(): Boolean = batteryMode != "saver"
 
     var scanBoxFraction: Float
         get() = s().getFloat("scan_box_fraction", 0.64f).coerceIn(0.28f, 0.92f)

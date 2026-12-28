@@ -134,7 +134,7 @@ object DeviceWatch {
     fun applyPreference(context: Context) {
         ensureChannels(context)
 
-        if (Prefs.watchOnlyForeground) {
+        if (Prefs.watchOnlyForeground || !Prefs.watchAllowed()) {
             WatchService.stop(context)
             cancel(context)
             return
