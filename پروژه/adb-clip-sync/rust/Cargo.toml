@@ -1,0 +1,46 @@
+[package]
+name = "adb-clipboard-sync"
+version = "3.1.0"
+edition = "2021"
+rust-version = "1.77"
+description = "High-performance Rust + Slint ADB clipboard synchronization for Windows"
+license = "CC-BY-ND-4.0"
+default-run = "ADB-Clipboard-Sync"
+
+[lib]
+name = "adb_clipboard_sync"
+path = "src/lib.rs"
+
+[build-dependencies]
+slint-build = "=1.9.2"
+
+[[bin]]
+name = "ADB-Clipboard-Sync"
+path = "src/main.rs"
+
+[dependencies]
+# Image codecs are pure Rust and are shared by the Android and Windows paths.
+image = { version = "=0.25.5", default-features = false, features = ["png", "jpeg", "bmp"] }
+
+[target.'cfg(windows)'.dependencies]
+slint = { version = "=1.9.2", default-features = false, features = [
+  "std",
+  "backend-winit",
+  "renderer-software",
+  "software-renderer-systemfonts",
+  "compat-1-2",
+] }
+windows-sys = { version = "=0.59.0", features = [
+  "Win32_Foundation",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_Ole",
+] }
+tray-icon = { version = "=0.21.3", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,219 @@
+name: ADB Clipboard Sync Rust
+
+on:
+  push:
+    branches: ["arena/*"]
+    # This Rust-specific tag deliberately does not match the legacy WPF
+    # adb-clip-sync-v* trigger. WPF 2.0.0 remains reference/history only.
+    tags: ["adb-clip-sync-rust-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_DIR: پروژه/adb-clip-sync
+  RELEASE_DIR: پروژه/adb-clip-sync/rust/dist/release
+  RELEASE_NAME: ADB-Clipboard-Sync-3.1.0-Windows-x64-Setup.exe
+
+jobs:
+  windows-rust:
+    name: Build, test, package, and smoke-test Rust + Slint Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run Rust tests
+        shell: bash
+        run: |
+          set +e
+          cargo test --manifest-path "${PROJECT_DIR}/rust/Cargo.toml" > "${PROJECT_DIR}/rust/rust-test.log" 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            python - "${PROJECT_DIR}/rust/rust-test.log" <<'PY'
+          from pathlib import Path
+          import sys
+
+          log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          def escape(value):
+              return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          selected = []
+          for index, line in enumerate(log):
+              if "error[" in line or "error:" in line or "panicked at" in line:
+                  selected.append(index)
+          if not selected:
+              selected = list(range(max(0, len(log) - 80)))
+          for index in selected[:80]:
+              context = " | ".join(log[index:min(index + 8, len(log))])
+              print("::error::" + escape(context)[:1900])
+          PY
+          fi
+          exit "$status"
+
+      - name: Build release executable
+        shell: bash
+        run: cargo build --release --manifest-path "${PROJECT_DIR}/rust/Cargo.toml"
+
+      - name: Verify executable and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "${PROJECT_DIR}/rust/target/release/ADB-Clipboard-Sync.exe"
+          python - "${PROJECT_DIR}/rust/Cargo.toml" "${PROJECT_DIR}/rust/target/release/ADB-Clipboard-Sync.exe" <<'PY'
+          from pathlib import Path
+          import sys
+
+          cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
+          executable = Path(sys.argv[2])
+          if 'version = "3.1.0"' not in cargo:
+              raise SystemExit("Cargo.toml is not version 3.1.0")
+          if executable.read_bytes()[:2] != b"MZ":
+              raise SystemExit("Release executable is not a Windows PE file")
+          print("Rust 3.1.0 Windows executable verified.")
+          PY
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $makensis)) { throw "NSIS makensis.exe was not installed at $makensis" }
+
+      - name: Stage complete Rust release payload
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "adb-clip-rust-stage-${{ github.run_id }}"
+          python "${{ env.PROJECT_DIR }}/rust/packaging/release.py" stage --project-dir "${{ env.PROJECT_DIR }}" --build-dir "${{ env.PROJECT_DIR }}/rust/target/release" --stage-dir $stage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "STAGE_DIR=$stage" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build NSIS installer and SHA256 sidecar
+        shell: pwsh
+        run: |
+          python "${{ env.PROJECT_DIR }}/rust/packaging/release.py" build --project-dir "${{ env.PROJECT_DIR }}" --stage-dir $env:STAGE_DIR --output-dir "${{ env.RELEASE_DIR }}" --makensis 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify release files and no ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "${RELEASE_DIR}"
+          test -f "${RELEASE_NAME}"
+          test -f "${RELEASE_NAME}.sha256"
+          sha256sum -c --quiet "${RELEASE_NAME}.sha256"
+          if find . -maxdepth 1 -type f -name '*.zip' -print -quit | grep -q .; then
+            echo 'A ZIP artifact was produced; this release must contain only NSIS + SHA256.' >&2
+            exit 1
+          fi
+          printf 'NSIS installer and SHA256 sidecar verified; no ZIP produced.\n'
+
+      - name: Smoke-test silent installer and bundled ADB
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            $installer = Join-Path $env:GITHUB_WORKSPACE "${{ env.RELEASE_DIR }}/${{ env.RELEASE_NAME }}"
+            $installDir = Join-Path $env:TEMP "adb-clip-rust-smoke-${{ github.run_id }}"
+            if (Test-Path $installDir) { Remove-Item -Recurse -Force $installDir }
+            Write-Host "Running silent installer: $installer"
+            Write-Host "Install directory: $installDir"
+            $process = Start-Process -FilePath $installer -ArgumentList '/S', "/D=$installDir" -Wait -PassThru -NoNewWindow
+            Write-Host "Installer exit code: $($process.ExitCode)"
+            if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
+            $verifyOutput = python "${{ env.PROJECT_DIR }}/rust/packaging/release.py" verify-installed --stage-dir $env:STAGE_DIR --install-dir $installDir 2>&1
+            $verifyExit = $LASTEXITCODE
+            $verifyOutput | ForEach-Object { Write-Host $_ }
+            if ($verifyExit -ne 0) { throw "Payload verification failed: $verifyOutput" }
+            $adb = Join-Path $installDir 'tools\windows-x64\adb.exe'
+            $adbOutput = & $adb version 2>&1
+            $adbExit = $LASTEXITCODE
+            $adbOutput | ForEach-Object { Write-Host $_ }
+            if ($adbExit -ne 0) { throw "Bundled adb.exe version failed with exit code ${adbExit}: $adbOutput" }
+            Write-Host 'Silent installer payload and bundled ADB smoke tests passed.'
+          } catch {
+            $message = $_.Exception.Message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Host "::error::$message"
+            exit 1
+          }
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-clip-sync-rust-windows-x64-release
+          path: |
+            ${{ env.RELEASE_DIR }}/${{ env.RELEASE_NAME }}
+            ${{ env.RELEASE_DIR }}/${{ env.RELEASE_NAME }}.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adb-clip-sync-rust-build-log-${{ github.run_id }}
+          path: |
+            ${{ env.PROJECT_DIR }}/rust/rust-test.log
+            ${{ env.RELEASE_DIR }}/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish-release:
+    name: Publish Rust 3.1.0 GitHub release
+    if: startsWith(github.ref, 'refs/tags/adb-clip-sync-rust-v')
+    needs: windows-rust
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download validated release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: adb-clip-sync-rust-windows-x64-release
+          path: release
+
+      - name: Publish installer and SHA256 to GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ "$tag" != "adb-clip-sync-rust-v3.1.0" ]]; then
+            echo "Unexpected release tag: $tag" >&2
+            exit 1
+          fi
+          installer="release/${RELEASE_NAME}"
+          checksum="${installer}.sha256"
+          test -f "$installer"
+          test -f "$checksum"
+          (cd release && sha256sum -c --quiet "${RELEASE_NAME}.sha256")
+          cat > /tmp/adb-clip-rust-release-notes.md <<'EOF'
+          ## ADB Clipboard Sync 3.1.0 — Rust + Slint
+
+          - Pure-Rust Windows x64 application with a modern animated Slint interface.
+          - Searchable, memory-only clipboard history (20 unique items) with restore and clear actions.
+          - Per-user NSIS installer with bundled ADB and Android clipboard helper payload.
+          - Includes a SHA256 sidecar; no ZIP is produced for this release.
+
+          Validation performed by this workflow: Rust tests, Windows release build,
+          silent-install payload/hash verification, and bundled `adb.exe version`.
+          Interactive Windows UI rendering and physical Android device synchronization
+          still require validation on a Windows PC and Android device.
+
+          Source: https://github.com/raminsangsefidi89-debug/Web.apk
+          EOF
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release edit "$tag" --repo "${{ github.repository }}" --title "ADB Clipboard Sync 3.1.0 — Rust + Slint" --notes-file /tmp/adb-clip-rust-release-notes.md
+            gh release upload "$tag" "$installer" "$checksum" --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$tag" "$installer" "$checksum" --repo "${{ github.repository }}" --title "ADB Clipboard Sync 3.1.0 — Rust + Slint" --notes-file /tmp/adb-clip-rust-release-notes.md --verify-tag
+          fi

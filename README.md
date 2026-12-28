@@ -103,22 +103,24 @@
 
 ## پروژهٔ ۴ — ADB Clipboard Sync
 
-<img src="docs/card-adb-clip-sync.svg" alt="ADB Clipboard Sync — Emerald Neon" width="100%">
+<img src="docs/card-adb-clip-sync.svg" alt="ADB Clipboard Sync — Rust + Slint" width="100%">
 
-**هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد اندروید و ویندوز با Emerald Neon**
+**هم‌گام‌سازی دوطرفهٔ کلیپ‌بورد اندروید و ویندوز با Rust + Slint**
 
-- پنجرهٔ اصلی، لیست دستگاه‌ها، لاگ، تنظیمات، About و نوتیف گرافیکی
-- installer واحد برای نصب تازه و آپگرید؛ نسخهٔ ZIP قابل حمل
-- فقط کلیپ‌های متن غیرخالی و تغییرکرده، با جلوگیری از echo loop
+- رابط تیره با کارت‌های مدرن، پیش‌نمایش متن/تصویر و انیمیشن‌های نرم
+- تاریخچهٔ جست‌وجوپذیر تا ۲۰ آیتم در حافظه، با بازیابی به Windows یا Android
+- تشخیص دستگاه، monitoring، تنظیمات پایدار و tray
+- installer پر-user با NSIS و SHA256؛ بدون ZIP در ریلیز Rust
 
 <p align="center">
-  <b>Windows x64:</b> installer، ZIP و EXE به‌صورت محلی ساخته می‌شوند؛ انتشار GitHub بعد از آزمون واقعی Windows انجام می‌شود.<br>
-  بستن پنجره به tray minimize می‌شود و هم‌گام‌سازی در پس‌زمینه ادامه دارد؛ برای خروج، راست‌کلیک روی tray و <b>Exit</b> را انتخاب کنید.
+  <b>Windows x64 3.1.0:</b> خروجی پس از تست‌های CI و نصب silent ساخته می‌شود؛ رندر تعاملی و اتصال گوشی نیازمند validation واقعی است.<br>
+  بستن پنجره به tray minimize می‌شود؛ تاریخچهٔ کلیپ‌بورد فقط در حافظه است و با خروج پاک می‌شود.
 </p>
 
 <p align="center">
+  <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0"><b>📥 دانلود Windows 3.1.0 ←</b></a>
   <a href="پروژه/adb-clip-sync/releases/README.md"><b>📦 وضعیت artifactها و checksum ADB ←</b></a>
-  <a href="پروژه/adb-clip-sync/README.md"><b>📖 راهنمای کامل و تصاویر برنامه ←</b></a>
+  <a href="پروژه/adb-clip-sync/README.md"><b>📖 راهنمای کامل برنامه ←</b></a>
 </p>
 
 <img src="docs/divider.svg" alt="" width="100%">
@@ -136,7 +138,8 @@
 | ماشین‌ساز ۳D | `godot-2.0.1` و `godot-2.0.0` | APKهای بومی Godot | ✅/🗄 پایدار و آرشیو |
 | ماشین‌ساز ۳D | `game-1.4.0` تا `game-1.0.0` | APKهای نسخهٔ وب/Android | 🗄 آرشیو |
 | Arena Web | `arena-web-v*` | پنج APK + `SHA256SUMS.txt` پس از بیلد | ⏳ در انتظار بیلد CI |
-| ADB Clipboard Sync | `adb-clip-sync-v1.6.0` (محلی، منتشرنشده) | installer، ZIP، EXE مستقل و `SHA256SUMS.txt` | ⏳ در انتظار آزمون Windows و انتشار |
+| ADB Clipboard Sync | [adb-clip-sync-rust-v3.1.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0) | NSIS installer + SHA256 | ✅ منتشر شد |
+| ADB Clipboard Sync | [adb-clip-sync-v2.0.0](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0) | WPF reference: installer، ZIP و checksumها | 🗄 مرجع تاریخی |
 
 <p align="center">
   <a href="https://github.com/raminsangsefidi89-debug/Web.apk/releases"><img src="docs/btn-all.svg" width="260" alt="صفحهٔ همهٔ ریلیزها"></a>
