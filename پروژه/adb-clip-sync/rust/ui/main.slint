@@ -9,18 +9,19 @@ import {
 } from "std-widgets.slint";
 
 export component MainWindow inherits Window {
-    title: "ADB Clipboard Sync 3.0.0 — Rust + Slint";
-    preferred-width: 780px;
-    preferred-height: 590px;
-    width: 780px;
-    height: 590px;
-    background: #111827;
+    title: "ADB Clipboard Sync 3.1.0 — Rust + Slint";
+    preferred-width: 900px;
+    preferred-height: 720px;
+    width: 900px;
+    height: 720px;
+    background: #0b1220;
     default-font-size: 14px;
 
     in-out property <string> status_text: "Starting Rust worker…";
     in-out property <string> log_text: "Ready";
     in-out property <string> windows_preview: "Empty clipboard";
     in-out property <string> android_preview: "No Android clip loaded";
+    in-out property <string> device_summary: "Scanning for devices…";
     in-out property <string> adb_path: "";
     in-out property <string> interval_text: "2000";
     in-out property <string> selected_serial: "";
@@ -31,6 +32,11 @@ export component MainWindow inherits Window {
     in-out property <[string]> device_serials;
     in-out property <image> windows_image;
     in-out property <image> android_image;
+    in-out property <[StandardListViewItem]> history_list;
+    in-out property <[string]> history_ids;
+    in-out property <string> selected_history: "";
+    in-out property <string> history_query_text: "";
+    in-out property <bool> animation_phase: false;
 
     callback refresh_devices();
     callback sync_now(string);
@@ -39,53 +45,314 @@ export component MainWindow inherits Window {
     callback select_device(string);
     callback device_chosen(string);
     callback toggle_monitoring();
+    callback search_history(string);
+    callback clear_history();
+    callback copy_history_to_windows(string);
+    callback send_history_to_android(string);
     callback quit_app();
 
-    VerticalBox {
-        padding: 18px;
-        spacing: 12px;
+    // A slow, subtle accent animation keeps the window alive without using
+    // CPU-intensive effects or requiring a GPU renderer.
+    Timer {
+        interval: 1600ms;
+        running: true;
+        triggered => { root.animation_phase = !root.animation_phase; }
+    }
 
-        Text {
-            text: "ADB Clipboard Sync";
-            color: #f9fafb;
-            font-size: 25px;
-            font-weight: 700;
+    VerticalBox {
+        padding: 20px;
+        spacing: 14px;
+
+        HorizontalBox {
+            spacing: 14px;
+
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 16px;
+                background: #0ea5e9;
+                border-color: #7dd3fc;
+                border-width: 1px;
+
+                Rectangle {
+                    x: 12px;
+                    y: 9px;
+                    width: 28px;
+                    height: 34px;
+                    border-radius: 5px;
+                    background: #e0f2fe;
+                }
+                Rectangle {
+                    x: 17px;
+                    y: 16px;
+                    width: 18px;
+                    height: 3px;
+                    border-radius: 2px;
+                    background: #0284c7;
+                }
+                Rectangle {
+                    x: 17px;
+                    y: 24px;
+                    width: 18px;
+                    height: 3px;
+                    border-radius: 2px;
+                    background: #0284c7;
+                }
+                Rectangle {
+                    x: 17px;
+                    y: 32px;
+                    width: 12px;
+                    height: 3px;
+                    border-radius: 2px;
+                    background: #38bdf8;
+                }
+            }
+
+            VerticalBox {
+                spacing: 2px;
+                Text {
+                    text: "ADB Clipboard Sync";
+                    color: #f8fafc;
+                    font-size: 26px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "Rust + Slint  ·  Windows ↔ Android";
+                    color: #7dd3fc;
+                    font-size: 12px;
+                }
+            }
+
+            Rectangle {
+                width: 126px;
+                height: 34px;
+                border-radius: 17px;
+                background: root.monitoring ? #064e3b : #3f2d12;
+                border-color: root.monitoring ? #10b981 : #f59e0b;
+                border-width: 1px;
+                animate background {
+                    duration: 350ms;
+                    easing: ease-in-out;
+                }
+                Text {
+                    text: root.monitoring ? "LIVE" : "PAUSED";
+                    x: 39px;
+                    y: 8px;
+                    color: root.monitoring ? #6ee7b7 : #fcd34d;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
+            }
         }
-        Text {
-            text: root.status_text;
-            color: #93c5fd;
-            wrap: word-wrap;
+
+        Rectangle {
+            height: 4px;
+            background: #1e293b;
+            border-radius: 2px;
+            Rectangle {
+                width: root.animation_phase ? 190px : 100px;
+                height: 100%;
+                background: #38bdf8;
+                border-radius: 2px;
+                animate width {
+                    duration: 1400ms;
+                    easing: ease-in-out;
+                }
+            }
         }
 
         TabWidget {
             Tab {
                 title: "Clipboard";
                 VerticalBox {
-                    padding: 14px;
+                    padding: 12px;
                     spacing: 10px;
-                    Text { text: "Windows clipboard"; color: #e5e7eb; }
                     Text {
-                        text: root.windows_preview;
-                        color: #d1d5db;
+                        text: "Live clipboard";
+                        color: #f1f5f9;
+                        font-size: 19px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: "Text and images are synchronized in both directions. Empty values never clear a clipboard.";
+                        color: #94a3b8;
                         wrap: word-wrap;
                     }
-                    Image {
-                        source: root.windows_image;
-                        width: 100%;
-                        height: 190px;
-                        image-fit: contain;
+
+                    Rectangle {
+                        height: 166px;
+                        background: #111c2e;
+                        border-radius: 14px;
+                        border-color: root.monitoring ? #155e75 : #263449;
+                        border-width: 1px;
+                        animate border-color {
+                            duration: 400ms;
+                            easing: ease-in-out;
+                        }
+                        VerticalBox {
+                            padding: 10px;
+                            spacing: 6px;
+                            HorizontalBox {
+                                Text {
+                                    text: "WINDOWS CLIPBOARD";
+                                    color: #7dd3fc;
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: "SOURCE";
+                                    color: #64748b;
+                                    font-size: 10px;
+                                }
+                            }
+                            Text {
+                                text: root.windows_preview;
+                                color: #e2e8f0;
+                                wrap: word-wrap;
+                            }
+                            Image {
+                                source: root.windows_image;
+                                width: 100%;
+                                height: 76px;
+                                image-fit: contain;
+                            }
+                        }
                     }
-                    Button {
-                        text: "Copy Android → Windows";
-                        clicked => { root.copy_to_windows(root.selected_serial); }
+
+                    Rectangle {
+                        height: 142px;
+                        background: #111c2e;
+                        border-radius: 14px;
+                        border-color: #263449;
+                        border-width: 1px;
+                        VerticalBox {
+                            padding: 10px;
+                            spacing: 6px;
+                            Text {
+                                text: "ANDROID CLIPBOARD";
+                                color: #a7f3d0;
+                                font-size: 11px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: root.android_preview;
+                                color: #e2e8f0;
+                                wrap: word-wrap;
+                            }
+                            Image {
+                                source: root.android_image;
+                                width: 100%;
+                                height: 58px;
+                                image-fit: contain;
+                            }
+                        }
+                    }
+
+                    HorizontalBox {
+                        spacing: 8px;
+                        Button {
+                            text: "Copy Android → Windows";
+                            clicked => { root.copy_to_windows(root.selected_serial); }
+                        }
+                        Button {
+                            text: "Push Windows → Android";
+                            clicked => { root.sync_now(root.selected_serial); }
+                        }
                     }
                 }
             }
+
+            Tab {
+                title: "History";
+                VerticalBox {
+                    padding: 12px;
+                    spacing: 10px;
+                    Text {
+                        text: "Clipboard history";
+                        color: #f1f5f9;
+                        font-size: 19px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: "The last 20 unique clips, newest first. Search text, images, or a source.";
+                        color: #94a3b8;
+                        wrap: word-wrap;
+                    }
+                    HorizontalBox {
+                        spacing: 8px;
+                        LineEdit {
+                            text <=> root.history_query_text;
+                            placeholder-text: "Search clipboard history…";
+                            accepted => { root.search_history(self.text); }
+                        }
+                        Button {
+                            text: "Search";
+                            clicked => { root.search_history(root.history_query_text); }
+                        }
+                        Button {
+                            text: "Clear search";
+                            clicked => {
+                                root.history_query_text = "";
+                                root.search_history("");
+                            }
+                        }
+                    }
+                    StandardListView {
+                        height: 238px;
+                        model: root.history_list;
+                        current-item-changed(index) => {
+                            if (index >= 0 && index < root.history_ids.length) {
+                                root.selected_history = root.history_ids[index];
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.selected_history == "" ? "Select a history item to restore it." : "History item selected";
+                        color: #7dd3fc;
+                        wrap: word-wrap;
+                    }
+                    HorizontalBox {
+                        spacing: 8px;
+                        Button {
+                            text: "Copy to Windows";
+                            enabled: root.selected_history != "";
+                            clicked => { root.copy_history_to_windows(root.selected_history); }
+                        }
+                        Button {
+                            text: "Send to Android";
+                            enabled: root.selected_history != "";
+                            clicked => { root.send_history_to_android(root.selected_history); }
+                        }
+                    }
+                    Button {
+                        text: "Clear history (does not clear clipboards)";
+                        clicked => { root.clear_history(); }
+                    }
+                    Text {
+                        text: "History is memory-only and disappears when the app exits. Clipboard contents are not written to settings.ini.";
+                        color: #64748b;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
             Tab {
                 title: "Devices";
                 VerticalBox {
-                    padding: 14px;
+                    padding: 12px;
                     spacing: 10px;
+                    Text {
+                        text: "Android devices";
+                        color: #f1f5f9;
+                        font-size: 19px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: root.device_summary;
+                        color: #a7f3d0;
+                        wrap: word-wrap;
+                    }
                     HorizontalBox {
                         spacing: 8px;
                         Button {
@@ -108,6 +375,7 @@ export component MainWindow inherits Window {
                         accepted => { root.select_device(self.text); }
                     }
                     StandardListView {
+                        height: 190px;
                         model: root.device_list;
                         current-item-changed(index) => {
                             if (index >= 0 && index < root.device_serials.length) {
@@ -115,30 +383,59 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
-                    Text {
-                        text: root.android_preview;
-                        color: #d1d5db;
-                        wrap: word-wrap;
-                    }
-                    Image {
-                        source: root.android_image;
-                        width: 100%;
-                        height: 130px;
-                        image-fit: contain;
+                    Rectangle {
+                        height: 126px;
+                        background: #111c2e;
+                        border-radius: 14px;
+                        border-color: #263449;
+                        border-width: 1px;
+                        VerticalBox {
+                            padding: 10px;
+                            spacing: 6px;
+                            Text {
+                                text: "ANDROID PREVIEW";
+                                color: #a7f3d0;
+                                font-size: 11px;
+                                font-weight: 700;
+                            }
+                            Text {
+                                text: root.android_preview;
+                                color: #e2e8f0;
+                                wrap: word-wrap;
+                            }
+                            Image {
+                                source: root.android_image;
+                                width: 100%;
+                                height: 52px;
+                                image-fit: contain;
+                            }
+                        }
                     }
                 }
             }
+
             Tab {
                 title: "Settings";
                 VerticalBox {
-                    padding: 14px;
+                    padding: 12px;
                     spacing: 10px;
-                    Text { text: "Path to adb.exe (optional)"; color: #e5e7eb; }
+                    Text {
+                        text: "Settings";
+                        color: #f1f5f9;
+                        font-size: 19px;
+                        font-weight: 600;
+                    }
+                    Text {
+                        text: "Settings are saved in %LocalAppData%\\ADBClipSync\\settings.ini and preserved during upgrades.";
+                        color: #94a3b8;
+                        wrap: word-wrap;
+                    }
+                    Text { text: "Path to adb.exe (optional)"; color: #e2e8f0; }
                     LineEdit {
                         text <=> root.adb_path;
                         placeholder-text: "Auto-detect bundled ADB or Android SDK";
                     }
-                    Text { text: "Polling interval in milliseconds (500–30000)"; color: #e5e7eb; }
+                    Text { text: "Polling interval in milliseconds (500–30000)"; color: #e2e8f0; }
                     LineEdit {
                         text <=> root.interval_text;
                         placeholder-text: "2000";
@@ -155,14 +452,38 @@ export component MainWindow inherits Window {
                         text: "Save settings";
                         clicked => { root.save_settings(); }
                     }
+                    Text {
+                        text: "For best results, keep the Android screen unlocked while the helper is installed.";
+                        color: #64748b;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
                 }
             }
         }
 
-        Text {
-            text: root.log_text;
-            color: #9ca3af;
-            wrap: word-wrap;
+        Rectangle {
+            height: 62px;
+            background: #111c2e;
+            border-radius: 12px;
+            border-color: #263449;
+            border-width: 1px;
+            VerticalBox {
+                padding: 9px;
+                spacing: 3px;
+                Text {
+                    text: "ACTIVITY";
+                    color: #7dd3fc;
+                    font-size: 10px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: root.log_text;
+                    color: #cbd5e1;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
         }
         HorizontalBox {
             spacing: 10px;
@@ -171,8 +492,9 @@ export component MainWindow inherits Window {
                 clicked => { root.quit_app(); }
             }
             Text {
-                text: "Pure Rust core · Slint interface · worker-thread ADB";
-                color: #6b7280;
+                text: "Pure Rust core · Slint interface · in-memory history";
+                color: #64748b;
+                font-size: 12px;
             }
         }
     }

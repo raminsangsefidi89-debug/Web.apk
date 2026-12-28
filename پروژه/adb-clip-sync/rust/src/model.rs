@@ -161,6 +161,133 @@ pub trait ClipboardBackend: Send {
     fn write(&mut self, clip: &Clip) -> Result<(), String>;
 }
 
+/// Clipboard history is deliberately memory-only. Clipboard contents can be
+/// sensitive, so they are never written to settings.ini or another disk file.
+pub const CLIPBOARD_HISTORY_LIMIT: usize = 20;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClipSource {
+    Windows,
+    Android,
+}
+
+impl ClipSource {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Windows => "Windows",
+            Self::Android => "Android",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct HistoryEntry {
+    id: u64,
+    source: ClipSource,
+    clip: Clip,
+}
+
+/// A lightweight, UI-friendly representation of a history entry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HistoryItem {
+    pub id: String,
+    pub label: String,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ClipboardHistory {
+    entries: Vec<HistoryEntry>,
+    next_id: u64,
+}
+
+impl ClipboardHistory {
+    /// Add a non-empty clip, de-duplicating equal content and keeping the
+    /// newest entries first. Re-observing a clip moves its existing entry up
+    /// without changing its identity or source.
+    pub fn push(&mut self, source: ClipSource, clip: Clip) {
+        if clip.is_empty() {
+            return;
+        }
+        if let Some(index) = self
+            .entries
+            .iter()
+            .position(|entry| entry.clip.same_content(&clip))
+        {
+            let entry = self.entries.remove(index);
+            self.entries.insert(0, entry);
+            return;
+        }
+        self.next_id = self.next_id.saturating_add(1);
+        self.entries.insert(
+            0,
+            HistoryEntry {
+                id: self.next_id,
+                source,
+                clip,
+            },
+        );
+        self.entries.truncate(CLIPBOARD_HISTORY_LIMIT);
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Clip> {
+        let id = id.parse::<u64>().ok()?;
+        self.entries
+            .iter()
+            .find(|entry| entry.id == id)
+            .map(|entry| &entry.clip)
+    }
+
+    pub fn items(&self) -> Vec<HistoryItem> {
+        self.entries.iter().map(Self::item).collect()
+    }
+
+    pub fn items_matching(&self, query: &str) -> Vec<HistoryItem> {
+        let query = query.trim().to_lowercase();
+        if query.is_empty() {
+            return self.items();
+        }
+        self.entries
+            .iter()
+            .filter(|entry| {
+                let clip = &entry.clip;
+                clip.text().to_lowercase().contains(&query)
+                    || clip.preview().to_lowercase().contains(&query)
+                    || entry.source.label().to_lowercase().contains(&query)
+            })
+            .map(Self::item)
+            .collect()
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+        // Keep next_id monotonic so a cleared entry can never be restored by
+        // reusing an ID from the previous history.
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    fn item(entry: &HistoryEntry) -> HistoryItem {
+        let kind = match (entry.clip.has_text(), entry.clip.has_image()) {
+            (true, true) => "text + image",
+            (true, false) => "text",
+            (false, true) => "image",
+            (false, false) => "empty",
+        };
+        HistoryItem {
+            id: entry.id.to_string(),
+            label: entry.clip.preview(),
+            source: format!("{} · {kind}", entry.source.label()),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeviceInfo {
     pub serial: String,

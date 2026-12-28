@@ -1,4 +1,4 @@
-ADB Clipboard Sync 3.0.0 — third-party notices
+ADB Clipboard Sync 3.1.0 — third-party notices
 ==============================================
 
 The original project content is provided under CC BY-ND 4.0. That license does

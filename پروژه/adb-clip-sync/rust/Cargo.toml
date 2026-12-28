@@ -1,6 +1,6 @@
 [package]
 name = "adb-clipboard-sync"
-version = "3.0.0"
+version = "3.1.0"
 edition = "2021"
 rust-version = "1.77"
 description = "High-performance Rust + Slint ADB clipboard synchronization for Windows"

@@ -6,13 +6,13 @@ Unicode true
   !define APP_NAME "ADB Clipboard Sync"
 !endif
 !ifndef APP_VERSION
-  !define APP_VERSION "3.0.0"
+  !define APP_VERSION "3.1.0"
 !endif
 !ifndef APP_PUBLISH
   !define APP_PUBLISH "..\target\package"
 !endif
 !ifndef SETUP_OUTPUT
-  !define SETUP_OUTPUT "..\dist\release\ADB-Clipboard-Sync-3.0.0-Windows-x64-Setup.exe"
+  !define SETUP_OUTPUT "..\dist\release\ADB-Clipboard-Sync-3.1.0-Windows-x64-Setup.exe"
 !endif
 !define REG_PATH "Software\RaminSangsefidi\ADBClipboardSync"
 !define UNINSTALL_REG_PATH "${REG_PATH}\Uninstall"
@@ -48,7 +48,7 @@ Section "Install" SEC_MAIN
   SetShellVarContext current
   ; Do not overwrite a running executable. The Rust window hides to tray on
   ; close, so this check also catches a hidden Slint window by its title.
-  FindWindow $0 "" "ADB Clipboard Sync 3.0.0 — Rust + Slint"
+  FindWindow $0 "" "ADB Clipboard Sync 3.1.0 — Rust + Slint"
   StrCmp $0 0 check_legacy_running
   MessageBox MB_OK|MB_ICONEXCLAMATION "Please close ADB Clipboard Sync before installing or upgrading."
   Abort

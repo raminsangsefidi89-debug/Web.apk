@@ -1,4 +1,4 @@
-ADB Clipboard Sync 3.0.0 — Rust + Slint
+ADB Clipboard Sync 3.1.0 — Rust + Slint
 ========================================
 
 Windows x64 application and per-user NSIS installer.
@@ -24,6 +24,9 @@ Usage:
   2. Start ADB Clipboard Sync from the Start Menu or desktop shortcut.
   3. Select an online device, then use Push Windows → Android or
      Copy Android → Windows. Monitoring can be enabled in the Devices tab.
+  4. Open History to search the last 20 unique clips and restore an item to
+     Windows or Android. History is memory-only and is cleared on exit; it is
+     never saved to settings.ini or another disk file.
 
 Validation scope:
   The release workflow runs Rust tests, builds the Windows executable and NSIS

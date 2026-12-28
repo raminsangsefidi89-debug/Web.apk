@@ -1,4 +1,4 @@
-//! Core implementation for ADB Clipboard Sync 3.0.0.
+//! Core implementation for ADB Clipboard Sync 3.1.0.
 //!
 //! The UI is deliberately kept out of this crate's core modules. ADB processes,
 //! image conversion and synchronization rules can therefore be tested without a

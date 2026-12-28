@@ -91,6 +91,30 @@ pub fn run() -> Result<(), String> {
     }
     {
         let sender = sender.clone();
+        window.on_search_history(move |query| {
+            let _ = sender.send(Command::SearchHistory(query.to_string()));
+        });
+    }
+    {
+        let sender = sender.clone();
+        window.on_clear_history(move || {
+            let _ = sender.send(Command::ClearHistory);
+        });
+    }
+    {
+        let sender = sender.clone();
+        window.on_copy_history_to_windows(move |id| {
+            let _ = sender.send(Command::CopyHistoryToWindows(id.to_string()));
+        });
+    }
+    {
+        let sender = sender.clone();
+        window.on_send_history_to_android(move |id| {
+            let _ = sender.send(Command::SendHistoryToAndroid(id.to_string()));
+        });
+    }
+    {
+        let sender = sender.clone();
         let weak = window.as_weak();
         window.on_toggle_monitoring(move || {
             if let Some(window) = weak.upgrade() {
@@ -124,6 +148,12 @@ fn apply_event(window: &MainWindow, event: UiEvent) {
         UiEvent::Status(status) => window.set_status_text(status.into()),
         UiEvent::Log(message) => window.set_log_text(message.into()),
         UiEvent::Devices(devices) => {
+            let online = devices.iter().filter(|device| device.is_online()).count();
+            window.set_device_summary(format!(
+                "{} online · {} total · select a device to sync",
+                online,
+                devices.len()
+            ));
             let serials: Vec<slint::SharedString> = devices
                 .iter()
                 .map(|device| slint::SharedString::from(device.serial.clone()))
@@ -148,6 +178,31 @@ fn apply_event(window: &MainWindow, event: UiEvent) {
         UiEvent::AndroidClip(clip) => {
             window.set_android_preview(clip.preview().into());
             set_preview_image(&window, clip.image.as_ref(), false);
+        }
+        UiEvent::History(history) => {
+            let ids: Vec<String> = history.iter().map(|item| item.id.clone()).collect();
+            let previous = window.get_selected_history().to_string();
+            let selected = if ids.contains(&previous) {
+                previous
+            } else {
+                ids.first().cloned().unwrap_or_default()
+            };
+            let shared_ids: Vec<slint::SharedString> = ids
+                .iter()
+                .map(|id| slint::SharedString::from(id.as_str()))
+                .collect();
+            let items: Vec<StandardListViewItem> = history
+                .into_iter()
+                .map(|item| {
+                    StandardListViewItem::from(slint::SharedString::from(format!(
+                        "{}  ·  {}",
+                        item.label, item.source
+                    )))
+                })
+                .collect();
+            window.set_history_ids(slint::ModelRc::from(shared_ids.as_slice()));
+            window.set_history_list(slint::ModelRc::from(items.as_slice()));
+            window.set_selected_history(selected.into());
         }
         UiEvent::Settings(settings) => {
             window.set_adb_path(settings.adb_path.into());
@@ -194,7 +249,7 @@ fn setup_tray(sender: Sender<Command>, weak: slint::Weak<MainWindow>) -> Result<
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_icon(icon)
-        .with_tooltip("ADB Clipboard Sync 3.0.0")
+        .with_tooltip("ADB Clipboard Sync 3.1.0")
         .with_menu_on_left_click(false)
         .build()
         .map_err(|error| format!("Could not create system tray icon: {error}"))?;

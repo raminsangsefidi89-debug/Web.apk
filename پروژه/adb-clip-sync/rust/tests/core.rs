@@ -31,6 +31,46 @@ fn clip_content_and_change_detection() {
 }
 
 #[test]
+fn clipboard_history_deduplicates_searches_and_restores() {
+    let mut history = ClipboardHistory::default();
+    history.push(ClipSource::Windows, Clip::empty());
+    assert!(history.is_empty());
+
+    let first = text("Hello from Windows");
+    history.push(ClipSource::Windows, first.clone());
+    history.push(ClipSource::Android, first.clone());
+    assert_eq!(history.len(), 1, "equal clips must be de-duplicated");
+    assert_eq!(history.items()[0].source, "Windows · text");
+
+    history.push(ClipSource::Android, text("Pixel screenshot"));
+    assert_eq!(history.len(), 2);
+    assert_eq!(history.items_matching("pixel").len(), 1);
+    assert_eq!(history.items_matching("android").len(), 1);
+    assert!(history.items_matching("not present").is_empty());
+
+    let newest_id = history.items()[0].id.clone();
+    assert_eq!(history.get(&newest_id).unwrap().text(), "Pixel screenshot");
+    history.clear();
+    assert!(history.is_empty());
+    assert!(history.get(&newest_id).is_none());
+}
+
+#[test]
+fn clipboard_history_is_bounded_and_keeps_ids_unique_after_clear() {
+    let mut history = ClipboardHistory::default();
+    for index in 0..(CLIPBOARD_HISTORY_LIMIT + 3) {
+        history.push(ClipSource::Windows, text(&format!("clip {index}")));
+    }
+    assert_eq!(history.len(), CLIPBOARD_HISTORY_LIMIT);
+    assert_eq!(history.items()[0].label, "clip 22");
+
+    let old_id = history.items().last().unwrap().id.clone();
+    history.clear();
+    history.push(ClipSource::Windows, text("new clip"));
+    assert_ne!(history.items()[0].id, old_id);
+}
+
+#[test]
 fn sync_planner_prioritizes_windows_and_never_auto_clears() {
     let windows = text("Windows");
     let android = text("Android");

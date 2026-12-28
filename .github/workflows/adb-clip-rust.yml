@@ -14,7 +14,7 @@ permissions:
 env:
   PROJECT_DIR: پروژه/adb-clip-sync
   RELEASE_DIR: پروژه/adb-clip-sync/rust/dist/release
-  RELEASE_NAME: ADB-Clipboard-Sync-3.0.0-Windows-x64-Setup.exe
+  RELEASE_NAME: ADB-Clipboard-Sync-3.1.0-Windows-x64-Setup.exe
 
 jobs:
   windows-rust:
@@ -74,11 +74,11 @@ jobs:
 
           cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
           executable = Path(sys.argv[2])
-          if 'version = "3.0.0"' not in cargo:
-              raise SystemExit("Cargo.toml is not version 3.0.0")
+          if 'version = "3.1.0"' not in cargo:
+              raise SystemExit("Cargo.toml is not version 3.1.0")
           if executable.read_bytes()[:2] != b"MZ":
               raise SystemExit("Release executable is not a Windows PE file")
-          print("Rust 3.0.0 Windows executable verified.")
+          print("Rust 3.1.0 Windows executable verified.")
           PY
 
       - name: Install NSIS
@@ -167,7 +167,7 @@ jobs:
           retention-days: 7
 
   publish-release:
-    name: Publish Rust 3.0.0 GitHub release
+    name: Publish Rust 3.1.0 GitHub release
     if: startsWith(github.ref, 'refs/tags/adb-clip-sync-rust-v')
     needs: windows-rust
     runs-on: ubuntu-latest
@@ -187,7 +187,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          if [[ "$tag" != "adb-clip-sync-rust-v3.0.0" ]]; then
+          if [[ "$tag" != "adb-clip-sync-rust-v3.1.0" ]]; then
             echo "Unexpected release tag: $tag" >&2
             exit 1
           fi
@@ -197,9 +197,10 @@ jobs:
           test -f "$checksum"
           (cd release && sha256sum -c --quiet "${RELEASE_NAME}.sha256")
           cat > /tmp/adb-clip-rust-release-notes.md <<'EOF'
-          ## ADB Clipboard Sync 3.0.0 — Rust + Slint
+          ## ADB Clipboard Sync 3.1.0 — Rust + Slint
 
-          - Pure-Rust Windows x64 application with a Slint interface.
+          - Pure-Rust Windows x64 application with a modern animated Slint interface.
+          - Searchable, memory-only clipboard history (20 unique items) with restore and clear actions.
           - Per-user NSIS installer with bundled ADB and Android clipboard helper payload.
           - Includes a SHA256 sidecar; no ZIP is produced for this release.
 
@@ -211,8 +212,8 @@ jobs:
           Source: https://github.com/raminsangsefidi89-debug/Web.apk
           EOF
           if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release edit "$tag" --repo "${{ github.repository }}" --title "ADB Clipboard Sync 3.0.0 — Rust + Slint" --notes-file /tmp/adb-clip-rust-release-notes.md
+            gh release edit "$tag" --repo "${{ github.repository }}" --title "ADB Clipboard Sync 3.1.0 — Rust + Slint" --notes-file /tmp/adb-clip-rust-release-notes.md
             gh release upload "$tag" "$installer" "$checksum" --repo "${{ github.repository }}" --clobber
           else
-            gh release create "$tag" "$installer" "$checksum" --repo "${{ github.repository }}" --title "ADB Clipboard Sync 3.0.0 — Rust + Slint" --notes-file /tmp/adb-clip-rust-release-notes.md --verify-tag
+            gh release create "$tag" "$installer" "$checksum" --repo "${{ github.repository }}" --title "ADB Clipboard Sync 3.1.0 — Rust + Slint" --notes-file /tmp/adb-clip-rust-release-notes.md --verify-tag
           fi

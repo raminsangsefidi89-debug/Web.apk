@@ -1,6 +1,15 @@
 # ADB Clipboard Sync — releases
 
-## انتشار پایدار WPF
+## Rust + Slint 3.1.0
+
+[ریلیز `adb-clip-sync-rust-v3.1.0`](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-rust-v3.1.0) شامل فقط این دو asset است:
+
+- `ADB-Clipboard-Sync-3.1.0-Windows-x64-Setup.exe` — NSIS installer پر-user
+- `ADB-Clipboard-Sync-3.1.0-Windows-x64-Setup.exe.sha256` — checksum sidecar
+
+ریلیز Rust شامل ZIP نیست. تاریخچهٔ کلیپ‌بورد در این نسخه فقط در حافظه است و در payload ذخیره نمی‌شود. validation تعاملی Windows و دستگاه Android واقعی همچنان لازم است.
+
+## مرجع تاریخی WPF 2.0.0
 
 نسخهٔ **`2.0.0` / C# + WPF** — [GitHub Release و دانلود](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/adb-clip-sync-v2.0.0) با تگ `adb-clip-sync-v2.0.0`.
 

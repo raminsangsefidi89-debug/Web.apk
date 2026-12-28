@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 INSTALLER_NAME = f"ADB-Clipboard-Sync-{VERSION}-Windows-x64-Setup.exe"
 TOOL_FILES = (
     "adb.exe",

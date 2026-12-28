@@ -1,5 +1,8 @@
 use crate::adb::AdbService;
-use crate::model::{ClipboardBackend, Clip, DeviceInfo, SyncAction, SyncBaseline, SyncPlanner};
+use crate::model::{
+    ClipboardBackend, ClipboardHistory, ClipSource, Clip, DeviceInfo, HistoryItem, SyncAction,
+    SyncBaseline, SyncPlanner,
+};
 use crate::settings::Settings;
 use std::collections::HashMap;
 use std::io;
@@ -15,6 +18,10 @@ pub enum Command {
     SaveSettings(Settings),
     SetMonitoring(bool),
     SelectDevice(String),
+    SearchHistory(String),
+    ClearHistory,
+    CopyHistoryToWindows(String),
+    SendHistoryToAndroid(String),
     Exit,
 }
 
@@ -27,6 +34,7 @@ pub enum UiEvent {
     Settings(Settings),
     Monitoring(bool),
     SelectedDevice(String),
+    History(Vec<HistoryItem>),
     Log(String),
     Quit,
 }
@@ -45,6 +53,9 @@ pub struct Runtime<F> {
     last_android: Option<Clip>,
     last_status: String,
     poll_count: u64,
+    history: ClipboardHistory,
+    history_query: String,
+    defer_sync: Option<String>,
 }
 
 impl<F> Runtime<F>
@@ -75,6 +86,9 @@ where
                     last_android: None,
                     last_status: String::new(),
                     poll_count: 0,
+                    history: ClipboardHistory::default(),
+                    history_query: String::new(),
+                    defer_sync: None,
                 };
                 runtime.run();
             })
@@ -83,6 +97,7 @@ where
     fn run(&mut self) {
         self.emit(UiEvent::Settings(self.settings.clone()));
         self.emit(UiEvent::Monitoring(self.monitoring));
+        self.emit_history();
         self.refresh_devices();
         self.poll_once();
         loop {
@@ -140,9 +155,21 @@ where
             }
             Command::SelectDevice(serial) => {
                 self.selected_serial = serial;
+                self.defer_sync = None;
                 self.emit(UiEvent::SelectedDevice(self.selected_serial.clone()));
                 self.poll_once();
             }
+            Command::SearchHistory(query) => {
+                self.history_query = query;
+                self.emit_history();
+            }
+            Command::ClearHistory => {
+                self.history.clear();
+                self.emit_history();
+                self.set_status("Clipboard history cleared. Existing clipboards were not changed.");
+            }
+            Command::CopyHistoryToWindows(id) => self.restore_history(&id, false),
+            Command::SendHistoryToAndroid(id) => self.restore_history(&id, true),
             Command::Exit => {
                 self.emit(UiEvent::Quit);
                 return false;
@@ -162,6 +189,7 @@ where
                         .find(|device| device.is_online())
                         .map(|device| device.serial.clone())
                         .unwrap_or_default();
+                    self.defer_sync = None;
                     self.emit(UiEvent::SelectedDevice(self.selected_serial.clone()));
                 }
                 self.devices = devices;
@@ -177,6 +205,10 @@ where
     }
 
     fn poll_once(&mut self) {
+        if self.defer_sync.is_some() {
+            self.refresh_history_baseline();
+            return;
+        }
         self.poll_count += 1;
         if self.poll_count % 5 == 1 && self.poll_count > 1 {
             self.refresh_devices();
@@ -277,6 +309,99 @@ where
         self.baselines.insert(serial, baseline);
     }
 
+    fn restore_history(&mut self, id: &str, to_android: bool) {
+        let Some(clip) = self.history.get(id).cloned() else {
+            self.set_status("Select a clipboard history item first.");
+            return;
+        };
+        if clip.is_empty() {
+            self.set_status("This history item is empty.");
+            return;
+        }
+        if to_android {
+            if self.selected_serial.is_empty() {
+                self.set_status("Select an online Android device first.");
+                return;
+            }
+            let serial = self.selected_serial.clone();
+            match self
+                .adb
+                .write_clipboard(&serial, &clip, self.settings.install_helper)
+            {
+                Ok(()) => {
+                    // Do not let the next poll mistake the other side's old
+                    // value for a new change and undo this explicit restore.
+                    self.defer_sync = Some(serial.clone());
+                    self.emit_android(clip);
+                    self.set_status(format!("History item sent to {serial}."));
+                }
+                Err(error) => {
+                    self.set_status(format!("Could not send history item to {serial}: {error}"));
+                }
+            }
+        } else {
+            match self.clipboard.write(&clip) {
+                Ok(()) => {
+                    let serial = self.selected_serial.clone();
+                    if !serial.is_empty() {
+                        self.defer_sync = Some(serial);
+                    }
+                    self.emit_windows(clip);
+                    self.set_status("History item copied to the Windows clipboard.");
+                }
+                Err(error) => {
+                    self.set_status(format!("Could not copy history item to Windows: {error}"));
+                }
+            }
+        }
+    }
+
+    /// Re-read both sides after a history restore, but do not choose a sync
+    /// action during this pass. Once both reads succeed, the baseline matches
+    /// reality and normal monitoring can continue without an echo.
+    fn refresh_history_baseline(&mut self) {
+        let serial = self.defer_sync.clone().unwrap_or_default();
+        if serial.is_empty() {
+            self.defer_sync = None;
+            return;
+        }
+        let windows = match self.clipboard.read() {
+            Ok(clip) => clip,
+            Err(error) => {
+                self.set_status(format!("Windows clipboard: {error}"));
+                return;
+            }
+        };
+        let android = match self
+            .adb
+            .read_clipboard(&serial, self.settings.install_helper, self.settings.sync_images)
+        {
+            Ok(clip) => clip,
+            Err(error) => {
+                self.set_status(format!("Android clipboard ({serial}): {error}"));
+                return;
+            }
+        };
+        self.emit_windows(windows.clone());
+        self.emit_android(android.clone());
+        let mut baseline = self.baselines.get(&serial).cloned().unwrap_or_default();
+        baseline.windows = windows;
+        baseline.android = android;
+        baseline.has_windows = true;
+        baseline.has_android = true;
+        baseline.retry_windows = false;
+        baseline.retry_android = false;
+        baseline.suppress_next_android_change = false;
+        self.baselines.insert(serial, baseline);
+        self.defer_sync = None;
+        self.set_status("History restore applied; synchronization baseline refreshed.");
+    }
+
+    fn emit_history(&self) {
+        let items = self.history.items_matching(&self.history_query);
+        self.emit(UiEvent::History(items));
+    }
+
     fn manual_push(&mut self, serial: &str) {
         if serial.is_empty() {
             self.set_status("Select a device first.");
@@ -348,7 +473,9 @@ where
             .map_or(true, |previous| !previous.same_content(&clip));
         if changed {
             self.last_windows = Some(clip.clone());
+            self.history.push(ClipSource::Windows, clip.clone());
             self.emit(UiEvent::WindowsClip(clip));
+            self.emit_history();
         }
     }
 
@@ -359,7 +486,9 @@ where
             .map_or(true, |previous| !previous.same_content(&clip));
         if changed {
             self.last_android = Some(clip.clone());
+            self.history.push(ClipSource::Android, clip.clone());
             self.emit(UiEvent::AndroidClip(clip));
+            self.emit_history();
         }
     }
 
