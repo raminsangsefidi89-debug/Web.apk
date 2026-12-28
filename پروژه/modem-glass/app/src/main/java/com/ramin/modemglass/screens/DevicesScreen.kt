@@ -115,9 +115,10 @@ class DevicesScreen(context: Context, private val onOpenRouter: () -> Unit) : Sc
     private fun startAutoLoop() {
         autoLoop?.cancel()
         if (!Prefs.watchOnlyForeground) return
+        if (!Prefs.autoScanOn()) return
         autoLoop = uiScope.launch {
             while (isActive) {
-                delay(20_000L)
+                delay(Prefs.scanEveryMs())
                 if (!Repo.scanning.value) Repo.liveScan()
             }
         }

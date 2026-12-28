@@ -1,5 +1,7 @@
 package com.ramin.modemglass.ui
 
+import com.ramin.modemglass.data.Prefs
+
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -187,6 +189,12 @@ fun View.setOnClickOnce(block: () -> Unit) {
 }
 
 fun View.animateIn(delay: Long = 0, offsetDp: Float = 18f) {
+    // Battery saver (or the switch in Settings) turns the entrance animation off, not the view.
+    if (!Prefs.effectsOn()) {
+        alpha = 1f
+        translationY = 0f
+        return
+    }
     alpha = 0f
     translationY = context.dpf(offsetDp)
     postDelayed({

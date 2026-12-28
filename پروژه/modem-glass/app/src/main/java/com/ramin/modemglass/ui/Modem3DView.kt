@@ -563,7 +563,7 @@ class Modem3DView(context: Context) : View(context) {
     /** Still frame of the same model, used when the mesh cannot be read at all. */
     private val poster: android.graphics.Bitmap? by lazy {
         try {
-            context.assets.open("modem_poster.jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
+            context.assets.open("modem_hero.webp").use { android.graphics.BitmapFactory.decodeStream(it) }
         } catch (_: Throwable) {
             null
         }
