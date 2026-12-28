@@ -42,6 +42,11 @@ object Cli {
     // ------------------------------------------------------------- catalog
 
     val actions: List<CliAction> = listOf(
+        // اول از همه: بفهمیم همین فریمور چه دستورهایی دارد
+        CliAction("help", "فهرست دستورها (help)", "عیب‌یابی", listOf(
+            "help", "?", "menu", "list"
+        ), hint = "اول این را بزن؛ دکمه‌های بعدی از خروجی همین یاد می‌گیرند"),
+
         // خواندنی — بی‌خطر
         CliAction("line", "آمار خط DSL", "خط و اتصال",
             listOf("adsl info", "adsl show", "adsl status", "show adsl", "adsl"),
@@ -95,10 +100,7 @@ object Cli {
         ), danger = 2, hint = "اتصال چند دقیقه قطع می‌شود"),
         CliAction("factory", "ریست کارخانه", "خطرناک", listOf(
             "system factory", "factory reset", "restore default", "system restore"
-        ), danger = 2, hint = "همهٔ تنظیمات پاک می‌شود"),
-        CliAction("help", "فهرست دستورها (help)", "خطرناک", listOf(
-            "help", "?", "menu", "list"
-        ), hint = "برای اینکه بفهمیم همین فریمور چه دستورهایی دارد")
+        ), danger = 2, hint = "همهٔ تنظیمات پاک می‌شود")
     )
 
     fun groups(): List<String> = actions.map { it.group }.distinct()
