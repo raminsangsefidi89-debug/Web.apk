@@ -292,11 +292,13 @@ phones) or `ModemGlass-1.10.0-universal.apk` completely, then install (Android 8
 
 | File | Size | Direct download | File page |
 |---|---|---|---|
-| universal (recommended) | see release page | [download](../../releases) | [releases](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0) |
-| arm64-v8a | see release page | [download](../../releases) | [releases](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0) |
-| armeabi-v7a | see release page | [download](../../releases) | [releases](https://github.com/raminsangsefidi89-debug/Web.apk/releases/tag/v1.10.0) |
+| universal (recommended) | 47.1 MB | [download](https://drive.google.com/uc?export=download&id=1uyzzPv88uLtsaG24BS3JdHwkT45zadTv) | [open](https://drive.google.com/file/d/1uyzzPv88uLtsaG24BS3JdHwkT45zadTv/view) |
+| arm64-v8a | 17.0 MB | [download](https://drive.google.com/uc?export=download&id=12jRRNy-71YG3gC9s_rX5kj_5tROpHq_u) | [open](https://drive.google.com/file/d/12jRRNy-71YG3gC9s_rX5kj_5tROpHq_u/view) |
+| armeabi-v7a | 12.7 MB | [download](https://drive.google.com/uc?export=download&id=1mcKICQpR5pbjH0FI8vLeAxCeZ_e45vse) | [open](https://drive.google.com/file/d/1mcKICQpR5pbjH0FI8vLeAxCeZ_e45vse/view) |
+| SHA-256 checksums | 1 KB | [download](https://drive.google.com/uc?export=download&id=1wyCI-r7Se6dxlfQ5lHABbtB1Gwl5VRzN) | [open](https://drive.google.com/file/d/1wyCI-r7Se6dxlfQ5lHABbtB1Gwl5VRzN/view) |
 
-All three files are readable by anyone with the link.
+All files are readable by anyone with the link (no sign-in). The previous 1.9.0 files were
+removed from Drive.
 
 > If Android says **App not installed / package appears to be invalid**: 1) uninstall the old
 > version (older builds were signed with a different key), 2) make sure the download finished,
